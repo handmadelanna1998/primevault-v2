@@ -1,4 +1,4 @@
-// PrimeVault v2.0 — Quote Image Studio Engine (Thai-aware Canvas Renderer)
+// PrimeVault v2.0 — Quote Image Studio Engine (Thai-aware Canvas Renderer + 10 Thai Fonts)
 
 window.QuoteStudio = (() => {
   const RATIOS = {
@@ -122,11 +122,16 @@ window.QuoteStudio = (() => {
   async function render() {
     const canvas = document.getElementById('studioCanvas');
     if (!canvas) return;
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
 
     const s = readStateFromDOM();
+
+    // โหลดฟอนต์ที่เลือกให้พร้อมก่อนวาดลง Canvas ทันทีตั้งแต่คลิกแรก
+    if (document.fonts) {
+      try { await document.fonts.load(`400 44px "${s.font}"`); } catch {}
+      try { await document.fonts.load(`700 44px "${s.font}"`); } catch {}
+      try { await document.fonts.ready; } catch {}
+    }
+
     const dim = RATIOS[s.ratio] || RATIOS['4:5'];
     const t = THEMES[s.style] || THEMES['dark-luxury'];
 
@@ -146,7 +151,10 @@ window.QuoteStudio = (() => {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, dim.w, dim.h);
 
-      const radial = ctx.createRadialGradient(dim.w * 0.25, dim.h * 0.2, 40, dim.w * 0.25, dim.h * 0.2, dim.w * 0.65);
+      const radial = ctx.createRadialGradient(
+        dim.w * 0.25, dim.h * 0.2, 40,
+        dim.w * 0.25, dim.h * 0.2, dim.w * 0.65
+      );
       radial.addColorStop(0, t.glow);
       radial.addColorStop(1, 'transparent');
       ctx.fillStyle = radial;
@@ -196,17 +204,22 @@ window.QuoteStudio = (() => {
       ctx.fillText(today, fx + fw - 72, fy + 89);
     }
 
-    // 4. เนื้อหาหลักตรงกลาง
+    // 4. เนื้อหาหลักตรงกลาง (ปรับขนาดให้เหมาะกับฟอนต์ลายมือและจำนวนอักษร)
     const len = s.body.length;
-    const bodySize = len < 65 ? 54 : len < 130 ? 44 : len < 220 ? 37 : 31;
+    const isScriptFont = s.font === 'Charmonman' || s.font === 'Sriracha';
+    const bodySize =
+      len < 65 ? (isScriptFont ? 60 : 54)
+      : len < 130 ? (isScriptFont ? 50 : 44)
+      : len < 220 ? (isScriptFont ? 42 : 37)
+      : 31;
     const bodyLineHeight = Math.round(bodySize * 1.72);
     const titleSize = 42;
     const titleLineHeight = 60;
 
-    ctx.font = `700 ${titleSize}px "${s.font}", sans-serif`;
+    ctx.font = `700 ${titleSize}px "${s.font}", "Prompt", sans-serif`;
     const titleLines = s.title ? wrapLines(ctx, s.title, innerW) : [];
 
-    ctx.font = `400 ${bodySize}px "${s.font}", sans-serif`;
+    ctx.font = `400 ${bodySize}px "${s.font}", "Prompt", sans-serif`;
     const bodyLines = wrapLines(ctx, s.body, innerW);
 
     const totalTextH =
@@ -231,7 +244,7 @@ window.QuoteStudio = (() => {
     }
 
     if (titleLines.length) {
-      ctx.font = `700 ${titleSize}px "${s.font}", sans-serif`;
+      ctx.font = `700 ${titleSize}px "${s.font}", "Prompt", sans-serif`;
       ctx.fillStyle = accentColor;
       for (const line of titleLines) {
         ctx.fillText(line, alignX, curY);
@@ -240,7 +253,7 @@ window.QuoteStudio = (() => {
       curY += 24;
     }
 
-    ctx.font = `400 ${bodySize}px "${s.font}", sans-serif`;
+    ctx.font = `400 ${bodySize}px "${s.font}", "Prompt", sans-serif`;
     ctx.fillStyle = textColor;
     for (const line of bodyLines) {
       ctx.fillText(line, alignX, curY);
@@ -321,7 +334,21 @@ window.QuoteStudio = (() => {
     setVal('studioBody', body || '');
     setVal('studioCredit', credit || '');
     setVal('studioBrand', brand || 'PrimeVault');
-    if (style && THEMES[style]) setVal('studioStyle', style);
+
+    // รองรับทั้งชื่อธีมเดิม และรูปแบบใหม่ "bgKey|layout|fontName" จาก Daily Drops
+    if (style) {
+      const parts = String(style).split('|');
+      const rawTheme = parts[0].replace(/^theme:/, '');
+      const mappedTheme = rawTheme === 'editorial-indigo' ? 'editorial-card' : rawTheme;
+      if (THEMES[mappedTheme]) setVal('studioStyle', mappedTheme);
+
+      const fontName = parts[2];
+      const fontSelect = document.getElementById('studioFont');
+      if (fontName && fontSelect && Array.from(fontSelect.options).some((o) => o.value === fontName)) {
+        fontSelect.value = fontName;
+      }
+    }
+
     render();
   }
 
