@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>PrimeVault v2 | Auto Content & Visual Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'], serif: ['Noto Serif Thai', 'serif'] },
+          colors: { brand: { 300: '#e7c966', 400: '#d4af37', 500: '#c5a030', 600: '#a38423' } }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #09090b; color: #e4e4e7; -webkit-font-smoothing: antialiased; }
+    .mesh-bg {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(212,175,55,0.08), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(99,102,241,0.06), transparent 40%);
+    }
+    .glass {
+      background: rgba(20, 22, 27, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+  </style>
+</head>
+<body class="font-sans min-h-screen pb-20 md:pb-8">
+  <div class="mesh-bg"></div>
+
+  <!-- แจ้งเตือนเมื่อยังไม่ใส่คีย์ใน js/config.js -->
+  <section id="configWarning" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="glass max-w-lg w-full rounded-2xl p-6 md:p-8 border border-amber-500/30 space-y-4">
+      <div class="flex items-center gap-3 text-amber-400">
+        <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+        <h1 class="text-lg font-semibold">ยังไม่ได้ตั้งค่า Supabase ในไฟล์ js/config.js</h1>
+      </div>
+      <p class="text-sm text-zinc-300 leading-relaxed">
+        กรุณาเปิดไฟล์ <code class="px-1.5 py-0.5 rounded bg-black/60 text-amber-300">public/js/config.js</code> แล้วนำค่า <b>Project URL</b> และ <b>anon public key</b> จากหน้า Supabase → Project Settings → API มาใส่ให้เรียบร้อย จากนั้นรีเฟรชหน้านี้ครับ
+      </p>
+    </div>
+  </section>
+
+  <!-- หน้าเข้าสู่ระบบ (Auth View) -->
+  <section id="authView" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="glass max-w-md w-full rounded-3xl p-7 md:p-9 shadow-2xl border border-brand-500/20">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-14 h-14 rounded-2xl bg-brand-500/15 border border-brand-500/35 flex items-center justify-center mb-3 shadow-[0_0_25px_rgba(212,175,55,0.2)]">
+          <i class="fa-solid fa-crown text-brand-400 text-2xl"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-white">Prime<span class="text-brand-400">Vault</span> <span class="text-xs font-normal text-zinc-400">v2.0</span></h1>
+        <p class="text-xs text-zinc-400 mt-1">เข้าสู่ระบบด้วยบัญชีเจ้าของคลังคอนเทนต์</p>
+      </div>
+
+      <form onsubmit="window.PrimeApp.handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">อีเมล</label>
+          <input id="loginEmail" type="email" required autocomplete="email" class="w-full rounded-xl bg-black/50 border border-white/10 px-4 py-3 text-sm text-white focus:border-brand-400 focus:outline-none" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">รหัสผ่าน</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" class="w-full rounded-xl bg-black/50 border border-white/10 px-4 py-3 text-sm text-white focus:border-brand-400 focus:outline-none" placeholder="••••••••" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3"></p>
+        <button id="loginBtn" type="submit" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-400 text-black font-semibold text-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ตัวแอปหลัก (Main App View) -->
+  <div id="appView" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5">
+    <!-- Top Header -->
+    <header class="glass rounded-2xl px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 sticky top-3 z-40">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-crown text-brand-400"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-white leading-tight">Prime<span class="text-brand-400">Vault</span></h1>
+          <p class="text-[10px] text-emerald-400 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Cloud Sync Active
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1.5">
+        <button data-tab="drops" onclick="window.PrimeApp.switchTab('drops')" class="px-4 py-2 rounded-xl text-sm border border-transparent transition flex items-center gap-2">
+          <i class="fa-solid fa-sparkles"></i> รูปอัตโนมัติรายวัน
+        </button>
+        <button data-tab="vault" onclick="window.PrimeApp.switchTab('vault')" class="px-4 py-2 rounded-xl text-sm border border-transparent transition flex items-center gap-2">
+          <i class="fa-solid fa-layer-group"></i> คลังข้อความ
+        </button>
+        <button data-tab="studio" onclick="window.PrimeApp.switchTab('studio')" class="px-4 py-2 rounded-xl text-sm border border-transparent transition flex items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> สตูดิโอแต่งรูป
+        </button>
+        <button data-tab="settings" onclick="window.PrimeApp.switchTab('settings')" class="px-4 py-2 rounded-xl text-sm border border-transparent transition flex items-center gap-2">
+          <i class="fa-solid fa-sliders"></i> ตั้งค่า
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="window.PrimeApp.refreshAll()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 flex items-center justify-center transition" title="ซิงก์ข้อมูลล่าสุด">
+          <i class="fa-solid fa-rotate text-sm"></i>
+        </button>
+        <button onclick="window.PrimeApp.openContentModal()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-400 text-black font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">เพิ่มข้อความ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- แถบสถิติภาพรวม -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 my-4">
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="text-[11px] text-zinc-400">รูปพร้อมโพสต์</p><p id="statReadyDrops" class="text-xl font-bold text-brand-400">0</p></div>
+        <i class="fa-solid fa-bolt text-brand-400/50 text-xl"></i>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="text-[11px] text-zinc-400">คลังทั้งหมด</p><p id="statTotalVault" class="text-xl font-bold text-white">0</p></div>
+        <i class="fa-solid fa-database text-zinc-500 text-xl"></i>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="text-[11px] text-zinc-400">ยังไม่เคยใช้</p><p id="statUnusedVault" class="text-xl font-bold text-sky-400">0</p></div>
+        <i class="fa-regular fa-clock text-sky-400/50 text-xl"></i>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="text-[11px] text-zinc-400">ใช้แล้ว</p><p id="statUsedVault" class="text-xl font-bold text-emerald-400">0</p></div>
+        <i class="fa-solid fa-check-double text-emerald-400/50 text-xl"></i>
+      </div>
+    </section>
+
+    <!-- ================= PANEL 1: DAILY AUTO DROPS ================= -->
+    <section id="panel-drops" class="space-y-4">
+      <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sparkles text-brand-400"></i> รูปคอนเทนต์อัตโนมัติรายวัน
+          </h2>
+          <p class="text-xs text-zinc-400">สร้างใหม่อัตโนมัติทุกเช้า 06:00 น. พร้อมแคปชันและแฮชแท็ก</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="dropDateFilter" onchange="window.PrimeApp.setDropDate(this.value)" class="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-400"></select>
+          <select onchange="window.PrimeApp.setDropStatus(this.value)" class="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-400">
+            <option value="all">ทุกสถานะ</option>
+            <option value="ready">พร้อมโพสต์</option>
+            <option value="posted">โพสต์แล้ว</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="dropsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <div id="dropsEmpty" class="hidden glass rounded-2xl p-12 text-center space-y-3">
+        <div class="w-14 h-14 mx-auto rounded-full bg-white/5 flex items-center justify-center text-zinc-400">
+          <i class="fa-regular fa-images text-2xl"></i>
+        </div>
+        <p class="text-sm text-zinc-300">ยังไม่มีรูปอัตโนมัติในช่วงที่เลือก</p>
+        <p class="text-xs text-zinc-500">ระบบจะสร้างให้ทุกเช้า 06:00 น. หรือกดสั่งรันได้ทันทีที่ GitHub → Actions → Run workflow</p>
+      </div>
+    </section>
+
+    <!-- ================= PANEL 2: CONTENT VAULT ================= -->
+    <section id="panel-vault" class="hidden space-y-4">
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col md:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+            <input id="vaultSearchInput" oninput="window.PrimeApp.setVaultSearch(this.value)" type="search" placeholder="ค้นหาคำคม, กลอน, บทความ... (Ctrl+K)" class="w-full bg-black/50 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-400" />
+          </div>
+          <div class="grid grid-cols-3 md:flex gap-2">
+            <select id="vaultCategoryFilter" onchange="window.PrimeApp.setVaultCategory(this.value)" class="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none"></select>
+            <select onchange="window.PrimeApp.setVaultType(this.value)" class="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+              <option value="all">ทุกประเภท</option>
+              <option value="quote">คำคม</option>
+              <option value="poem">บทกวี/กลอน</option>
+              <option value="article">บทความสั้น</option>
+              <option value="teaching">คำสอน</option>
+              <option value="philosopher">นักปราชญ์</option>
+              <option value="business">ธุรกิจ</option>
+            </select>
+            <select onchange="window.PrimeApp.setVaultStatus(this.value)" class="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+              <option value="unused" selected>ยังไม่เคยใช้</option>
+              <option value="all">ทั้งหมด</option>
+              <option value="queued">อยู่ในคิว</option>
+              <option value="used">ใช้แล้ว</option>
+              <option value="favorite">รายการโปรด</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
+          <span id="vaultResultCount" class="text-xs text-zinc-400">แสดง 0 รายการ</span>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="window.PrimeApp.openCategoryModal()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-folder-tree text-brand-400"></i> จัดการหมวดหมู่
+            </button>
+            <button onclick="window.PrimeApp.pickRandomUnused()" class="px-3 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 text-xs text-brand-400 border border-brand-500/25 flex items-center gap-1.5">
+              <i class="fa-solid fa-shuffle"></i> สุ่มข้อความใหม่ไปแต่งรูป
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="vaultGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+      <div id="vaultEmpty" class="hidden glass rounded-2xl p-12 text-center space-y-2">
+        <i class="fa-regular fa-folder-open text-3xl text-zinc-500"></i>
+        <p class="text-sm text-zinc-400">ไม่พบข้อความตามเงื่อนไขที่เลือก</p>
+      </div>
+    </section>
+
+    <!-- ================= PANEL 3: QUOTE IMAGE STUDIO ================= -->
+    <section id="panel-studio" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles text-brand-400"></i> สตูดิโอสร้างภาพคำคม
+        </h2>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">สไตล์ดีไซน์</label>
+            <select id="studioStyle" onchange="window.QuoteStudio.render()" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+              <option value="dark-luxury">Dark Luxury (ดำ-ทอง)</option>
+              <option value="moody-film">Moody Film (อุ่นฟิล์ม)</option>
+              <option value="midnight-emerald">Midnight Emerald (มรกต)</option>
+              <option value="minimal-paper">Minimal Paper (กระดาษครีม)</option>
+              <option value="editorial-card">Editorial Card (บทความ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">สัดส่วนภาพ</label>
+            <select id="studioRatio" onchange="window.QuoteStudio.render()" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+              <option value="4:5">4:5 (Facebook / IG Feed)</option>
+              <option value="1:1">1:1 (สี่เหลี่ยมจัตุรัส)</option>
+              <option value="9:16">9:16 (Story / Reels / TikTok)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">ฟอนต์หลัก</label>
+            <select id="studioFont" onchange="window.QuoteStudio.render()" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+              <option value="Noto Serif Thai">Noto Serif Thai (วรรณศิลป์)</option>
+              <option value="Prompt">Prompt (โมเดิร์นอ่านง่าย)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">ป้ายหมวดด้านบน</label>
+            <input id="studioBadge" oninput="window.QuoteStudio.render()" value="พลังใจ / เตือนสติ" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">หัวข้อ (ไม่บังคับ)</label>
+          <input id="studioTitle" oninput="window.QuoteStudio.render()" placeholder="เช่น: ศิลปะแห่งการปล่อยวาง" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">เนื้อหาบนภาพ</label>
+          <textarea id="studioBody" rows="5" oninput="window.QuoteStudio.render()" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-sm text-white leading-relaxed" placeholder="พิมพ์คำคม กลอน หรือข้อคิดที่นี่...">น้ำตาที่รินไหล คือการรดน้ำให้เมล็ดพันธุ์แห่งความเข้มแข็ง</textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">ชื่อแบรนด์ (ล่างซ้าย)</label>
+            <input id="studioBrand" oninput="window.QuoteStudio.render()" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">เครดิต (ล่างขวา)</label>
+            <input id="studioCredit" oninput="window.QuoteStudio.render()" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-black/30 border border-white/5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] text-zinc-300">รูปพื้นหลังเอง (ไม่บังคับ)</label>
+            <button id="studioClearBgBtn" type="button" onclick="window.QuoteStudio.clearBg()" class="hidden text-[11px] text-rose-400 hover:underline">ลบรูปพื้นหลัง</button>
+          </div>
+          <input id="studioBgFile" type="file" accept="image/*" onchange="window.QuoteStudio.handleBgUpload(event)" class="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white/10 file:text-white" />
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] text-zinc-400 shrink-0">ความมืดฟิล์ม</span>
+            <input id="studioOverlay" type="range" min="15" max="85" value="55" oninput="window.QuoteStudio.render()" class="w-full accent-amber-400" />
+          </div>
+          <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+            <input id="studioShowDate" type="checkbox" checked onchange="window.QuoteStudio.render()" class="accent-amber-400" /> แสดงวันที่มุมขวาบน
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button onclick="window.QuoteStudio.downloadPng()" class="py-3 rounded-xl bg-brand-500 hover:bg-brand-400 text-black font-semibold text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download"></i> ดาวน์โหลด PNG
+          </button>
+          <button onclick="window.PrimeApp.saveFromStudio()" class="py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bookmark"></i> เก็บลงคลัง
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 glass rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center">
+        <p class="text-xs text-zinc-400 mb-3">ตัวอย่างภาพจริง (1080px คมชัดพร้อมโพสต์)</p>
+        <canvas id="studioCanvas" class="w-full max-w-[460px] h-auto rounded-2xl shadow-2xl border border-white/10"></canvas>
+      </div>
+    </section>
+
+    <!-- ================= PANEL 4: SETTINGS & BACKUP ================= -->
+    <section id="panel-settings" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <form onsubmit="window.PrimeApp.saveSettings(event)" class="glass rounded-2xl p-6 space-y-4">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-brand-400"></i> ตั้งค่าแบรนด์และระบบอัตโนมัติรายวัน
+        </h2>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">ชื่อแบรนด์ / เพจ (แสดงบนภาพอัตโนมัติ)</label>
+          <input id="setBrandName" class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">เครดิตเริ่มต้น (เช่น cr.Songsak)</label>
+          <input id="setDefaultCredit" class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">ข้อความปิดท้ายเวลา Smart Copy (เช่น ลิงก์เพจ / แอฟฟิลิเอต)</label>
+          <textarea id="setDefaultFooter" rows="2" class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white" placeholder="เว้นว่างได้"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">จำนวนรูปที่สร้างอัตโนมัติต่อวัน (1–5 รูป)</label>
+          <input id="setDailyQuota" type="number" min="1" max="5" class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white" />
+        </div>
+        <label class="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
+          <input id="setAutoMarkUsed" type="checkbox" class="accent-amber-400" /> กด Smart Copy แล้วทำเครื่องหมาย "ใช้แล้ว" อัตโนมัติ
+        </label>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-400 text-black font-semibold text-sm transition">
+          บันทึกการตั้งค่า
+        </button>
+      </form>
+
+      <div class="glass rounded-2xl p-6 space-y-5 flex flex-col justify-between">
+        <div class="space-y-4">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i> นำเข้าคลังเดิม & สำรองข้อมูล
+          </h2>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            คุณสามารถอัปโหลดไฟล์ <code class="text-amber-300">pro.md</code> เดิม หรือไฟล์สำรอง <code class="text-amber-300">.json</code> เพื่อดูดข้อความเก่าทั้งหมดขึ้น Supabase ได้ทันที (ระบบจะตัดข้อความซ้ำออกให้อัตโนมัติ)
+          </p>
+          <label class="block w-full py-3.5 px-4 rounded-xl border-2 border-dashed border-brand-500/35 hover:border-brand-400 bg-brand-500/5 text-center cursor-pointer transition">
+            <i class="fa-solid fa-file-import text-brand-400 text-lg mb-1 block"></i>
+            <span class="text-xs font-medium text-brand-300">คลิกเลือกไฟล์ pro.md หรือ .json เพื่อนำเข้าขึ้นคลาวด์</span>
+            <input type="file" accept=".json,.md,.html,.txt" onchange="window.PrimeApp.importFile(event)" class="hidden" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <button onclick="window.PrimeApp.exportJson()" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-code text-amber-400"></i> สำรองเป็น JSON
+            </button>
+            <button onclick="window.PrimeApp.exportCsv()" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-csv text-emerald-400"></i> ส่งออก CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-white/10 flex items-center justify-between">
+          <span class="text-xs text-zinc-500">PrimeVault v2.0 • Serverless PWA</span>
+          <button onclick="window.PrimeApp.signOut()" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 glass border-t border-white/10 px-2 py-2 grid grid-cols-4 gap-1 z-50">
+      <button data-tab="drops" onclick="window.PrimeApp.switchTab('drops')" class="py-1.5 rounded-xl border border-transparent flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-sparkles text-sm"></i><span>รายวัน</span>
+      </button>
+      <button data-tab="vault" onclick="window.PrimeApp.switchTab('vault')" class="py-1.5 rounded-xl border border-transparent flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-layer-group text-sm"></i><span>คลัง</span>
+      </button>
+      <button data-tab="studio" onclick="window.PrimeApp.switchTab('studio')" class="py-1.5 rounded-xl border border-transparent flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i><span>แต่งรูป</span>
+      </button>
+      <button data-tab="settings" onclick="window.PrimeApp.switchTab('settings')" class="py-1.5 rounded-xl border border-transparent flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-sliders text-sm"></i><span>ตั้งค่า</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal เพิ่ม/แก้ไขข้อความ -->
+  <div id="contentModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass max-w-xl w-full rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="contentModalTitle" class="text-base font-semibold text-white">เพิ่มข้อความใหม่</h3>
+        <button onclick="window.PrimeApp.closeModal('contentModal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="contentEditId" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">หมวดหมู่</label>
+          <select id="contentCategory" class="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">ประเภทเนื้อหา</label>
+          <select id="contentType" class="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
+            <option value="quote">คำคม</option>
+            <option value="poem">บทกวี / กลอน</option>
+            <option value="article">บทความสั้น</option>
+            <option value="teaching">คำสอน</option>
+            <option value="philosopher">นักปราชญ์</option>
+            <option value="business">ธุรกิจ</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">หัวข้อ (ไม่บังคับ)</label>
+          <input id="contentTitle" class="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" placeholder="เว้นว่างได้" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">เครดิต</label>
+          <input id="contentCredit" class="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-zinc-400 mb-1">เนื้อหา</label>
+        <textarea id="contentBody" rows="6" class="w-full bg-black/60 border border-white/10 rounded-xl p-3 text-sm text-white leading-relaxed" placeholder="พิมพ์ 1 ข้อความ หรือวางหลายข้อโดยขึ้นต้นด้วย 1. ... 2. ... ระบบจะแยกการ์ดและกันซ้ำให้อัตโนมัติ"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+        <button onclick="window.PrimeApp.closeModal('contentModal')" class="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:bg-white/5">ยกเลิก</button>
+        <button onclick="window.PrimeApp.saveContent()" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-400 text-black font-semibold text-xs">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal จัดการหมวดหมู่ -->
+  <div id="categoryModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass max-w-lg w-full rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">จัดการหมวดหมู่</h3>
+        <button onclick="window.PrimeApp.closeModal('categoryModal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="catEditId" />
+      <input type="hidden" id="catIconInput" value="fa-folder" />
+      <input type="hidden" id="catColorInput" value="text-amber-400" />
+
+      <div class="space-y-3 p-3.5 rounded-xl bg-black/40 border border-white/10">
+        <input id="catNameInput" placeholder="ชื่อหมวดหมู่ใหม่" class="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        <input id="catHashtagsInput" placeholder="แฮชแท็กประจำหมวด (เช่น #พลังใจ #ฮีลใจ)" class="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        <div>
+          <p class="text-[11px] text-zinc-400 mb-1.5">เลือกไอคอน</p>
+          <div id="catIconGrid" class="grid grid-cols-6 gap-1.5 max-h-28 overflow-y-auto"></div>
+        </div>
+        <div>
+          <p class="text-[11px] text-zinc-400 mb-1.5">เลือกสี</p>
+          <div id="catColorGrid" class="flex flex-wrap gap-2"></div>
+        </div>
+        <button onclick="window.PrimeApp.saveCategory()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs">บันทึกหมวดหมู่</button>
+      </div>
+
+      <div id="categoryManageList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Global Loading & Toast -->
+  <div id="globalLoading" class="hidden fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[70] flex items-center justify-center">
+    <div class="glass px-5 py-3 rounded-2xl flex items-center gap-3 text-sm text-white">
+      <i class="fa-solid fa-circle-notch fa-spin text-brand-400"></i> กำลังซิงก์ข้อมูล...
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 translate-y-24 opacity-0 transition-all duration-300 glass px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-white z-[80]">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-brand-400"></i>
+    <span id="toastText">สำเร็จ</span>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/studio.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

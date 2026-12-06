@@ -1,0 +1,44 @@
+name: PrimeVault Daily Auto Content Studio
+
+on:
+  schedule:
+    # 23:00 UTC = 06:00 น. เวลาประเทศไทย (UTC+7) ของทุกวัน
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+    inputs:
+      quota:
+        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าจากฐานข้อมูล 3-5 รูป)'
+        required: false
+        default: ''
+
+jobs:
+  generate-daily-drops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: automation
+        run: npm install
+
+      - name: Install Chromium for crisp Thai typography rendering
+        working-directory: automation
+        run: npx playwright install chromium --with-deps
+
+      - name: Generate 3-5 Daily Content & Images
+        working-directory: automation
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          FORCE_QUOTA: ${{ github.event.inputs.quota }}
+        run: npm run generate

@@ -1,0 +1,19 @@
+{
+  "name": "PrimeVault — Content & Auto Visual Studio",
+  "short_name": "PrimeVault",
+  "description": "ระบบคลังคอนเทนต์และสตูดิโอสร้างภาพคำคมอัตโนมัติรายวัน",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2309090b'/%3E%3Crect x='24' y='24' width='464' height='464' rx='96' fill='none' stroke='%23d4af37' stroke-width='16'/%3E%3Cpath d='M136 336L164 188L256 254L348 188L376 336H136Z' fill='%23d4af37'/%3E%3Ccircle cx='164' cy='160' r='18' fill='%23fde047'/%3E%3Ccircle cx='256' cy='132' r='22' fill='%23fde047'/%3E%3Ccircle cx='348' cy='160' r='18' fill='%23fde047'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
