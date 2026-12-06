@@ -1,4 +1,4 @@
-const CACHE_NAME = 'primevault-v2-shell-1';
+const CACHE_NAME = 'primevault-v25-flagship-1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -29,7 +29,6 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // ไม่แคชข้อมูลจาก Supabase เพื่อให้ข้อมูลซิงก์สดใหม่เสมอ
   if (url.hostname.includes('supabase.co')) return;
 
   event.respondWith(
