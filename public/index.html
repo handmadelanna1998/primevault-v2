@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#07080b" />
   <title>PrimeVault — Luxury Content & Auto Visual Studio</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23F3D98B'/%3E%3Cstop offset='55%25' stop-color='%23D4AF37'/%3E%3Cstop offset='100%25' stop-color='%239B731D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%2307080B'/%3E%3Cpath d='M256 88L280 132L256 154L232 132Z' fill='url(%23g)'/%3E%3Cpath d='M196 112L224 148L192 154Z' fill='url(%23g)'/%3E%3Cpath d='M316 112L288 148L320 154Z' fill='url(%23g)'/%3E%3Cpath d='M256 168L374 228V350L256 424L138 350V228Z' fill='none' stroke='url(%23g)' stroke-width='18' stroke-linejoin='round'/%3E%3Cpath d='M256 168L318 242L256 286L194 242Z' fill='url(%23g)'/%3E%3Cpath d='M256 286V424M138 228L256 286L374 228' fill='none' stroke='url(%23g)' stroke-width='14' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -84,22 +85,8 @@
       <div class="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-gold-400/10 blur-3xl pointer-events-none"></div>
 
       <div class="flex flex-col items-center text-center mb-8">
-        <div class="w-16 h-16 rounded-2xl bg-[#0b0c10] border border-gold-400/35 flex items-center justify-center mb-4 shadow-[0_0_40px_rgba(229,193,88,0.22)]">
-          <svg class="w-11 h-11" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="pvLogoGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#F7E5AB"/>
-                <stop offset="50%" stop-color="#E5C158"/>
-                <stop offset="100%" stop-color="#9E7821"/>
-              </linearGradient>
-            </defs>
-            <path d="M256 76L282 124L256 148L230 124Z" fill="url(#pvLogoGrad1)"/>
-            <path d="M192 104L222 142L188 150Z" fill="url(#pvLogoGrad1)"/>
-            <path d="M320 104L290 142L324 150Z" fill="url(#pvLogoGrad1)"/>
-            <path d="M256 164L380 226V356L256 432L132 356V226Z" stroke="url(#pvLogoGrad1)" stroke-width="20" stroke-linejoin="round"/>
-            <path d="M256 164L322 240L256 286L190 240Z" fill="url(#pvLogoGrad1)" fill-opacity="0.92"/>
-            <path d="M256 286V432M132 226L256 286L380 226" stroke="url(#pvLogoGrad1)" stroke-width="15" stroke-linejoin="round"/>
-          </svg>
+        <div class="w-16 h-16 rounded-2xl bg-[#0b0c10] border border-gold-400/35 flex items-center justify-center mb-4 shadow-[0_0_40px_rgba(229,193,88,0.22)] overflow-hidden">
+          <img src="./icon-512.png" alt="มนุษย์แบตเสื่อม" class="w-full h-full object-cover rounded-2xl" />
         </div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Prime<span class="text-gold-400">Vault</span></h1>
         <p class="text-xs text-zinc-400 mt-1.5">Luxury Content & Auto Visual Studio</p>
@@ -130,22 +117,8 @@
       <div class="space-y-6">
         <!-- Brand Mark -->
         <div class="flex items-center gap-3 px-2">
-          <div class="w-11 h-11 rounded-2xl bg-[#0b0c10] border border-gold-400/35 flex items-center justify-center shadow-[0_0_25px_rgba(229,193,88,0.16)] shrink-0">
-            <svg class="w-7 h-7" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="pvLogoGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#F7E5AB"/>
-                  <stop offset="50%" stop-color="#E5C158"/>
-                  <stop offset="100%" stop-color="#9E7821"/>
-                </linearGradient>
-              </defs>
-              <path d="M256 76L282 124L256 148L230 124Z" fill="url(#pvLogoGrad2)"/>
-              <path d="M192 104L222 142L188 150Z" fill="url(#pvLogoGrad2)"/>
-              <path d="M320 104L290 142L324 150Z" fill="url(#pvLogoGrad2)"/>
-              <path d="M256 164L380 226V356L256 432L132 356V226Z" stroke="url(#pvLogoGrad2)" stroke-width="20" stroke-linejoin="round"/>
-              <path d="M256 164L322 240L256 286L190 240Z" fill="url(#pvLogoGrad2)"/>
-              <path d="M256 286V432M132 226L256 286L380 226" stroke="url(#pvLogoGrad2)" stroke-width="15" stroke-linejoin="round"/>
-            </svg>
+          <div class="w-11 h-11 rounded-2xl bg-[#0b0c10] border border-gold-400/35 flex items-center justify-center shadow-[0_0_25px_rgba(229,193,88,0.16)] shrink-0 overflow-hidden">
+            <img src="./icon-512.png" alt="มนุษย์แบตเสื่อม" class="w-full h-full object-cover rounded-2xl" />
           </div>
           <div>
             <h1 class="text-base font-bold text-white tracking-tight leading-none">Prime<span class="text-gold-400">Vault</span></h1>
@@ -202,12 +175,8 @@
     <!-- MOBILE TOP HEADER -->
     <header class="lg:hidden sticky top-0 z-40 glass-bar border-b border-white/[0.06] px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-[#0b0c10] border border-gold-400/35 flex items-center justify-center">
-          <svg class="w-6 h-6" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M256 76L282 124L256 148L230 124Z" fill="#E5C158"/>
-            <path d="M256 164L380 226V356L256 432L132 356V226Z" stroke="#E5C158" stroke-width="22" stroke-linejoin="round"/>
-            <path d="M256 164L322 240L256 286L190 240Z" fill="#E5C158"/>
-          </svg>
+        <div class="w-9 h-9 rounded-xl bg-[#0b0c10] border border-gold-400/35 flex items-center justify-center overflow-hidden">
+          <img src="./icon-512.png" alt="มนุษย์แบตเสื่อม" class="w-full h-full object-cover rounded-xl" />
         </div>
         <div>
           <h1 class="text-sm font-bold text-white leading-none">Prime<span class="text-gold-400">Vault</span></h1>
