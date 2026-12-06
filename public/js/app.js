@@ -1,12 +1,12 @@
-// PrimeVault v2.0 — Main Application Controller
+// PrimeVault v2.5 Flagship — Main Application Controller
 
 const CONTENT_TYPES = {
-  quote:       { label: 'คำคม',        badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  poem:        { label: 'บทกวี/กลอน',   badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
-  article:     { label: 'บทความสั้น',   badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-  teaching:    { label: 'คำสอน',       badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  philosopher: { label: 'นักปราชญ์',    badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
-  business:    { label: 'ธุรกิจ',       badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+  quote:       { label: 'คำคม',        badge: 'bg-amber-500/12 text-amber-300 border-amber-400/25' },
+  poem:        { label: 'บทกวี/กลอน',   badge: 'bg-purple-500/12 text-purple-300 border-purple-400/25' },
+  article:     { label: 'บทความสั้น',   badge: 'bg-sky-500/12 text-sky-300 border-sky-400/25' },
+  teaching:    { label: 'คำสอน',       badge: 'bg-emerald-500/12 text-emerald-300 border-emerald-400/25' },
+  philosopher: { label: 'นักปราชญ์',    badge: 'bg-indigo-500/12 text-indigo-300 border-indigo-400/25' },
+  business:    { label: 'ธุรกิจ',       badge: 'bg-rose-500/12 text-rose-300 border-rose-400/25' }
 };
 
 const ICON_OPTIONS = [
@@ -31,7 +31,7 @@ const COLOR_OPTIONS = [
   { cls: 'text-purple-400',  swatch: '#c084fc' },
   { cls: 'text-red-400',     swatch: '#f87171' },
   { cls: 'text-slate-300',   swatch: '#cbd5e1' },
-  { cls: 'bg-gradient-to-r from-[#d4af37] to-[#fde047] text-transparent bg-clip-text', swatch: 'linear-gradient(135deg,#d4af37,#fde047)' },
+  { cls: 'bg-gradient-to-r from-[#f3d98b] to-[#d4af37] text-transparent bg-clip-text', swatch: 'linear-gradient(135deg,#f3d98b,#d4af37)' },
   { cls: 'bg-gradient-to-r from-pink-500 to-rose-400 text-transparent bg-clip-text',   swatch: 'linear-gradient(135deg,#ec4899,#fb7185)' },
   { cls: 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-transparent bg-clip-text',swatch: 'linear-gradient(135deg,#34d399,#22d3ee)' },
   { cls: 'bg-gradient-to-r from-indigo-400 to-purple-500 text-transparent bg-clip-text',swatch: 'linear-gradient(135deg,#818cf8,#a855f7)' }
@@ -42,6 +42,7 @@ window.PrimeApp = (() => {
   let state = {
     user: null,
     activeTab: 'drops',
+    loading: false,
     settings: {
       brand_name: 'PrimeVault',
       default_credit: 'cr.Songsak',
@@ -54,10 +55,14 @@ window.PrimeApp = (() => {
     contents: [],
     selectedDropDate: 'all',
     selectedDropStatus: 'all',
+    lightboxDropId: null,
     vaultCategory: 'all',
     vaultType: 'all',
     vaultStatus: 'unused',
-    vaultSearch: ''
+    vaultSearch: '',
+    vaultSort: 'newest',
+    vaultView: 'grid',
+    vaultLimit: 48
   };
 
   // ================= Utilities =================
@@ -68,6 +73,27 @@ window.PrimeApp = (() => {
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&#39;');
+
+  function getGreeting() {
+    const hr = parseInt(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }).format(new Date()), 10);
+    if (hr < 12) return 'สวัสดีตอนเช้า';
+    if (hr < 17) return 'สวัสดีตอนบ่าย';
+    if (hr < 21) return 'สวัสดีตอนเย็น';
+    return 'สวัสดีตอนค่ำ';
+  }
+
+  function getTodayBangkok() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+  }
+
+  function formatStyleLabel(styleStr = '') {
+    const parts = String(styleStr).split('|');
+    if (parts.length >= 3) {
+      const bg = parts[0].startsWith('custom:') ? 'พื้นหลังอัปเอง' : parts[0].startsWith('pexels:') ? 'ภาพถ่าย Pexels' : parts[0].replace('theme:', '');
+      return `${bg} • ${parts[2]}`;
+    }
+    return styleStr || 'dark-luxury';
+  }
 
   function toast(msg, type = 'success') {
     const el = document.getElementById('toast');
@@ -81,13 +107,13 @@ window.PrimeApp = (() => {
         ? 'fa-solid fa-circle-exclamation text-rose-400'
         : type === 'info'
           ? 'fa-solid fa-circle-info text-sky-400'
-          : 'fa-solid fa-circle-check text-amber-400';
+          : 'fa-solid fa-circle-check text-gold-400';
 
-    el.classList.remove('translate-y-24', 'opacity-0');
+    el.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
     el.classList.add('translate-y-0', 'opacity-100');
     clearTimeout(window.__pvToastTimer);
     window.__pvToastTimer = setTimeout(() => {
-      el.classList.add('translate-y-24', 'opacity-0');
+      el.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
       el.classList.remove('translate-y-0', 'opacity-100');
     }, 2800);
   }
@@ -98,7 +124,6 @@ window.PrimeApp = (() => {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
       return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
     }
-    // Fallback กรณีไม่ได้รันบน HTTPS
     let h = 2166136261;
     for (let i = 0; i < normalized.length; i++) {
       h ^= normalized.charCodeAt(i);
@@ -124,8 +149,27 @@ window.PrimeApp = (() => {
     }
   }
 
-  function showLoading(flag) {
-    document.getElementById('globalLoading')?.classList.toggle('hidden', !flag);
+  function setSyncSpinning(flag) {
+    state.loading = flag;
+    document.querySelectorAll('.sync-icon').forEach((el) => el.classList.toggle('fa-spin', flag));
+  }
+
+  function renderSkeletons() {
+    const dropsGrid = document.getElementById('dropsGrid');
+    if (dropsGrid && state.drops.length === 0) {
+      dropsGrid.innerHTML = Array.from({ length: 3 }).map(() => `
+        <div class="surface-card rounded-3xl overflow-hidden animate-pulse">
+          <div class="aspect-[4/5] bg-white/[0.04]"></div>
+          <div class="p-4 space-y-3">
+            <div class="h-3 bg-white/[0.06] rounded w-1/3"></div>
+            <div class="h-4 bg-white/[0.06] rounded w-5/6"></div>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <div class="h-9 bg-white/[0.06] rounded-xl"></div>
+              <div class="h-9 bg-white/[0.06] rounded-xl"></div>
+            </div>
+          </div>
+        </div>`).join('');
+    }
   }
 
   // ================= Initialization & Auth =================
@@ -150,6 +194,7 @@ window.PrimeApp = (() => {
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
     initCategoryPickers();
+    window.QuoteStudio?.initSwatches?.();
     bindKeyboardShortcuts();
 
     const { data: { session } } = await sb.auth.getSession();
@@ -181,12 +226,12 @@ window.PrimeApp = (() => {
 
     errBox.classList.add('hidden');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> กำลังเข้าสู่ระบบ...';
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> กำลังตรวจสอบสิทธิ์...';
 
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
 
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ';
+    btn.innerHTML = '<span>เข้าสู่ระบบ</span><i class="fa-solid fa-arrow-right text-xs"></i>';
 
     if (error) {
       errBox.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง: ' + error.message;
@@ -206,18 +251,26 @@ window.PrimeApp = (() => {
   async function enterApp() {
     document.getElementById('authView')?.classList.add('hidden');
     document.getElementById('appView')?.classList.remove('hidden');
-    await refreshAll();
+
+    const userEmailEl = document.getElementById('sidebarUserEmail');
+    if (userEmailEl && state.user?.email) userEmailEl.textContent = state.user.email;
+
+    const greetingEl = document.getElementById('heroGreeting');
+    if (greetingEl) greetingEl.textContent = getGreeting();
+
+    renderSkeletons();
     switchTab('drops');
+    await refreshAll();
   }
 
   async function refreshAll() {
-    showLoading(true);
+    setSyncSpinning(true);
     try {
       const [settingsRes, catRes, dropsRes, contentsRes] = await Promise.all([
         sb.from('app_settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('categories').select('*').order('sort_order', { ascending: true }),
-        sb.from('daily_drops').select('*').order('drop_date', { ascending: false }).order('slot_number', { ascending: true }).limit(120),
-        sb.from('contents').select('*').order('created_at', { ascending: false }).limit(1500)
+        sb.from('daily_drops').select('*').order('drop_date', { ascending: false }).order('slot_number', { ascending: true }).limit(150),
+        sb.from('contents').select('*').order('created_at', { ascending: false }).limit(2000)
       ]);
 
       if (settingsRes.data) state.settings = settingsRes.data;
@@ -233,7 +286,7 @@ window.PrimeApp = (() => {
     } catch (err) {
       toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
     } finally {
-      showLoading(false);
+      setSyncSpinning(false);
     }
   }
 
@@ -244,10 +297,7 @@ window.PrimeApp = (() => {
       document.getElementById(`panel-${t}`)?.classList.toggle('hidden', t !== tab);
       document.querySelectorAll(`[data-tab="${t}"]`).forEach((btn) => {
         const active = t === tab;
-        btn.classList.toggle('bg-brand-500/15', active);
-        btn.classList.toggle('text-brand-400', active);
-        btn.classList.toggle('border-brand-500/30', active);
-        btn.classList.toggle('text-zinc-400', !active);
+        btn.classList.toggle('nav-active', active);
       });
     });
 
@@ -256,37 +306,68 @@ window.PrimeApp = (() => {
       const creditInput = document.getElementById('studioCredit');
       if (brandInput && !brandInput.value) brandInput.value = state.settings.brand_name || 'PrimeVault';
       if (creditInput && !creditInput.value) creditInput.value = state.settings.default_credit || 'cr.Songsak';
-      window.QuoteStudio.render();
+      window.QuoteStudio?.render?.();
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function updateStats() {
     const total = state.contents.length;
     const unused = state.contents.filter((c) => c.status === 'unused').length;
     const used = state.contents.filter((c) => c.status === 'used').length;
+    const fav = state.contents.filter((c) => c.is_favorite).length;
     const readyDrops = state.drops.filter((d) => d.status === 'ready').length;
 
-    const setTxt = (id, v) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = v;
-    };
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     setTxt('statReadyDrops', readyDrops);
     setTxt('statTotalVault', total);
     setTxt('statUnusedVault', unused);
     setTxt('statUsedVault', used);
+    setTxt('navBadgeDrops', readyDrops);
+    setTxt('navBadgeVault', unused);
+    setTxt('pillCountUnused', unused);
+    setTxt('pillCountAll', total);
+    setTxt('pillCountFav', fav);
+    setTxt('pillCountUsed', used);
+
+    // Today's posting progress
+    const today = getTodayBangkok();
+    const todayDrops = state.drops.filter((d) => d.drop_date === today);
+    const postedToday = todayDrops.filter((d) => d.status === 'posted').length;
+    const totalToday = todayDrops.length;
+    const pct = totalToday > 0 ? Math.round((postedToday / totalToday) * 100) : 0;
+
+    setTxt('todayProgressText', totalToday > 0 ? `โพสต์แล้ว ${postedToday} จาก ${totalToday} รูปวันนี้` : `รอระบบอัตโนมัติ (ตั้งไว้ ${state.settings.daily_quota || 5} รูป/วัน)`);
+    setTxt('todayProgressPct', `${pct}%`);
+    const bar = document.getElementById('todayProgressBar');
+    if (bar) bar.style.width = `${pct}%`;
   }
 
-  // ================= Tab 1: Daily Auto Drops =================
+  // ================= Tab 1: Daily Auto Drops + Lightbox =================
   function renderDrops() {
-    const dateSelect = document.getElementById('dropDateFilter');
-    const uniqueDates = [...new Set(state.drops.map((d) => d.drop_date))];
+    const datePills = document.getElementById('dropDatePills');
+    const uniqueDates = [...new Set(state.drops.map((d) => d.drop_date))].slice(0, 7);
 
-    if (dateSelect) {
-      const prev = state.selectedDropDate;
-      dateSelect.innerHTML =
-        '<option value="all">ทุกวันที่ (ล่าสุด)</option>' +
-        uniqueDates.map((d) => `<option value="${d}" ${prev === d ? 'selected' : ''}>วันที่ ${d}</option>`).join('');
+    if (datePills) {
+      const today = getTodayBangkok();
+      const pills = [
+        { val: 'all', label: 'ทั้งหมด' },
+        ...uniqueDates.map((d) => ({ val: d, label: d === today ? `วันนี้ (${d.slice(5)})` : d }))
+      ];
+      datePills.innerHTML = pills.map((p) => {
+        const active = state.selectedDropDate === p.val;
+        return `<button onclick="window.PrimeApp.setDropDate('${p.val}')" class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition border ${
+          active ? 'bg-gold-500/15 text-gold-300 border-gold-400/40 font-medium' : 'bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white'
+        }">${esc(p.label)}</button>`;
+      }).join('');
     }
+
+    document.querySelectorAll('[data-drop-status]').forEach((btn) => {
+      const active = btn.dataset.dropStatus === state.selectedDropStatus;
+      btn.classList.toggle('bg-white/10', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('text-zinc-400', !active);
+    });
 
     const filtered = state.drops.filter((d) => {
       if (state.selectedDropDate !== 'all' && d.drop_date !== state.selectedDropDate) return false;
@@ -309,70 +390,132 @@ window.PrimeApp = (() => {
       const tMeta = CONTENT_TYPES[d.content_type] || CONTENT_TYPES.quote;
       const isPosted = d.status === 'posted';
       return `
-        <article class="glass rounded-2xl overflow-hidden flex flex-col border ${isPosted ? 'border-emerald-500/25 opacity-80' : 'border-white/10 hover:border-brand-500/35'} transition-all">
-          <div class="relative aspect-[4/5] bg-black/50 overflow-hidden group">
-            <img src="${esc(d.image_url)}" alt="${esc(d.title || 'Quote Image')}" loading="lazy" class="w-full h-full object-cover" />
-            <div class="absolute top-3 left-3 flex gap-2">
+        <article class="surface-card group rounded-3xl overflow-hidden flex flex-col border ${isPosted ? 'border-emerald-500/20 opacity-85' : 'border-white/[0.07] hover:border-gold-400/35'} transition-all duration-300 hover:-translate-y-0.5">
+          <div onclick="window.PrimeApp.openLightbox('${d.id}')" class="relative aspect-[4/5] bg-black/60 overflow-hidden cursor-pointer">
+            <img src="${esc(d.image_url)}" alt="${esc(d.title || 'PrimeVault Visual')}" loading="lazy" class="w-full h-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 opacity-90"></div>
+
+            <div class="absolute top-3.5 left-3.5 flex items-center gap-1.5">
               <span class="px-2.5 py-1 rounded-full text-[11px] font-medium backdrop-blur-md border ${tMeta.badge}">${tMeta.label}</span>
-              <span class="px-2.5 py-1 rounded-full text-[11px] bg-black/60 text-zinc-200 border border-white/10">#${d.slot_number}</span>
+              <span class="px-2 py-1 rounded-full text-[10px] backdrop-blur-md bg-black/50 text-zinc-200 border border-white/10">#${d.slot_number}</span>
             </div>
-            <div class="absolute top-3 right-3">
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-medium ${isPosted ? 'bg-emerald-500/90 text-black' : 'bg-brand-500/90 text-black'}">
+
+            <div class="absolute top-3.5 right-3.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 ${isPosted ? 'bg-emerald-500/90 text-black' : 'bg-gold-400/95 text-black'}">
+                <i class="fa-solid ${isPosted ? 'fa-check' : 'fa-bolt'} text-[10px]"></i>
                 ${isPosted ? 'โพสต์แล้ว' : 'พร้อมโพสต์'}
+              </span>
+            </div>
+
+            <div class="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-[11px] text-zinc-200/90">
+              <span><i class="fa-regular fa-calendar mr-1.5 text-gold-300"></i>${esc(d.drop_date)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[10px] opacity-0 group-hover:opacity-100 transition">
+                <i class="fa-solid fa-expand mr-1"></i>ดูเต็มจอ
               </span>
             </div>
           </div>
 
-          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1.5">
-                <span><i class="fa-regular fa-calendar mr-1"></i>${esc(d.drop_date)}</span>
-                <span>${esc(d.template_style)}</span>
-              </div>
-              ${d.title ? `<h3 class="text-sm font-semibold text-brand-400 mb-1 line-clamp-1">${esc(d.title)}</h3>` : ''}
-              <p class="text-xs text-zinc-300 leading-relaxed line-clamp-3 whitespace-pre-line">${esc(d.caption_ready)}</p>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-3.5">
+            <div class="space-y-1.5">
+              <div class="text-[10px] text-zinc-500 truncate">${esc(formatStyleLabel(d.template_style))}</div>
+              ${d.title ? `<h3 class="text-sm font-semibold text-gold-300 line-clamp-1">${esc(d.title)}</h3>` : ''}
+              <p class="text-xs text-zinc-300 leading-relaxed line-clamp-3 whitespace-pre-line font-light">${esc(d.caption_ready)}</p>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
-              <button onclick="window.PrimeApp.downloadDropImage('${esc(d.image_url)}', '${esc(d.drop_date)}-slot-${d.slot_number}')" class="px-3 py-2 rounded-xl bg-brand-500 text-black font-semibold text-xs hover:bg-brand-400 transition flex items-center justify-center gap-1.5">
+            <div class="grid grid-cols-2 gap-2 pt-3 border-t border-white/[0.06]">
+              <button onclick="window.PrimeApp.downloadDropById('${d.id}')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-xs hover:brightness-110 transition flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-download"></i> โหลดรูป
               </button>
-              <button onclick="window.PrimeApp.copyDropCaption('${d.id}')" class="px-3 py-2 rounded-xl bg-white/10 text-white text-xs hover:bg-white/15 transition flex items-center justify-center gap-1.5">
+              <button onclick="window.PrimeApp.copyDropCaption('${d.id}')" class="py-2.5 px-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-white text-xs transition flex items-center justify-center gap-1.5">
                 <i class="fa-regular fa-copy"></i> ก๊อปแคปชัน
               </button>
-              <button onclick="window.PrimeApp.toggleDropPosted('${d.id}')" class="px-3 py-2 rounded-xl border ${isPosted ? 'border-zinc-700 text-zinc-400' : 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10'} text-xs hover:opacity-90 transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid ${isPosted ? 'fa-rotate-left' : 'fa-check'}"></i> ${isPosted ? 'คืนสถานะ' : 'ติ๊กโพสต์แล้ว'}
+              <button onclick="window.PrimeApp.toggleDropPosted('${d.id}')" class="py-2 px-3 rounded-xl border ${isPosted ? 'border-white/10 text-zinc-400 hover:text-white' : 'border-emerald-500/35 text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20'} text-xs transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid ${isPosted ? 'fa-rotate-left' : 'fa-check'}"></i> ${isPosted ? 'คืนสถานะ' : 'โพสต์แล้ว'}
               </button>
-              <button onclick="window.PrimeApp.openDropInStudio('${d.id}')" class="px-3 py-2 rounded-xl border border-white/10 text-zinc-300 text-xs hover:bg-white/5 transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> แต่งใหม่
-              </button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="window.PrimeApp.shareDrop('${d.id}')" class="py-2 rounded-xl border border-white/10 text-zinc-300 hover:bg-white/10 text-xs transition flex items-center justify-center" title="แชร์ไปยังแอปอื่น">
+                  <i class="fa-solid fa-share-nodes"></i>
+                </button>
+                <button onclick="window.PrimeApp.openDropInStudio('${d.id}')" class="py-2 rounded-xl border border-white/10 text-zinc-300 hover:bg-white/10 text-xs transition flex items-center justify-center" title="แต่งใหม่ในสตูดิโอ">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </button>
+              </div>
             </div>
           </div>
         </article>`;
     }).join('');
   }
 
-  async function downloadDropImage(url, filename) {
+  function openLightbox(id) {
+    const d = state.drops.find((x) => x.id === id);
+    if (!d) return;
+    state.lightboxDropId = id;
+    const tMeta = CONTENT_TYPES[d.content_type] || CONTENT_TYPES.quote;
+
+    document.getElementById('lbImage').src = d.image_url;
+    document.getElementById('lbBadge').textContent = `${tMeta.label} • #${d.slot_number}`;
+    document.getElementById('lbDate').textContent = `${d.drop_date} • ${formatStyleLabel(d.template_style)}`;
+    document.getElementById('lbTitle').textContent = d.title || 'คอนเทนต์อัตโนมัติพร้อมโพสต์';
+    document.getElementById('lbCaption').value = d.caption_ready;
+
+    const statusBtn = document.getElementById('lbStatusBtn');
+    const isPosted = d.status === 'posted';
+    statusBtn.innerHTML = isPosted
+      ? '<i class="fa-solid fa-rotate-left"></i> เปลี่ยนกลับเป็นพร้อมโพสต์'
+      : '<i class="fa-solid fa-check"></i> ทำเครื่องหมายว่าโพสต์แล้ว';
+
+    document.getElementById('lightboxModal').classList.remove('hidden');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightboxModal')?.classList.add('hidden');
+    state.lightboxDropId = null;
+  }
+
+  async function downloadDropById(id) {
+    const d = state.drops.find((x) => x.id === id);
+    if (!d) return;
     try {
-      toast('กำลังดาวน์โหลดภาพ...', 'info');
-      const res = await fetch(url);
+      toast('กำลังดาวน์โหลดภาพความละเอียดสูง...', 'info');
+      const res = await fetch(d.image_url);
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = blobUrl;
-      a.download = `${filename}.png`;
+      a.download = `primevault-${d.drop_date}-slot-${d.slot_number}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-      toast('บันทึกรูปลงเครื่องแล้ว');
+      toast('บันทึกรูปลงเครื่องเรียบร้อย');
     } catch {
-      window.open(url, '_blank');
+      window.open(d.image_url, '_blank');
+    }
+  }
+
+  async function shareDrop(id) {
+    const d = state.drops.find((x) => x.id === id);
+    if (!d) return;
+    try {
+      const res = await fetch(d.image_url);
+      const blob = await res.blob();
+      const file = new File([blob], `primevault-${d.drop_date}-${d.slot_number}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: d.title || 'PrimeVault', text: d.caption_ready });
+        return;
+      }
+      await copyToClipboard(d.caption_ready);
+      toast('อุปกรณ์นี้ไม่รองรับการแชร์ไฟล์ตรง จึงคัดลอกแคปชันไว้ให้แล้ว', 'info');
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast('แชร์ไม่สำเร็จ ลองกดโหลดรูปแทนครับ', 'error');
     }
   }
 
   async function copyDropCaption(id) {
     const item = state.drops.find((d) => d.id === id);
     if (!item) return;
-    await copyToClipboard(item.caption_ready);
+    const textToCopy = state.lightboxDropId === id
+      ? (document.getElementById('lbCaption')?.value || item.caption_ready)
+      : item.caption_ready;
+    await copyToClipboard(textToCopy);
     toast('คัดลอกแคปชันพร้อมแฮชแท็กแล้ว');
   }
 
@@ -387,7 +530,6 @@ window.PrimeApp = (() => {
       .eq('id', id);
 
     if (error) return toast('อัปเดตสถานะไม่สำเร็จ', 'error');
-
     item.status = nextStatus;
 
     if (nextStatus === 'posted' && item.content_id) {
@@ -406,12 +548,14 @@ window.PrimeApp = (() => {
     renderDrops();
     renderVault();
     updateStats();
-    toast(nextStatus === 'posted' ? 'บันทึกว่าโพสต์แล้ว' : 'เปลี่ยนกลับเป็นพร้อมโพสต์');
+    if (state.lightboxDropId === id) openLightbox(id);
+    toast(nextStatus === 'posted' ? 'บันทึกว่าโพสต์เรียบร้อยแล้ว' : 'คืนสถานะเป็นพร้อมโพสต์');
   }
 
   function openDropInStudio(id) {
     const item = state.drops.find((d) => d.id === id);
     if (!item) return;
+    closeLightbox();
     const tMeta = CONTENT_TYPES[item.content_type] || CONTENT_TYPES.quote;
     switchTab('studio');
     window.QuoteStudio.loadContent({
@@ -424,7 +568,7 @@ window.PrimeApp = (() => {
     });
   }
 
-  // ================= Tab 2: Content Vault =================
+  // ================= Tab 2: Content Vault Pro =================
   function getCategory(id) {
     return state.categories.find((c) => c.id === id) || { name: 'ทั่วไป', icon: 'fa-folder', color: 'text-zinc-400', default_hashtags: '' };
   }
@@ -441,15 +585,14 @@ window.PrimeApp = (() => {
     const modalCat = document.getElementById('contentCategory');
     if (modalCat) modalCat.innerHTML = opts;
 
-    const bulkCat = document.getElementById('bulkCategory');
-    if (bulkCat) bulkCat.innerHTML = opts;
-
     const catList = document.getElementById('categoryManageList');
     if (catList) {
       catList.innerHTML = state.categories.map((c) => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <i class="fa-solid ${esc(c.icon)} ${esc(c.color)} text-sm w-5 text-center"></i>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center shrink-0">
+              <i class="fa-solid ${esc(c.icon)} ${esc(c.color)} text-xs"></i>
+            </div>
             <div class="min-w-0">
               <div class="text-xs font-medium text-white truncate">${esc(c.name)}</div>
               <div class="text-[10px] text-zinc-500 truncate">${esc(c.default_hashtags || 'ไม่มีแฮชแท็กเริ่มต้น')}</div>
@@ -463,9 +606,9 @@ window.PrimeApp = (() => {
     }
   }
 
-  function renderVault() {
+  function getFilteredVault() {
     const q = state.vaultSearch.trim().toLowerCase();
-    const filtered = state.contents.filter((c) => {
+    let list = state.contents.filter((c) => {
       if (state.vaultCategory !== 'all' && c.category_id !== state.vaultCategory) return false;
       if (state.vaultType !== 'all' && c.content_type !== state.vaultType) return false;
       if (state.vaultStatus === 'favorite' && !c.is_favorite) return false;
@@ -474,35 +617,96 @@ window.PrimeApp = (() => {
       return true;
     });
 
+    if (state.vaultSort === 'oldest') {
+      list = [...list].reverse();
+    } else if (state.vaultSort === 'shortest') {
+      list = [...list].sort((a, b) => a.body.length - b.body.length);
+    } else if (state.vaultSort === 'longest') {
+      list = [...list].sort((a, b) => b.body.length - a.body.length);
+    } else if (state.vaultSort === 'random') {
+      list = [...list].sort(() => Math.random() - 0.5);
+    }
+    return list;
+  }
+
+  function renderVault() {
+    document.querySelectorAll('[data-vault-status]').forEach((btn) => {
+      const active = btn.dataset.vaultStatus === state.vaultStatus;
+      btn.classList.toggle('bg-gold-500/15', active);
+      btn.classList.toggle('text-gold-300', active);
+      btn.classList.toggle('border-gold-400/35', active);
+      btn.classList.toggle('text-zinc-400', !active);
+    });
+
+    document.querySelectorAll('[data-vault-view]').forEach((btn) => {
+      const active = btn.dataset.vaultView === state.vaultView;
+      btn.classList.toggle('bg-white/10', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('text-zinc-500', !active);
+    });
+
+    const filtered = getFilteredVault();
     const countEl = document.getElementById('vaultResultCount');
-    if (countEl) countEl.textContent = `แสดง ${filtered.length} รายการ`;
+    if (countEl) countEl.textContent = `พบ ${filtered.length.toLocaleString()} รายการ`;
 
     const grid = document.getElementById('vaultGrid');
     const empty = document.getElementById('vaultEmpty');
+    const loadMoreWrap = document.getElementById('vaultLoadMoreWrap');
     if (!grid || !empty) return;
+
+    grid.className = state.vaultView === 'list'
+      ? 'flex flex-col gap-2.5'
+      : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4';
 
     if (filtered.length === 0) {
       grid.innerHTML = '';
       empty.classList.remove('hidden');
+      loadMoreWrap?.classList.add('hidden');
       return;
     }
 
     empty.classList.add('hidden');
-    // แสดงสูงสุด 120 รายการต่อหน้าเพื่อให้ลื่นบนมือถือ
-    const slice = filtered.slice(0, 120);
+    const slice = filtered.slice(0, state.vaultLimit);
+    loadMoreWrap?.classList.toggle('hidden', filtered.length <= state.vaultLimit);
+    const remEl = document.getElementById('vaultRemainingCount');
+    if (remEl) remEl.textContent = (filtered.length - slice.length).toLocaleString();
+
     grid.innerHTML = slice.map((c) => {
       const cat = getCategory(c.category_id);
       const tMeta = CONTENT_TYPES[c.content_type] || CONTENT_TYPES.quote;
       const isUsed = c.status === 'used';
+
+      if (state.vaultView === 'list') {
+        return `
+          <article class="surface-card rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${isUsed ? 'border-white/[0.04] opacity-75' : 'border-white/[0.07] hover:border-gold-400/30'} transition">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+                <i class="fa-solid ${esc(cat.icon)} ${esc(cat.color)}"></i>
+                <span class="truncate">${esc(cat.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] border ${tMeta.badge}">${tMeta.label}</span>
+              </div>
+              <p class="text-sm text-zinc-100 line-clamp-2 font-light">${esc(c.body)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="window.PrimeApp.smartCopy('${c.id}')" class="px-3 py-1.5 rounded-xl bg-gold-500/15 text-gold-300 border border-gold-400/25 hover:bg-gold-400 hover:text-black text-xs font-medium transition">Smart Copy</button>
+              <button onclick="window.PrimeApp.openVaultInStudio('${c.id}')" class="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/10 text-zinc-200 text-xs flex items-center justify-center" title="สร้างภาพ"><i class="fa-solid fa-image"></i></button>
+              <button onclick="window.PrimeApp.toggleFavorite('${c.id}')" class="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/10 ${c.is_favorite ? 'text-rose-400' : 'text-zinc-500'} text-xs flex items-center justify-center"><i class="fa-${c.is_favorite ? 'solid' : 'regular'} fa-heart"></i></button>
+              <button onclick="window.PrimeApp.openContentModal('${c.id}')" class="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/10 text-zinc-400 hover:text-white text-xs flex items-center justify-center"><i class="fa-solid fa-pen"></i></button>
+            </div>
+          </article>`;
+      }
+
       return `
-        <article class="glass rounded-2xl p-5 flex flex-col justify-between gap-4 border ${isUsed ? 'border-white/5 opacity-75' : 'border-white/10 hover:border-brand-500/35'} transition-all">
+        <article class="surface-card rounded-3xl p-5 flex flex-col justify-between gap-4 border ${isUsed ? 'border-white/[0.04] opacity-75' : 'border-white/[0.07] hover:border-gold-400/35'} transition-all duration-200">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
               <div class="flex items-center gap-2 min-w-0">
-                <i class="fa-solid ${esc(cat.icon)} ${esc(cat.color)} text-xs"></i>
+                <div class="w-7 h-7 rounded-lg bg-white/[0.04] flex items-center justify-center shrink-0">
+                  <i class="fa-solid ${esc(cat.icon)} ${esc(cat.color)} text-[11px]"></i>
+                </div>
                 <span class="text-xs text-zinc-400 truncate">${esc(cat.name)}</span>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center gap-1 shrink-0">
                 <span class="px-2 py-0.5 rounded-full text-[10px] border ${tMeta.badge}">${tMeta.label}</span>
                 <button onclick="window.PrimeApp.toggleFavorite('${c.id}')" class="w-7 h-7 rounded-lg hover:bg-white/10 transition flex items-center justify-center ${c.is_favorite ? 'text-rose-400' : 'text-zinc-500'}" title="รายการโปรด">
                   <i class="fa-${c.is_favorite ? 'solid' : 'regular'} fa-heart text-xs"></i>
@@ -510,35 +714,43 @@ window.PrimeApp = (() => {
               </div>
             </div>
 
-            ${c.title ? `<h3 class="text-sm font-semibold text-brand-400 mb-1.5">${esc(c.title)}</h3>` : ''}
-            <p class="text-sm text-zinc-100 leading-relaxed whitespace-pre-line font-light">${esc(c.body)}</p>
+            ${c.title ? `<h3 class="text-sm font-semibold text-gold-300 mb-1.5">${esc(c.title)}</h3>` : ''}
+            <p class="text-[14px] text-zinc-100 leading-[1.75] whitespace-pre-line font-light">${esc(c.body)}</p>
           </div>
 
-          <div class="pt-3 border-t border-white/5 flex flex-col gap-2.5">
+          <div class="pt-3.5 border-t border-white/[0.06] flex flex-col gap-2.5">
             <div class="flex items-center justify-between text-[11px] text-zinc-500">
-              <span>${c.status === 'used' ? `ใช้แล้ว ${c.used_count || 1} ครั้ง` : c.status === 'queued' ? 'อยู่ในคิวอัตโนมัติ' : 'ยังไม่เคยใช้'}</span>
-              <span>${esc(c.author_credit || '')}</span>
+              <span class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full ${c.status === 'used' ? 'bg-emerald-400' : c.status === 'queued' ? 'bg-amber-400' : 'bg-sky-400'}"></span>
+                ${c.status === 'used' ? `ใช้แล้ว ${c.used_count || 1} ครั้ง` : c.status === 'queued' ? 'คิวอัตโนมัติ' : 'ยังไม่เคยใช้'}
+              </span>
+              <span class="truncate max-w-[120px]">${esc(c.author_credit || '')}</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <button onclick="window.PrimeApp.smartCopy('${c.id}')" class="flex-1 py-2 px-3 rounded-xl bg-brand-500/15 text-brand-400 border border-brand-500/25 hover:bg-brand-500 hover:text-black text-xs font-medium transition flex items-center justify-center gap-1.5">
+              <button onclick="window.PrimeApp.smartCopy('${c.id}')" class="flex-1 py-2 px-3 rounded-xl bg-gold-500/15 text-gold-300 border border-gold-400/25 hover:bg-gold-400 hover:text-black text-xs font-medium transition flex items-center justify-center gap-1.5">
                 <i class="fa-regular fa-copy"></i> Smart Copy
               </button>
-              <button onclick="window.PrimeApp.openVaultInStudio('${c.id}')" class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-200 text-xs transition" title="สร้างภาพคำคม">
-                <i class="fa-solid fa-image"></i>
+              <button onclick="window.PrimeApp.openVaultInStudio('${c.id}')" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/10 text-zinc-200 text-xs transition flex items-center justify-center" title="สร้างภาพคำคม">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
               </button>
-              <button onclick="window.PrimeApp.toggleUsed('${c.id}')" class="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 ${isUsed ? 'text-emerald-400' : 'text-zinc-400'} text-xs transition" title="สลับสถานะใช้แล้ว">
+              <button onclick="window.PrimeApp.toggleUsed('${c.id}')" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/10 ${isUsed ? 'text-emerald-400' : 'text-zinc-400'} text-xs transition flex items-center justify-center" title="สลับสถานะใช้แล้ว">
                 <i class="fa-solid fa-check-double"></i>
               </button>
-              <button onclick="window.PrimeApp.openContentModal('${c.id}')" class="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white text-xs transition" title="แก้ไข">
+              <button onclick="window.PrimeApp.openContentModal('${c.id}')" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/10 text-zinc-400 hover:text-white text-xs transition flex items-center justify-center" title="แก้ไข">
                 <i class="fa-solid fa-pen"></i>
               </button>
-              <button onclick="window.PrimeApp.deleteContent('${c.id}')" class="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 text-xs transition" title="ลบ">
+              <button onclick="window.PrimeApp.deleteContent('${c.id}')" class="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 text-xs transition flex items-center justify-center" title="ลบ">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
           </div>
         </article>`;
     }).join('');
+  }
+
+  function loadMoreVault() {
+    state.vaultLimit += 48;
+    renderVault();
   }
 
   async function smartCopy(id) {
@@ -551,12 +763,8 @@ window.PrimeApp = (() => {
     if (c.author_credit || state.settings.default_credit) {
       parts.push('', c.author_credit || state.settings.default_credit);
     }
-    if (state.settings.default_footer) {
-      parts.push(state.settings.default_footer);
-    }
-    if (cat.default_hashtags) {
-      parts.push('', cat.default_hashtags);
-    }
+    if (state.settings.default_footer) parts.push(state.settings.default_footer);
+    if (cat.default_hashtags) parts.push('', cat.default_hashtags);
 
     await copyToClipboard(parts.join('\n').trim());
 
@@ -598,6 +806,7 @@ window.PrimeApp = (() => {
       return toast('บันทึกไม่สำเร็จ', 'error');
     }
     renderVault();
+    updateStats();
   }
 
   async function toggleUsed(id) {
@@ -619,7 +828,7 @@ window.PrimeApp = (() => {
   }
 
   async function deleteContent(id) {
-    if (!confirm('ยืนยันการลบข้อความนี้? (ไม่สามารถกู้คืนได้)')) return;
+    if (!confirm('ยืนยันการลบข้อความนี้?')) return;
     const { error } = await sb.from('contents').delete().eq('id', id);
     if (error) return toast('ลบไม่สำเร็จ: ' + error.message, 'error');
     state.contents = state.contents.filter((c) => c.id !== id);
@@ -633,10 +842,73 @@ window.PrimeApp = (() => {
     if (pool.length === 0) return toast('ไม่มีข้อความที่ยังไม่เคยใช้ในคลัง', 'info');
     const pick = pool[Math.floor(Math.random() * pool.length)];
     openVaultInStudio(pick.id);
-    toast('สุ่มข้อความที่ยังไม่เคยใช้ส่งเข้าสตูดิโอแล้ว');
+    toast('สุ่มข้อความใหม่ส่งเข้าสตูดิโอแล้ว');
   }
 
-  // ================= Content Modal (Single + Smart Bulk Split) =================
+  // ================= Spotlight Command Palette (Ctrl + K) =================
+  function openCommandPalette() {
+    const modal = document.getElementById('cmdModal');
+    const input = document.getElementById('cmdInput');
+    modal?.classList.remove('hidden');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    filterCommandPalette('');
+  }
+
+  function closeCommandPalette() {
+    document.getElementById('cmdModal')?.classList.add('hidden');
+  }
+
+  function filterCommandPalette(query) {
+    const list = document.getElementById('cmdResults');
+    if (!list) return;
+    const q = String(query || '').trim().toLowerCase();
+
+    const quickActions = [
+      { label: 'เพิ่มข้อความใหม่ (รองรับวางหลายข้อ)', icon: 'fa-plus', action: "window.PrimeApp.closeCommandPalette();window.PrimeApp.openContentModal()" },
+      { label: 'สุ่มข้อความที่ยังไม่เคยใช้ไปแต่งรูป', icon: 'fa-shuffle', action: "window.PrimeApp.closeCommandPalette();window.PrimeApp.pickRandomUnused()" },
+      { label: 'ไปที่หน้ารูปอัตโนมัติรายวัน', icon: 'fa-sparkles', action: "window.PrimeApp.closeCommandPalette();window.PrimeApp.switchTab('drops')" },
+      { label: 'ไปที่สตูดิโอแต่งรูปคำคม', icon: 'fa-wand-magic-sparkles', action: "window.PrimeApp.closeCommandPalette();window.PrimeApp.switchTab('studio')" }
+    ].filter((a) => !q || a.label.toLowerCase().includes(q));
+
+    const matchedContents = q
+      ? state.contents.filter((c) => c.body.toLowerCase().includes(q) || (c.title || '').toLowerCase().includes(q)).slice(0, 8)
+      : state.contents.slice(0, 5);
+
+    let html = '';
+    if (quickActions.length) {
+      html += `<div class="px-3 py-1.5 text-[10px] uppercase tracking-wider text-zinc-500">คำสั่งด่วน</div>`;
+      html += quickActions.map((a) => `
+        <button onclick="${a.action}" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.06] flex items-center gap-3 text-left text-xs text-zinc-200 transition">
+          <i class="fa-solid ${a.icon} text-gold-400 w-4 text-center"></i>
+          <span>${esc(a.label)}</span>
+        </button>`).join('');
+    }
+
+    if (matchedContents.length) {
+      html += `<div class="px-3 py-1.5 mt-2 text-[10px] uppercase tracking-wider text-zinc-500">${q ? 'ผลการค้นหาในคลัง' : 'ข้อความล่าสุด'}</div>`;
+      html += matchedContents.map((c) => {
+        const cat = getCategory(c.category_id);
+        return `
+          <div class="px-3 py-2.5 rounded-xl hover:bg-white/[0.06] flex items-center justify-between gap-3 transition">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-zinc-200 truncate">${esc(c.body)}</p>
+              <p class="text-[10px] text-zinc-500 mt-0.5">${esc(cat.name)}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="window.PrimeApp.smartCopy('${c.id}');window.PrimeApp.closeCommandPalette()" class="px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-300 text-[11px] hover:bg-gold-400 hover:text-black transition">ก๊อป</button>
+              <button onclick="window.PrimeApp.openVaultInStudio('${c.id}');window.PrimeApp.closeCommandPalette()" class="px-2 py-1 rounded-lg bg-white/10 text-zinc-200 text-[11px] hover:bg-white/20 transition"><i class="fa-solid fa-image"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    list.innerHTML = html || '<p class="p-6 text-center text-xs text-zinc-500">ไม่พบรายการที่ตรงกัน</p>';
+  }
+
+  // ================= Modals: Content & Category =================
   function openContentModal(editId = null) {
     const modal = document.getElementById('contentModal');
     const titleEl = document.getElementById('contentModalTitle');
@@ -652,7 +924,7 @@ window.PrimeApp = (() => {
       document.getElementById('contentBody').value = c.body;
       document.getElementById('contentCredit').value = c.author_credit || '';
     } else {
-      titleEl.textContent = 'เพิ่มข้อความใหม่ (รองรับวางทีละหลายข้อ)';
+      titleEl.textContent = 'เพิ่มข้อความใหม่ (รองรับวางหลายข้อพร้อมกัน)';
       document.getElementById('contentTitle').value = '';
       document.getElementById('contentBody').value = '';
       document.getElementById('contentCredit').value = state.settings.default_credit || 'cr.Songsak';
@@ -666,7 +938,6 @@ window.PrimeApp = (() => {
 
   function splitNumberedItems(rawText) {
     const lines = rawText.trim();
-    // ตรวจจับรูปแบบ "1. ข้อความ" ขึ้นต้นบรรทัดอย่างน้อย 2 ข้อ
     const matches = lines.match(/(?:^|\n)\s*\d+[\.\)]\s+/g);
     if (matches && matches.length >= 2) {
       return lines
@@ -687,7 +958,7 @@ window.PrimeApp = (() => {
 
     if (!rawBody) return toast('กรุณากรอกเนื้อหาข้อความ', 'error');
 
-    showLoading(true);
+    setSyncSpinning(true);
     try {
       if (editId) {
         const content_hash = await sha256(rawBody);
@@ -714,7 +985,6 @@ window.PrimeApp = (() => {
             content_hash: await sha256(cleanText)
           });
         }
-
         const { data, error } = await sb
           .from('contents')
           .upsert(rows, { onConflict: 'content_hash', ignoreDuplicates: true })
@@ -723,15 +993,14 @@ window.PrimeApp = (() => {
 
         const saved = data?.length || 0;
         const skipped = rows.length - saved;
-        toast(`บันทึกสำเร็จ ${saved} รายการ` + (skipped > 0 ? ` (ข้ามข้อความซ้ำ ${skipped})` : ''));
+        toast(`บันทึกสำเร็จ ${saved} รายการ` + (skipped > 0 ? ` (คัดกรองข้อความซ้ำ ${skipped})` : ''));
       }
-
       closeModal('contentModal');
       await refreshAll();
     } catch (err) {
       toast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
     } finally {
-      showLoading(false);
+      setSyncSpinning(false);
     }
   }
 
@@ -754,20 +1023,18 @@ window.PrimeApp = (() => {
     }, { onConflict: 'content_hash', ignoreDuplicates: true });
 
     if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, 'error');
-    toast('บันทึกข้อความจากสตูดิโอลงคลังแล้ว');
+    toast('เก็บข้อความจากสตูดิโอลงคลังแล้ว');
     await refreshAll();
   }
 
-  // ================= Category Manager (Fixed Gradient Swatches) =================
   function initCategoryPickers() {
     const iconGrid = document.getElementById('catIconGrid');
     if (iconGrid) {
       iconGrid.innerHTML = ICON_OPTIONS.map((ic) => `
-        <button type="button" onclick="window.PrimeApp.selectCatIcon('${ic}')" data-cat-icon="${ic}" class="h-9 rounded-lg bg-black/40 border border-white/10 hover:border-brand-400 text-zinc-300 flex items-center justify-center transition">
+        <button type="button" onclick="window.PrimeApp.selectCatIcon('${ic}')" data-cat-icon="${ic}" class="h-9 rounded-lg bg-black/40 border border-white/10 hover:border-gold-400 text-zinc-300 flex items-center justify-center transition">
           <i class="fa-solid ${ic} text-sm"></i>
         </button>`).join('');
     }
-
     const colorGrid = document.getElementById('catColorGrid');
     if (colorGrid) {
       colorGrid.innerHTML = COLOR_OPTIONS.map((c, idx) => `
@@ -778,8 +1045,8 @@ window.PrimeApp = (() => {
   function selectCatIcon(icon) {
     document.getElementById('catIconInput').value = icon;
     document.querySelectorAll('[data-cat-icon]').forEach((el) => {
-      el.classList.toggle('border-brand-400', el.dataset.catIcon === icon);
-      el.classList.toggle('text-brand-400', el.dataset.catIcon === icon);
+      el.classList.toggle('border-gold-400', el.dataset.catIcon === icon);
+      el.classList.toggle('text-gold-400', el.dataset.catIcon === icon);
     });
   }
 
@@ -823,16 +1090,12 @@ window.PrimeApp = (() => {
 
     const id = editId || 'cat_' + Date.now().toString(36);
     const { error } = await sb.from('categories').upsert({
-      id,
-      name,
-      icon,
-      color,
-      default_hashtags,
+      id, name, icon, color, default_hashtags,
       sort_order: editId ? undefined : state.categories.length + 1
     });
 
     if (error) return toast('บันทึกหมวดหมู่ไม่สำเร็จ: ' + error.message, 'error');
-    toast('บันทึกหมวดหมู่แล้ว');
+    toast('บันทึกหมวดหมู่เรียบร้อย');
     document.getElementById('catEditId').value = '';
     document.getElementById('catNameInput').value = '';
     document.getElementById('catHashtagsInput').value = '';
@@ -850,7 +1113,7 @@ window.PrimeApp = (() => {
     await refreshAll();
   }
 
-  // ================= Settings & Import / Export =================
+  // ================= Settings, Live Preview & Import/Export =================
   function syncSettingsToUI() {
     const s = state.settings;
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
@@ -860,6 +1123,21 @@ window.PrimeApp = (() => {
     setVal('setDailyQuota', s.daily_quota || 5);
     const chk = document.getElementById('setAutoMarkUsed');
     if (chk) chk.checked = !!s.auto_mark_used_on_copy;
+    updateCopyPreview();
+  }
+
+  function updateCopyPreview() {
+    const el = document.getElementById('smartCopyPreview');
+    if (!el) return;
+    const credit = document.getElementById('setDefaultCredit')?.value.trim() || '';
+    const footer = document.getElementById('setDefaultFooter')?.value.trim() || '';
+    const sample = [
+      'จงใจดีกับตัวเองในวันที่โลกไม่น่ารัก เพราะสุดท้ายคนที่อยู่กับเราไปจนสุดทาง คือตัวเราเอง',
+      credit ? `\n${credit}` : '',
+      footer ? footer : '',
+      '\n#พลังใจ #กำลังใจ #ฮีลใจ'
+    ].filter(Boolean).join('\n');
+    el.textContent = sample;
   }
 
   async function saveSettings(e) {
@@ -876,14 +1154,15 @@ window.PrimeApp = (() => {
     const { error } = await sb.from('app_settings').upsert(payload);
     if (error) return toast('บันทึกการตั้งค่าไม่สำเร็จ: ' + error.message, 'error');
     state.settings = payload;
-    toast('บันทึกการตั้งค่าแล้ว (จะมีผลกับระบบอัตโนมัติรอบถัดไป)');
+    updateStats();
+    toast('บันทึกการตั้งค่าเรียบร้อย (มีผลกับรอบอัตโนมัติถัดไป)');
   }
 
   function exportJson() {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), categories: state.categories, contents: state.contents }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `primevault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `primevault-backup-${getTodayBangkok()}.json`;
     a.click();
     toast('ส่งออกไฟล์สำรอง JSON แล้ว');
   }
@@ -895,15 +1174,15 @@ window.PrimeApp = (() => {
     const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `primevault-contents-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `primevault-contents-${getTodayBangkok()}.csv`;
     a.click();
-    toast('ส่งออกไฟล์ CSV สำหรับ Excel / Sheets แล้ว');
+    toast('ส่งออกไฟล์ CSV เรียบร้อย');
   }
 
   async function importFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    showLoading(true);
+    setSyncSpinning(true);
     try {
       const text = await file.text();
       let items = [];
@@ -912,7 +1191,6 @@ window.PrimeApp = (() => {
         const parsed = JSON.parse(text);
         items = Array.isArray(parsed) ? parsed : (parsed.contents || []);
       } else {
-        // รองรับไฟล์เก่า pro.md หรือไฟล์โค้ดที่มี { categoryId: '...', text: '...' }
         const regex = /categoryId:\s*['"]([^'"]+)['"]\s*,\s*text:\s*['"]((?:\\.|[^'"])+)['"]/g;
         let m;
         while ((m = regex.exec(text)) !== null) {
@@ -921,14 +1199,14 @@ window.PrimeApp = (() => {
       }
 
       if (items.length === 0) {
-        toast('ไม่พบข้อมูลที่นำเข้าได้ในไฟล์นี้', 'error');
+        toast('ไม่พบข้อความที่นำเข้าได้ในไฟล์นี้', 'error');
         return;
       }
 
       const validCatIds = new Set(state.categories.map((c) => c.id));
       const fallbackCat = state.categories[0]?.id || 'encourage';
-
       const rows = [];
+
       for (const it of items) {
         const rawBody = (it.body || it.text || '').trim().replace(/\s*cr\.Songsak\s*$/i, '').trim();
         if (!rawBody) continue;
@@ -945,7 +1223,6 @@ window.PrimeApp = (() => {
         });
       }
 
-      // แบ่งยิงทีละ 100 แถวเพื่อความเสถียร
       let inserted = 0;
       for (let i = 0; i < rows.length; i += 100) {
         const chunk = rows.slice(i, i + 100);
@@ -957,13 +1234,13 @@ window.PrimeApp = (() => {
         inserted += data?.length || 0;
       }
 
-      toast(`นำเข้าสำเร็จ ${inserted} รายการ (คัดกรองข้อความซ้ำออก ${rows.length - inserted} รายการ)`);
+      toast(`นำเข้าสำเร็จ ${inserted} รายการ (ข้ามข้อความซ้ำ ${rows.length - inserted})`);
       await refreshAll();
     } catch (err) {
       toast('นำเข้าไม่สำเร็จ: ' + err.message, 'error');
     } finally {
       event.target.value = '';
-      showLoading(false);
+      setSyncSpinning(false);
     }
   }
 
@@ -971,10 +1248,11 @@ window.PrimeApp = (() => {
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        switchTab('vault');
-        document.getElementById('vaultSearchInput')?.focus();
+        openCommandPalette();
       }
       if (e.key === 'Escape') {
+        closeCommandPalette();
+        closeLightbox();
         closeModal('contentModal');
         closeModal('categoryModal');
       }
@@ -984,19 +1262,23 @@ window.PrimeApp = (() => {
   // Filter Setters
   const setDropDate = (v) => { state.selectedDropDate = v; renderDrops(); };
   const setDropStatus = (v) => { state.selectedDropStatus = v; renderDrops(); };
-  const setVaultCategory = (v) => { state.vaultCategory = v; renderVault(); };
-  const setVaultType = (v) => { state.vaultType = v; renderVault(); };
-  const setVaultStatus = (v) => { state.vaultStatus = v; renderVault(); };
-  const setVaultSearch = (v) => { state.vaultSearch = v; renderVault(); };
+  const setVaultCategory = (v) => { state.vaultCategory = v; state.vaultLimit = 48; renderVault(); };
+  const setVaultType = (v) => { state.vaultType = v; state.vaultLimit = 48; renderVault(); };
+  const setVaultStatus = (v) => { state.vaultStatus = v; state.vaultLimit = 48; renderVault(); };
+  const setVaultSearch = (v) => { state.vaultSearch = v; state.vaultLimit = 48; renderVault(); };
+  const setVaultSort = (v) => { state.vaultSort = v; renderVault(); };
+  const setVaultView = (v) => { state.vaultView = v; renderVault(); };
 
   return {
-    init, handleLogin, signOut, refreshAll, switchTab,
-    downloadDropImage, copyDropCaption, toggleDropPosted, openDropInStudio,
-    smartCopy, openVaultInStudio, toggleFavorite, toggleUsed, deleteContent, pickRandomUnused,
+    init, toast, handleLogin, signOut, refreshAll, switchTab,
+    openCommandPalette, closeCommandPalette, filterCommandPalette,
+    openLightbox, closeLightbox, downloadDropById, shareDrop, copyDropCaption, toggleDropPosted, openDropInStudio,
+    smartCopy, openVaultInStudio, toggleFavorite, toggleUsed, deleteContent, pickRandomUnused, loadMoreVault,
     openContentModal, closeModal, saveContent, saveFromStudio,
     openCategoryModal, editCategory, saveCategory, deleteCategory, selectCatIcon, selectCatColor,
-    saveSettings, exportJson, exportCsv, importFile,
-    setDropDate, setDropStatus, setVaultCategory, setVaultType, setVaultStatus, setVaultSearch
+    saveSettings, updateCopyPreview, exportJson, exportCsv, importFile,
+    setDropDate, setDropStatus, setVaultCategory, setVaultType, setVaultStatus, setVaultSearch, setVaultSort, setVaultView,
+    getLightboxId: () => state.lightboxDropId
   };
 })();
 
