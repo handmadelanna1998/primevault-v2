@@ -116,27 +116,32 @@ const GOOGLE_FONTS_URL =
   [
     'family=Anuphan:wght@400;600', 'family=Caveat:wght@500;700', 'family=Chakra+Petch:wght@400;600',
     'family=Charmonman:wght@400;700', 'family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500',
-    'family=DM+Sans:wght@400;600', 'family=IBM+Plex+Sans+Thai:wght@400;600', 'family=IBM+Plex+Sans:wght@400;600',
-    'family=Kanit:wght@300;500', 'family=Lora:ital,wght@0,400;0,600;1,400', 'family=Mitr:wght@300;500',
-    'family=Montserrat:wght@400;600', 'family=Noto+Serif+Thai:wght@400;600;700',
+    'family=DM+Sans:wght@400;600', 'family=Great+Vibes', 'family=IBM+Plex+Sans+Thai:wght@400;600',
+    'family=IBM+Plex+Sans:wght@400;600', 'family=Kanit:wght@300;500', 'family=Lora:ital,wght@0,400;0,600;1,400',
+    'family=Mitr:wght@300;500', 'family=Montserrat:wght@400;600', 'family=Noto+Serif+Thai:wght@400;600;700',
     'family=Playfair+Display:ital,wght@0,500;0,700;1,500', 'family=Plus+Jakarta+Sans:wght@400;600',
     'family=Prompt:wght@300;400;500;600;700', 'family=Quicksand:wght@400;600',
     'family=Sarabun:wght@400;600', 'family=Space+Grotesk:wght@400;600', 'family=Sriracha'
   ].join('&') + '&display=swap';
 
 const LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
+const PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
+
+// คลังรหัสภาพถ่ายฟรีความละเอียดสูง (Picsum / Unsplash) แนวธรรมชาติ เมือง ทะเล แสงเงา
+const CURATED_PHOTO_IDS = [
+  10, 11, 13, 14, 15, 16, 17, 18, 19, 28, 29, 37, 42, 48, 49, 54, 57, 65, 70, 74,
+  76, 82, 88, 92, 96, 103, 110, 116, 120, 128, 136, 142, 149, 152, 160, 164, 171,
+  175, 180, 184, 188, 192, 197, 201, 206, 211, 218, 225, 231, 238, 244, 250, 256
+];
 
 const THEMES = {
-  'dark-luxury': { bg: 'radial-gradient(circle at 20% 15%, rgba(212,175,55,0.18), transparent 45%), linear-gradient(160deg, #0b0d12 0%, #151922 100%)', text: '#f4f4f5', muted: '#a1a1aa', accent: '#e5c158', border: 'rgba(229,193,88,0.32)', cardBg: 'rgba(18,22,30,0.68)' },
-  'moody-film': { bg: 'radial-gradient(circle at 50% 25%, rgba(245,158,11,0.16), transparent 55%), linear-gradient(180deg, #141210 0%, #221d19 55%, #0e0c0a 100%)', text: '#f5f0e6', muted: '#b0a89f', accent: '#e5b869', border: 'rgba(245,240,230,0.18)', cardBg: 'rgba(30,26,23,0.52)' },
-  'midnight-emerald': { bg: 'radial-gradient(circle at 80% 20%, rgba(52,211,153,0.18), transparent 48%), linear-gradient(155deg, #061714 0%, #0d2b24 55%, #061411 100%)', text: '#ecfdf5', muted: '#98bdb2', accent: '#6ee7b7', border: 'rgba(110,231,183,0.28)', cardBg: 'rgba(7,32,26,0.58)' },
-  'minimal-paper': { bg: 'radial-gradient(circle at 15% 15%, rgba(180,150,100,0.12), transparent 45%), linear-gradient(180deg, #f8f5ef 0%, #eee7da 100%)', text: '#1f1d1a', muted: '#6b655c', accent: '#9a7228', border: 'rgba(31,29,26,0.15)', cardBg: 'rgba(255,253,248,0.82)' },
-  'editorial-indigo': { bg: 'radial-gradient(circle at 90% 10%, rgba(99,102,241,0.22), transparent 48%), linear-gradient(160deg, #0d1224 0%, #17203a 60%, #0b101d 100%)', text: '#f1f5f9', muted: '#94a3b8', accent: '#a5b4fc', border: 'rgba(165,180,252,0.28)', cardBg: 'rgba(17,24,45,0.65)' },
-  'rose-dusk': { bg: 'radial-gradient(circle at 25% 80%, rgba(244,114,182,0.18), transparent 50%), linear-gradient(150deg, #190f16 0%, #2a1724 55%, #130b11 100%)', text: '#fdf2f8', muted: '#c8a8b9', accent: '#f472b6', border: 'rgba(244,114,182,0.28)', cardBg: 'rgba(32,18,27,0.58)' },
-  'ocean-abyss': { bg: 'radial-gradient(circle at 75% 15%, rgba(56,189,248,0.18), transparent 48%), linear-gradient(165deg, #071624 0%, #0f283e 60%, #06121d 100%)', text: '#f0f9ff', muted: '#98b9cc', accent: '#38bdf8', border: 'rgba(56,189,248,0.28)', cardBg: 'rgba(9,28,45,0.60)' },
-  'sunset-terracotta': { bg: 'radial-gradient(circle at 80% 80%, rgba(251,146,60,0.20), transparent 50%), linear-gradient(155deg, #1f120d 0%, #331c13 55%, #170d09 100%)', text: '#fff7ed', muted: '#cfaea0', accent: '#fb923c', border: 'rgba(251,146,60,0.28)', cardBg: 'rgba(38,22,15,0.58)' },
-  'warm-linen': { bg: 'radial-gradient(circle at 85% 20%, rgba(190,140,90,0.14), transparent 50%), linear-gradient(160deg, #f4eee4 0%, #e7ddd0 100%)', text: '#29221b', muted: '#75685a', accent: '#8c5a2b', border: 'rgba(41,34,27,0.16)', cardBg: 'rgba(253,249,244,0.80)' },
-  'sage-mist': { bg: 'radial-gradient(circle at 20% 80%, rgba(134,239,172,0.14), transparent 50%), linear-gradient(160deg, #eef4f0 0%, #dee9e2 100%)', text: '#1b2821', muted: '#5a7064', accent: '#2f6f4e', border: 'rgba(27,40,33,0.15)', cardBg: 'rgba(249,253,250,0.82)' }
+  'dark-luxury': { bg: 'radial-gradient(circle at 20% 15%, rgba(212,175,55,0.18), transparent 45%), linear-gradient(160deg, #0b0d12 0%, #151922 100%)', text: '#f4f4f5', muted: '#a1a1aa', accent: '#e5c158', border: 'rgba(229,193,88,0.32)', cardBg: 'rgba(18,22,30,0.62)' },
+  'moody-film': { bg: 'radial-gradient(circle at 50% 25%, rgba(245,158,11,0.16), transparent 55%), linear-gradient(180deg, #141210 0%, #221d19 55%, #0e0c0a 100%)', text: '#f5f0e6', muted: '#b0a89f', accent: '#e5b869', border: 'rgba(245,240,230,0.20)', cardBg: 'rgba(30,26,23,0.48)' },
+  'midnight-emerald': { bg: 'radial-gradient(circle at 80% 20%, rgba(52,211,153,0.18), transparent 48%), linear-gradient(155deg, #061714 0%, #0d2b24 55%, #061411 100%)', text: '#ecfdf5', muted: '#98bdb2', accent: '#6ee7b7', border: 'rgba(110,231,183,0.28)', cardBg: 'rgba(7,32,26,0.52)' },
+  'editorial-indigo': { bg: 'radial-gradient(circle at 90% 10%, rgba(99,102,241,0.22), transparent 48%), linear-gradient(160deg, #0d1224 0%, #17203a 60%, #0b101d 100%)', text: '#f1f5f9', muted: '#94a3b8', accent: '#a5b4fc', border: 'rgba(165,180,252,0.28)', cardBg: 'rgba(17,24,45,0.56)' },
+  'rose-dusk': { bg: 'radial-gradient(circle at 25% 80%, rgba(244,114,182,0.18), transparent 50%), linear-gradient(150deg, #190f16 0%, #2a1724 55%, #130b11 100%)', text: '#fdf2f8', muted: '#c8a8b9', accent: '#f472b6', border: 'rgba(244,114,182,0.28)', cardBg: 'rgba(32,18,27,0.52)' },
+  'ocean-abyss': { bg: 'radial-gradient(circle at 75% 15%, rgba(56,189,248,0.18), transparent 48%), linear-gradient(165deg, #071624 0%, #0f283e 60%, #06121d 100%)', text: '#f0f9ff', muted: '#98b9cc', accent: '#38bdf8', border: 'rgba(56,189,248,0.28)', cardBg: 'rgba(9,28,45,0.54)' },
+  'sunset-terracotta': { bg: 'radial-gradient(circle at 80% 80%, rgba(251,146,60,0.20), transparent 50%), linear-gradient(155deg, #1f120d 0%, #331c13 55%, #170d09 100%)', text: '#fff7ed', muted: '#cfaea0', accent: '#fb923c', border: 'rgba(251,146,60,0.28)', cardBg: 'rgba(38,22,15,0.52)' }
 };
 
 const THEME_KEYS = Object.keys(THEMES);
@@ -160,7 +165,16 @@ async function listCustomBackgrounds() {
     }));
 }
 
-function selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, usedLayoutsToday, usedLangsToday, langWeights) {
+function selectVisualLook(
+  blueprint,
+  customBgs,
+  usedBgKeys7d,
+  usedFontsToday,
+  usedLayoutsToday,
+  usedEffectsToday,
+  usedLangsToday,
+  langWeights
+) {
   const moodFonts = FONT_PAIRINGS.filter((f) => f.moods.includes(blueprint.type));
   const pairing = pickUnused(moodFonts.length ? moodFonts : FONT_PAIRINGS, usedFontsToday, (f) => f.id);
   usedFontsToday.add(pairing.id);
@@ -168,28 +182,40 @@ function selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, us
   const layout = pickUnused(LAYOUTS, usedLayoutsToday);
   usedLayoutsToday.add(layout);
 
+  const photoEffect = pickUnused(PHOTO_EFFECTS, usedEffectsToday);
+  usedEffectsToday.add(photoEffect);
+
   const langMode = pickLangModeByRatio(langWeights, usedLangsToday);
   usedLangsToday.push(langMode);
 
-  let bgKey = '';
-  let bgImageUrl = null;
   const themeKey = pickUnused(THEME_KEYS, usedBgKeys7d, (k) => `theme:${k}`);
 
+  // เลือกภาพถ่ายพื้นหลัง: 1) รูปในโฟลเดอร์ backgrounds ของคุณ -> 2) ภาพถ่ายฟรี Picsum ไม่ซ้ำใน 7 วัน
+  let bgKey = '';
+  let bgImageUrl = null;
   const unusedCustom = customBgs.filter((b) => !usedBgKeys7d.has(b.key));
   if (unusedCustom.length > 0) {
     const pick = unusedCustom[Math.floor(Math.random() * unusedCustom.length)];
     bgKey = pick.key;
     bgImageUrl = pick.imageUrl;
-  } else if (customBgs.length > 0) {
-    const pick = customBgs[Math.floor(Math.random() * customBgs.length)];
-    bgKey = pick.key;
-    bgImageUrl = pick.imageUrl;
   } else {
-    bgKey = `theme:${themeKey}`;
+    const photoId = pickUnused(CURATED_PHOTO_IDS, usedBgKeys7d, (id) => `photo:${id}`);
+    bgKey = `photo:${photoId}`;
+    bgImageUrl = `https://picsum.photos/id/${photoId}/1080/1350`;
   }
+
   usedBgKeys7d.add(bgKey);
 
-  return { bgKey, bgImageUrl, themeKey, layout, langMode, pairing, styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}` };
+  return {
+    bgKey,
+    bgImageUrl,
+    photoEffect,
+    themeKey,
+    layout,
+    langMode,
+    pairing,
+    styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}`
+  };
 }
 
 function buildLangInstruction(langMode) {
@@ -267,10 +293,17 @@ async function fallbackFromVault(defaultCredit) {
   };
 }
 
+function formatSignatureCredit(credit) {
+  const raw = String(credit || '').trim();
+  if (!raw) return 'Cr.Songsak';
+  if (/^cr\.?/i.test(raw)) return raw.replace(/^cr\.?\s*/i, 'Cr.');
+  return `Cr.${raw}`;
+}
+
 function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
   const formattedBody = escapeHtml(body).replace(/\n/g, '<br>');
   const safeTitle = escapeHtml(title);
-  const safeCredit = escapeHtml(credit);
+  const safeCredit = escapeHtml(formatSignatureCredit(credit));
   const safeBrand = escapeHtml(brandName);
 
   const t = THEMES[visual.themeKey] || THEMES['dark-luxury'];
@@ -278,13 +311,29 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
   const isLeft = visual.layout === 'editorial-left';
   const isMinimal = visual.layout === 'minimal-film';
 
-  const textColor = hasPhoto ? '#ffffff' : t.text;
-  const mutedColor = hasPhoto ? 'rgba(255,255,255,0.82)' : t.muted;
-  const accentColor = hasPhoto ? '#f3d98b' : t.accent;
-  const borderColor = hasPhoto ? 'rgba(255,255,255,0.24)' : t.border;
-  const cardBg = hasPhoto
-    ? (isMinimal ? 'rgba(10,10,12,0.32)' : 'rgba(10,12,16,0.48)')
-    : (isMinimal ? 'transparent' : t.cardBg);
+  // ตั้งค่าเอฟเฟกต์ภาพถ่าย 3 สไตล์ (ชัดๆ / เบลอๆ / จางๆ)
+  let photoFilter = 'contrast(1.05) saturate(0.95)';
+  let photoOpacity = '1';
+  let photoTransform = 'scale(1.02)';
+  let overlayBg = 'linear-gradient(180deg, rgba(6,8,12,0.42) 0%, rgba(6,8,12,0.62) 55%, rgba(6,8,12,0.74) 100%)';
+
+  if (visual.photoEffect === 'soft-blur') {
+    photoFilter = 'blur(7px) contrast(1.04) saturate(0.92)';
+    photoTransform = 'scale(1.08)';
+    overlayBg = 'linear-gradient(180deg, rgba(6,8,12,0.46) 0%, rgba(6,8,12,0.64) 55%, rgba(6,8,12,0.76) 100%)';
+  } else if (visual.photoEffect === 'faded-mist') {
+    photoFilter = 'blur(2px) grayscale(25%) contrast(0.96)';
+    photoOpacity = '0.32';
+    photoTransform = 'scale(1.04)';
+    overlayBg = 'linear-gradient(180deg, rgba(8,10,16,0.28) 0%, rgba(8,10,16,0.48) 100%)';
+  }
+
+  const textColor = '#ffffff';
+  const accentColor = visual.photoEffect === 'faded-mist' ? t.accent : '#f3d98b';
+  const borderColor = 'rgba(255,255,255,0.22)';
+  const cardBg = isMinimal
+    ? 'rgba(10,12,16,0.22)'
+    : (visual.photoEffect === 'faded-mist' ? 'rgba(14,17,24,0.42)' : 'rgba(10,12,16,0.44)');
 
   const fontStack = `'${visual.pairing.latin}', '${visual.pairing.thai}', 'Prompt', sans-serif`;
   const isScriptFont = visual.pairing.id === 'Charmonman' || visual.pairing.id === 'Sriracha';
@@ -308,40 +357,58 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
       width: 1080px; height: 1350px; background: ${t.bg}; color: ${textColor};
       font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
       display: flex; align-items: center; justify-content: center;
-      padding: ${isMinimal ? '92px' : '74px'}; position: relative; overflow: hidden;
+      padding: ${isMinimal ? '90px' : '72px'}; position: relative; overflow: hidden;
     }
-    .bg-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-    .photo-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6,8,12,0.52) 0%, rgba(6,8,12,0.68) 55%, rgba(6,8,12,0.78) 100%); }
+    .bg-photo {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+      filter: ${photoFilter}; opacity: ${photoOpacity}; transform: ${photoTransform};
+    }
+    .photo-overlay { position: absolute; inset: 0; z-index: 1; background: ${overlayBg}; }
     .grain { position: absolute; inset: 0; z-index: 2; opacity: 0.04; background-image: radial-gradient(#ffffff 1px, transparent 0); background-size: 6px 6px; pointer-events: none; }
     .frame {
       position: relative; z-index: 3; width: 100%; height: 100%;
       border: ${isMinimal ? 'none' : `1.5px solid ${borderColor}`};
       border-radius: ${isMinimal ? '0px' : '36px'}; background: ${cardBg};
-      backdrop-filter: ${hasPhoto && !isMinimal ? 'blur(10px)' : 'none'};
-      padding: ${isMinimal ? '28px 16px' : '68px 74px'};
+      backdrop-filter: ${!isMinimal && visual.photoEffect === 'crisp' ? 'blur(4px)' : 'none'};
+      padding: ${isMinimal ? '24px 16px' : '64px 72px'};
       display: flex; flex-direction: column; justify-content: space-between;
       box-shadow: ${isMinimal ? 'none' : '0 30px 90px rgba(0,0,0,0.35)'};
     }
     .top-bar { display: flex; align-items: center; justify-content: space-between; }
     .brand-logo-wrap {
-      width: 68px; height: 68px; border-radius: 18px; overflow: hidden;
+      width: 96px; height: 96px; border-radius: 24px; overflow: hidden;
       border: 1.5px solid ${borderColor}; background: #0f1117;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
     }
     .brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .top-brand-label { font-size: 24px; font-weight: 500; color: ${accentColor}; letter-spacing: 0.04em; }
+    .top-brand-label { font-size: 26px; font-weight: 500; color: ${accentColor}; letter-spacing: 0.04em; text-shadow: 0 2px 12px rgba(0,0,0,0.45); }
     .content-wrap {
       flex: 1; display: flex; flex-direction: column; justify-content: center;
       text-align: ${isLeft ? 'left' : 'center'}; gap: 28px; padding: 36px 0;
       border-left: ${isLeft ? `4px solid ${accentColor}` : 'none'};
       padding-left: ${isLeft ? '36px' : '0'};
     }
-    .quote-mark { font-family: 'Playfair Display', Georgia, serif; font-size: 94px; line-height: 0.5; color: ${accentColor}; opacity: 0.5; margin-bottom: -6px; }
-    .title { font-family: ${fontStack}; font-size: 42px; font-weight: 700; color: ${accentColor}; line-height: 1.42; text-shadow: ${hasPhoto ? '0 4px 18px rgba(0,0,0,0.5)' : 'none'}; }
-    .body { font-family: ${fontStack}; font-size: ${bodySize}; font-weight: 400; line-height: 1.78; color: ${textColor}; word-break: break-word; text-shadow: ${hasPhoto ? '0 3px 16px rgba(0,0,0,0.55)' : 'none'}; }
-    .divider { width: 86px; height: 3.5px; background: ${accentColor}; opacity: 0.8; margin: ${isLeft ? '0' : '0 auto'}; border-radius: 999px; }
-    .footer { display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid ${borderColor}; padding-top: 26px; font-size: 22px; color: ${mutedColor}; }
-    .credit { color: ${accentColor}; font-weight: 500; }
+    .quote-mark { font-family: 'Playfair Display', Georgia, serif; font-size: 94px; line-height: 0.5; color: ${accentColor}; opacity: 0.55; margin-bottom: -6px; }
+    .title { font-family: ${fontStack}; font-size: 42px; font-weight: 700; color: ${accentColor}; line-height: 1.42; text-shadow: 0 4px 18px rgba(0,0,0,0.55); }
+    .body { font-family: ${fontStack}; font-size: ${bodySize}; font-weight: 400; line-height: 1.78; color: ${textColor}; word-break: break-word; text-shadow: 0 3px 16px rgba(0,0,0,0.60); }
+    .divider { width: 86px; height: 3.5px; background: ${accentColor}; opacity: 0.85; margin: ${isLeft ? '0' : '0 auto'}; border-radius: 999px; }
+    .footer {
+      display: flex; align-items: center; justify-content: flex-end;
+      border-top: 1px solid ${borderColor}; padding-top: 22px;
+    }
+    .credit {
+      font-family: 'Great Vibes', cursive;
+      font-size: 56px;
+      font-weight: 400;
+      color: ${accentColor};
+      letter-spacing: 0.02em;
+      line-height: 1;
+      transform: rotate(-3deg);
+      display: inline-block;
+      opacity: 0.94;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+    }
   </style>
 </head>
 <body>
@@ -371,7 +438,7 @@ async function main() {
   const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
   const targetQuota = Math.min(Math.max(FORCE_QUOTA || settings?.daily_quota || 3, 1), 5);
   const brandName = settings?.brand_name || 'มนุษย์แบตเสื่อม';
-  const defaultCredit = settings?.default_credit || 'cr.Songsak';
+  const defaultCredit = settings?.default_credit || 'Cr.Songsak';
   const langMixRaw = settings?.lang_mix || process.env.LANG_MIX || 'th:60,en:20,mix:20';
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
@@ -393,6 +460,7 @@ async function main() {
   const usedBgKeys7d = new Set();
   const usedFontsToday = new Set();
   const usedLayoutsToday = new Set();
+  const usedEffectsToday = new Set();
   const usedLangsToday = [];
 
   for (const row of recentDrops || []) {
@@ -402,11 +470,10 @@ async function main() {
     if (row.drop_date === today && parts[1]) usedLayoutsToday.add(parts[1]);
     if (row.drop_date === today && parts[2]) usedFontsToday.add(parts[2]);
     if (row.drop_date === today && parts[3]) usedLangsToday.push(parts[3]);
+    if (row.drop_date === today && parts[4]) usedEffectsToday.add(parts[4]);
   }
 
   const customBgs = await listCustomBackgrounds();
-  console.log(`🖼️ Custom backgrounds: ${customBgs.length} | Existing slots today: [${[...doneSlots].join(', ')}]`);
-
   const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(20);
   const recentSamples = (recentRows || []).map((r) => r.body);
 
@@ -418,13 +485,16 @@ async function main() {
   try {
     for (let slot = 1; slot <= targetQuota; slot++) {
       if (doneSlots.has(slot)) {
-        console.log(`⏭️ Slot ${slot}/${targetQuota} already exists for ${today}, skipping. (ติ๊ก force_regenerate เพื่อสร้างทับ)`);
+        console.log(`⏭️ Slot ${slot}/${targetQuota} already exists for ${today}, skipping.`);
         continue;
       }
 
       const blueprint = SLOT_BLUEPRINTS[(slot - 1) % SLOT_BLUEPRINTS.length];
-      const visual = selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, usedLayoutsToday, usedLangsToday, langWeights);
-      console.log(`✨ Slot ${slot}/${targetQuota} [${blueprint.type} / ${visual.langMode}] -> ${visual.styleRecord}`);
+      const visual = selectVisualLook(
+        blueprint, customBgs, usedBgKeys7d, usedFontsToday,
+        usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
+      );
+      console.log(`✨ Slot ${slot}/${targetQuota} [${blueprint.type} / ${visual.langMode} / ${visual.photoEffect}] -> ${visual.styleRecord}`);
 
       let generated = null;
       try {
@@ -434,7 +504,7 @@ async function main() {
       }
 
       if (!generated) generated = await fallbackFromVault(defaultCredit);
-      if (!generated) { console.warn(`⚠️ No content available for slot ${slot}. Skipping.`); continue; }
+      if (!generated) { console.warn(`⚠️ No content available for slot ${slot}.`); continue; }
 
       let contentId = generated.existingContentId || null;
       if (!contentId) {
@@ -463,9 +533,9 @@ async function main() {
       await page.evaluate(async (pairing) => {
         const img = document.getElementById('bgPhoto');
         if (img && !img.complete) {
-          await new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; setTimeout(resolve, 6000); });
+          await new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; setTimeout(resolve, 7000); });
         }
-        for (const f of [pairing.thai, pairing.latin]) {
+        for (const f of [pairing.thai, pairing.latin, 'Great Vibes']) {
           try { await document.fonts.load(`400 44px "${f}"`); } catch {}
           try { await document.fonts.load(`700 44px "${f}"`); } catch {}
         }
@@ -482,7 +552,7 @@ async function main() {
       if (uploadErr) { console.error(`❌ Upload failed:`, uploadErr.message); continue; }
 
       const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
-      const captionReady = [generated.caption, generated.author_credit, generated.hashtags]
+      const captionReady = [generated.caption, formatSignatureCredit(generated.author_credit), generated.hashtags]
         .filter((s) => Boolean(s && String(s).trim()))
         .join('\n\n')
         .trim();
