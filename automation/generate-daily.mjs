@@ -62,10 +62,9 @@ function getBrandLogoDataUri() {
     }
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-    <rect width="128" height="128" rx="28" fill="#0F1117"/>
-    <rect x="46" y="34" width="36" height="60" rx="8" fill="none" stroke="#E5C158" stroke-width="5"/>
-    <rect x="56" y="26" width="16" height="8" rx="3" fill="#E5C158"/>
-    <rect x="52" y="76" width="24" height="11" rx="3" fill="#FF3B30"/>
+    <rect width="128" height="128" rx="28" fill="#F5F0E6"/>
+    <path d="M40 58 A24 24 0 0 1 88 58 Z" fill="#C85A32"/>
+    <path d="M24 72 Q64 56 104 68" fill="none" stroke="#1E1D1B" stroke-width="5" stroke-linecap="round"/>
   </svg>`;
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 }
@@ -127,7 +126,6 @@ const GOOGLE_FONTS_URL =
 const LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
 const PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
 
-// คลังรหัสภาพถ่ายฟรีความละเอียดสูง (Picsum / Unsplash) แนวธรรมชาติ เมือง ทะเล แสงเงา
 const CURATED_PHOTO_IDS = [
   10, 11, 13, 14, 15, 16, 17, 18, 19, 28, 29, 37, 42, 48, 49, 54, 57, 65, 70, 74,
   76, 82, 88, 92, 96, 103, 110, 116, 120, 128, 136, 142, 149, 152, 160, 164, 171,
@@ -137,21 +135,21 @@ const CURATED_PHOTO_IDS = [
 const THEMES = {
   'dark-luxury': { bg: 'radial-gradient(circle at 20% 15%, rgba(212,175,55,0.18), transparent 45%), linear-gradient(160deg, #0b0d12 0%, #151922 100%)', text: '#f4f4f5', muted: '#a1a1aa', accent: '#e5c158', border: 'rgba(229,193,88,0.32)', cardBg: 'rgba(18,22,30,0.62)' },
   'moody-film': { bg: 'radial-gradient(circle at 50% 25%, rgba(245,158,11,0.16), transparent 55%), linear-gradient(180deg, #141210 0%, #221d19 55%, #0e0c0a 100%)', text: '#f5f0e6', muted: '#b0a89f', accent: '#e5b869', border: 'rgba(245,240,230,0.20)', cardBg: 'rgba(30,26,23,0.48)' },
-  'midnight-emerald': { bg: 'radial-gradient(circle at 80% 20%, rgba(52,211,153,0.18), transparent 48%), linear-gradient(155deg, #061714 0%, #0d2b24 55%, #061411 100%)', text: '#ecfdf5', muted: '#98bdb2', accent: '#6ee7b7', border: 'rgba(110,231,183,0.28)', cardBg: 'rgba(7,32,26,0.52)' },
+  'midnight-emerald': { bg: 'radial-gradient(circle at 80% 20%, rgba(227,101,53,0.18), transparent 48%), linear-gradient(155deg, #091d17 0%, #14352b 55%, #081813 100%)', text: '#f4efe6', muted: '#9db8ae', accent: '#e8a274', border: 'rgba(244,239,230,0.24)', cardBg: 'rgba(10,32,26,0.52)' },
   'editorial-indigo': { bg: 'radial-gradient(circle at 90% 10%, rgba(99,102,241,0.22), transparent 48%), linear-gradient(160deg, #0d1224 0%, #17203a 60%, #0b101d 100%)', text: '#f1f5f9', muted: '#94a3b8', accent: '#a5b4fc', border: 'rgba(165,180,252,0.28)', cardBg: 'rgba(17,24,45,0.56)' },
   'rose-dusk': { bg: 'radial-gradient(circle at 25% 80%, rgba(244,114,182,0.18), transparent 50%), linear-gradient(150deg, #190f16 0%, #2a1724 55%, #130b11 100%)', text: '#fdf2f8', muted: '#c8a8b9', accent: '#f472b6', border: 'rgba(244,114,182,0.28)', cardBg: 'rgba(32,18,27,0.52)' },
   'ocean-abyss': { bg: 'radial-gradient(circle at 75% 15%, rgba(56,189,248,0.18), transparent 48%), linear-gradient(165deg, #071624 0%, #0f283e 60%, #06121d 100%)', text: '#f0f9ff', muted: '#98b9cc', accent: '#38bdf8', border: 'rgba(56,189,248,0.28)', cardBg: 'rgba(9,28,45,0.54)' },
-  'sunset-terracotta': { bg: 'radial-gradient(circle at 80% 80%, rgba(251,146,60,0.20), transparent 50%), linear-gradient(155deg, #1f120d 0%, #331c13 55%, #170d09 100%)', text: '#fff7ed', muted: '#cfaea0', accent: '#fb923c', border: 'rgba(251,146,60,0.28)', cardBg: 'rgba(38,22,15,0.52)' }
+  'sunset-terracotta': { bg: 'radial-gradient(circle at 80% 80%, rgba(200,90,50,0.22), transparent 50%), linear-gradient(155deg, #1f120d 0%, #331c13 55%, #170d09 100%)', text: '#fff7ed', muted: '#cfaea0', accent: '#f09464', border: 'rgba(240,148,100,0.28)', cardBg: 'rgba(38,22,15,0.52)' }
 };
 
 const THEME_KEYS = Object.keys(THEMES);
 
 const SLOT_BLUEPRINTS = [
-  { type: 'quote',       categoryId: 'encourage', promptGuide: 'เขียนคำคมให้กำลังใจ/ฮีลใจคนเหนื่อยล้า 1-2 ประโยค สละสลวย มีอุปมาอุปไมย ไม่ซ้ำซาก' },
+  { type: 'quote',       categoryId: 'encourage', promptGuide: 'เขียนคำคมให้กำลังใจ/ฮีลใจคนเหนื่อยล้า 1-2 ประโยค สละสลวย อบอุ่น สไตล์สำนักพิมพ์ญี่ปุ่น ไม่ซ้ำซาก' },
   { type: 'philosopher', categoryId: 'brainflow', promptGuide: 'เขียนข้อคิดเชิงปรัชญาหรือสัจธรรมชีวิตสไตล์นักปราชญ์ 2-3 ประโยค อ่านแล้วฉุกคิดลึกซึ้ง' },
   { type: 'poem',        categoryId: 'poem',      promptGuide: 'แต่งบทกวีหรือกลอนสั้น 3-4 บรรทัด (คั่นด้วย \\n) จังหวะนุ่มนวล ปลอบโยนหัวใจ' },
   { type: 'teaching',    categoryId: 'stoic',     promptGuide: 'เขียนคำสอนเตือนสติเรื่องการปล่อยวาง การเติบโต หรือความสงบในใจ ประมาณ 35-55 คำ' },
-  { type: 'article',     categoryId: 'growth',    promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและวินัย' }
+  { type: 'article',     categoryId: 'growth',    promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและการค่อยๆ เติบโต' }
 ];
 
 async function listCustomBackgrounds() {
@@ -166,14 +164,8 @@ async function listCustomBackgrounds() {
 }
 
 function selectVisualLook(
-  blueprint,
-  customBgs,
-  usedBgKeys7d,
-  usedFontsToday,
-  usedLayoutsToday,
-  usedEffectsToday,
-  usedLangsToday,
-  langWeights
+  blueprint, customBgs, usedBgKeys7d, usedFontsToday,
+  usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
 ) {
   const moodFonts = FONT_PAIRINGS.filter((f) => f.moods.includes(blueprint.type));
   const pairing = pickUnused(moodFonts.length ? moodFonts : FONT_PAIRINGS, usedFontsToday, (f) => f.id);
@@ -190,7 +182,6 @@ function selectVisualLook(
 
   const themeKey = pickUnused(THEME_KEYS, usedBgKeys7d, (k) => `theme:${k}`);
 
-  // เลือกภาพถ่ายพื้นหลัง: 1) รูปในโฟลเดอร์ backgrounds ของคุณ -> 2) ภาพถ่ายฟรี Picsum ไม่ซ้ำใน 7 วัน
   let bgKey = '';
   let bgImageUrl = null;
   const unusedCustom = customBgs.filter((b) => !usedBgKeys7d.has(b.key));
@@ -207,13 +198,7 @@ function selectVisualLook(
   usedBgKeys7d.add(bgKey);
 
   return {
-    bgKey,
-    bgImageUrl,
-    photoEffect,
-    themeKey,
-    layout,
-    langMode,
-    pairing,
+    bgKey, bgImageUrl, photoEffect, themeKey, layout, langMode, pairing,
     styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}`
   };
 }
@@ -232,7 +217,7 @@ async function generateWithGemini(blueprint, langMode, recentSamples, defaultCre
   if (!GEMINI_API_KEY) return null;
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
 
-  const prompt = `คุณคือนักเขียนวรรณศิลป์และครีเอเตอร์ระดับมืออาชีพ
+  const prompt = `คุณคือนักเขียนวรรณศิลป์ประจำเพจ "เขียนถึงชีวิต — DEAR LIFE." (โทนอบอุ่น ลึกซึ้ง สไตล์สำนักพิมพ์)
 โจทย์วันนี้: ${blueprint.promptGuide}
 ${buildLangInstruction(langMode)}
 
@@ -245,7 +230,7 @@ ${avoidList || '(ยังไม่มี)'}
   "title": "หัวข้อสั้น 3-7 คำ (ถ้าเป็นคำคมสั้นให้เว้นว่างได้)",
   "body": "เนื้อหาหลักสำหรับวางบนภาพ (ใช้ \\n เพื่อขึ้นบรรทัดใหม่ให้จัดวางสวย)",
   "caption": "แคปชันโพสต์โซเชียลสั้น ๆ 1-2 บรรทัด",
-  "hashtags": "#แฮชแท็ก 4-5 คำ คั่นด้วยช่องว่าง"
+  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็กที่เกี่ยวข้อง 3 คำ"
 }`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
@@ -268,7 +253,7 @@ ${avoidList || '(ยังไม่มี)'}
     title: (parsed.title || '').trim(),
     body: parsed.body.trim(),
     caption: (parsed.caption || parsed.body).trim(),
-    hashtags: (parsed.hashtags || '#มนุษย์แบตเสื่อม #พลังใจ').trim(),
+    hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #พลังใจ').trim(),
     author_credit: defaultCredit
   };
 }
@@ -288,7 +273,7 @@ async function fallbackFromVault(defaultCredit) {
     title: pick.title || '',
     body: pick.body,
     caption: pick.body,
-    hashtags: '#มนุษย์แบตเสื่อม #คำคมชีวิต #พลังใจ',
+    hashtags: '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #พลังใจ',
     author_credit: pick.author_credit || defaultCredit
   };
 }
@@ -311,7 +296,6 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
   const isLeft = visual.layout === 'editorial-left';
   const isMinimal = visual.layout === 'minimal-film';
 
-  // ตั้งค่าเอฟเฟกต์ภาพถ่าย 3 สไตล์ (ชัดๆ / เบลอๆ / จางๆ)
   let photoFilter = 'contrast(1.05) saturate(0.95)';
   let photoOpacity = '1';
   let photoTransform = 'scale(1.02)';
@@ -378,8 +362,8 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
     .top-bar { display: flex; align-items: center; justify-content: space-between; }
     .brand-logo-wrap {
       width: 96px; height: 96px; border-radius: 24px; overflow: hidden;
-      border: 1.5px solid ${borderColor}; background: #0f1117;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+      border: 1.5px solid ${borderColor}; background: #f5f0e6;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
     .brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .top-brand-label { font-size: 26px; font-weight: 500; color: ${accentColor}; letter-spacing: 0.04em; text-shadow: 0 2px 12px rgba(0,0,0,0.45); }
@@ -393,20 +377,12 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
     .title { font-family: ${fontStack}; font-size: 42px; font-weight: 700; color: ${accentColor}; line-height: 1.42; text-shadow: 0 4px 18px rgba(0,0,0,0.55); }
     .body { font-family: ${fontStack}; font-size: ${bodySize}; font-weight: 400; line-height: 1.78; color: ${textColor}; word-break: break-word; text-shadow: 0 3px 16px rgba(0,0,0,0.60); }
     .divider { width: 86px; height: 3.5px; background: ${accentColor}; opacity: 0.85; margin: ${isLeft ? '0' : '0 auto'}; border-radius: 999px; }
-    .footer {
-      display: flex; align-items: center; justify-content: flex-end;
-      border-top: 1px solid ${borderColor}; padding-top: 22px;
-    }
+    .footer { display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid ${borderColor}; padding-top: 22px; }
     .credit {
       font-family: 'Great Vibes', cursive;
-      font-size: 56px;
-      font-weight: 400;
-      color: ${accentColor};
-      letter-spacing: 0.02em;
-      line-height: 1;
-      transform: rotate(-3deg);
-      display: inline-block;
-      opacity: 0.94;
+      font-size: 56px; font-weight: 400; color: ${accentColor};
+      letter-spacing: 0.02em; line-height: 1;
+      transform: rotate(-3deg); display: inline-block; opacity: 0.94;
       text-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
     }
   </style>
@@ -436,17 +412,17 @@ async function main() {
   const sevenDaysAgo = getBangkokDateString(-7);
 
   const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
-  const targetQuota = Math.min(Math.max(FORCE_QUOTA || settings?.daily_quota || 3, 1), 5);
-  const brandName = settings?.brand_name || 'มนุษย์แบตเสื่อม';
+  const targetQuota = Math.min(Math.max(FORCE_QUOTA || settings?.daily_quota || 5, 1), 5);
+  const brandName = settings?.brand_name || 'เขียนถึงชีวิต';
   const defaultCredit = settings?.default_credit || 'Cr.Songsak';
   const langMixRaw = settings?.lang_mix || process.env.LANG_MIX || 'th:60,en:20,mix:20';
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 PrimeVault Auto Studio | Date=${today} | Quota=${targetQuota} | LANG_MIX=${langMixRaw} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Auto Studio | Date=${today} | Brand=${brandName} | Quota=${targetQuota} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
-    console.log(`🔄 Force regenerate enabled: clearing existing drops for ${today}...`);
+    console.log(`🔄 Clearing existing drops for ${today}...`);
     const { error: delErr } = await supabase.from('daily_drops').delete().eq('drop_date', today);
     if (delErr) console.warn('⚠️ Failed to clear existing drops:', delErr.message);
   }
