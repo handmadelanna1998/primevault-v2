@@ -1,13 +1,13 @@
 {
-  "name": "มนุษย์แบตเสื่อม — PrimeVault Studio",
-  "short_name": "มนุษย์แบตเสื่อม",
-  "description": "คลังคอนเทนต์และสตูดิโอสร้างภาพคำคมอัตโนมัติ รองรับไทยและอังกฤษ",
+  "name": "เขียนถึงชีวิต — DEAR LIFE. Studio",
+  "short_name": "เขียนถึงชีวิต",
+  "description": "สตูดิโอสร้างภาพและคลังคอนเทนต์อัตโนมัติ เขียนถึงชีวิต — DEAR LIFE.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#11141b",
-  "theme_color": "#11141b",
+  "background_color": "#f5f0e6",
+  "theme_color": "#f5f0e6",
   "icons": [
     {
       "src": "./icon-512.png",
