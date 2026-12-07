@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// ================= 1. ตัวแปรสภาพแวดล้อม =================
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
@@ -23,6 +24,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false }
 });
 
+// ================= 2. ฟังก์ชันช่วยพื้นฐาน =================
 const getBangkokDateString = (offsetDays = 0) => {
   const dt = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(dt);
@@ -48,18 +50,29 @@ const pickUnused = (pool, usedSet, keyFn = (x) => x) => {
 function getBrandLogoDataUri() {
   const candidatePaths = [
     path.resolve(__dirname, '../public/icon-512.png'),
-    path.resolve(__dirname, '../public/icon-512.jpg')
+    path.resolve(__dirname, '../public/icon-512.jpg'),
+    path.resolve(__dirname, '../public/icon-512.jpeg'),
+    path.resolve(__dirname, '../public/icon-512.webp')
   ];
+
   for (const p of candidatePaths) {
     if (fs.existsSync(p)) {
       const ext = path.extname(p).toLowerCase();
-      const mime = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/png';
+      const mime =
+        ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : ext === '.webp'
+            ? 'image/webp'
+            : 'image/png';
       const b64 = fs.readFileSync(p).toString('base64');
       return `data:${mime};base64,${b64}`;
     }
   }
+
+  // โลโก้สำรองกรณีหาไฟล์ public/icon-512.png ไม่เจอ
   const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
     <rect width="128" height="128" rx="28" fill="#0F1117"/>
+    <circle cx="64" cy="64" r="46" fill="none" stroke="#E5C158" stroke-width="3.5"/>
     <rect x="46" y="34" width="36" height="60" rx="8" fill="none" stroke="#E5C158" stroke-width="5"/>
     <rect x="56" y="26" width="16" height="8" rx="3" fill="#E5C158"/>
     <rect x="52" y="76" width="24" height="11" rx="3" fill="#FF3B30"/>
@@ -72,30 +85,46 @@ function parseLangWeights(raw) {
   for (const part of String(raw || '').split(',')) {
     const [k, v] = part.split(':').map((s) => s.trim().toLowerCase());
     const num = Number(v);
-    if (['th', 'en', 'mix'].includes(k) && !Number.isNaN(num) && num >= 0) weights[k] = num;
+    if (['th', 'en', 'mix'].includes(k) && !Number.isNaN(num) && num >= 0) {
+      weights[k] = num;
+    }
   }
   const sum = weights.th + weights.en + weights.mix;
   if (sum <= 0) return { th: 1, en: 0, mix: 0 };
-  return { th: weights.th / sum, en: weights.en / sum, mix: weights.mix / sum };
+  return {
+    th: weights.th / sum,
+    en: weights.en / sum,
+    mix: weights.mix / sum
+  };
 }
 
 function pickLangModeByRatio(weights, usedLangsToday) {
-  const ordered = ['th', 'en', 'mix']
-    .map((mode) => ({ mode, weight: weights[mode], unused: !usedLangsToday.has(mode) }))
-    .filter((x) => x.weight > 0);
-  if (ordered.length === 0) return 'th';
+  const modes = ['th', 'en', 'mix'].filter((m) => weights[m] > 0);
+  if (modes.length === 0) return 'th';
 
-  const unusedPool = ordered.filter((x) => x.unused);
-  const pool = unusedPool.length > 0 ? unusedPool : ordered;
-  const total = pool.reduce((acc, item) => acc + item.weight, 0);
-  let r = Math.random() * total;
-  for (const item of pool) {
-    r -= item.weight;
-    if (r <= 0) return item.mode;
+  const counts = { th: 0, en: 0, mix: 0 };
+  for (const m of usedLangsToday) {
+    if (counts[m] !== undefined) counts[m]++;
   }
-  return pool[pool.length - 1].mode;
+  const totalNext = counts.th + counts.en + counts.mix + 1;
+
+  let maxDeficit = -Infinity;
+  let tiedBest = [];
+
+  for (const m of modes) {
+    const deficit = weights[m] - counts[m] / totalNext;
+    if (deficit > maxDeficit + 1e-9) {
+      maxDeficit = deficit;
+      tiedBest = [m];
+    } else if (Math.abs(deficit - maxDeficit) <= 1e-9) {
+      tiedBest.push(m);
+    }
+  }
+
+  return tiedBest[Math.floor(Math.random() * tiedBest.length)];
 }
 
+// ================= 3. คู่ฟอนต์ไทย+อังกฤษ 10 คู่ + 10 ธีม + 3 เลย์เอาต์ =================
 const FONT_PAIRINGS = [
   { id: 'Noto Serif Thai',    thai: 'Noto Serif Thai',    latin: 'Playfair Display',   moods: ['quote', 'philosopher', 'poem', 'teaching'] },
   { id: 'Prompt',             thai: 'Prompt',             latin: 'Plus Jakarta Sans',  moods: ['quote', 'article', 'business'] },
@@ -112,15 +141,28 @@ const FONT_PAIRINGS = [
 const GOOGLE_FONTS_URL =
   'https://fonts.googleapis.com/css2?' +
   [
-    'family=Anuphan:wght@400;600', 'family=Caveat:wght@500;700', 'family=Chakra+Petch:wght@400;600',
-    'family=Charmonman:wght@400;700', 'family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500',
-    'family=DM+Sans:wght@400;600', 'family=IBM+Plex+Sans+Thai:wght@400;600', 'family=IBM+Plex+Sans:wght@400;600',
-    'family=Kanit:wght@300;500', 'family=Lora:ital,wght@0,400;0,600;1,400', 'family=Mitr:wght@300;500',
-    'family=Montserrat:wght@400;600', 'family=Noto+Serif+Thai:wght@400;600;700',
-    'family=Playfair+Display:ital,wght@0,500;0,700;1,500', 'family=Plus+Jakarta+Sans:wght@400;600',
-    'family=Prompt:wght@300;400;500;600;700', 'family=Quicksand:wght@400;600',
-    'family=Sarabun:wght@400;600', 'family=Space+Grotesk:wght@400;600', 'family=Sriracha'
-  ].join('&') + '&display=swap';
+    'family=Anuphan:wght@400;600',
+    'family=Caveat:wght@500;700',
+    'family=Chakra+Petch:wght@400;600',
+    'family=Charmonman:wght@400;700',
+    'family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500',
+    'family=DM+Sans:wght@400;600',
+    'family=IBM+Plex+Sans+Thai:wght@400;600',
+    'family=IBM+Plex+Sans:wght@400;600',
+    'family=Kanit:wght@300;500',
+    'family=Lora:ital,wght@0,400;0,600;1,400',
+    'family=Mitr:wght@300;500',
+    'family=Montserrat:wght@400;600',
+    'family=Noto+Serif+Thai:wght@400;600;700',
+    'family=Playfair+Display:ital,wght@0,500;0,700;1,500',
+    'family=Plus+Jakarta+Sans:wght@400;600',
+    'family=Prompt:wght@300;400;500;600;700',
+    'family=Quicksand:wght@400;600',
+    'family=Sarabun:wght@400;600',
+    'family=Space+Grotesk:wght@400;600',
+    'family=Sriracha'
+  ].join('&') +
+  '&display=swap';
 
 const LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
 
@@ -169,26 +211,61 @@ const THEMES = {
 
 const THEME_KEYS = Object.keys(THEMES);
 
+// ================= 4. โจทย์คอนเทนต์ประจำวัน =================
 const SLOT_BLUEPRINTS = [
-  { type: 'quote',       categoryId: 'encourage', promptGuide: 'เขียนคำคมให้กำลังใจ/ฮีลใจคนเหนื่อยล้า 1-2 ประโยค สละสลวย มีอุปมาอุปไมย ไม่ซ้ำซาก' },
-  { type: 'philosopher', categoryId: 'brainflow', promptGuide: 'เขียนข้อคิดเชิงปรัชญาหรือสัจธรรมชีวิตสไตล์นักปราชญ์ 2-3 ประโยค อ่านแล้วฉุกคิดลึกซึ้ง' },
-  { type: 'poem',        categoryId: 'poem',      promptGuide: 'แต่งบทกวีหรือกลอนสั้น 3-4 บรรทัด (คั่นด้วย \\n) จังหวะนุ่มนวล ปลอบโยนหัวใจ' },
-  { type: 'teaching',    categoryId: 'stoic',     promptGuide: 'เขียนคำสอนเตือนสติเรื่องการปล่อยวาง การเติบโต หรือความสงบในใจ ประมาณ 35-55 คำ' },
-  { type: 'article',     categoryId: 'growth',    promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและวินัย' }
+  {
+    type: 'quote',
+    categoryId: 'encourage',
+    promptGuide: 'เขียนคำคมให้กำลังใจ/ฮีลใจคนเหนื่อยล้า 1-2 ประโยค สละสลวย มีอุปมาอุปไมย ไม่ซ้ำซาก'
+  },
+  {
+    type: 'philosopher',
+    categoryId: 'brainflow',
+    promptGuide: 'เขียนข้อคิดเชิงปรัชญาหรือสัจธรรมชีวิตสไตล์นักปราชญ์ 2-3 ประโยค อ่านแล้วฉุกคิดลึกซึ้ง'
+  },
+  {
+    type: 'poem',
+    categoryId: 'poem',
+    promptGuide: 'แต่งบทกวีหรือกลอนสั้น 3-4 บรรทัด (คั่นด้วย \\n) จังหวะนุ่มนวล ปลอบโยนหัวใจ'
+  },
+  {
+    type: 'teaching',
+    categoryId: 'stoic',
+    promptGuide: 'เขียนคำสอนเตือนสติเรื่องการปล่อยวาง การเติบโต หรือความสงบในใจ ประมาณ 35-55 คำ'
+  },
+  {
+    type: 'article',
+    categoryId: 'growth',
+    promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและวินัย'
+  }
 ];
 
+// ================= 5. แหล่งพื้นหลัง & การสุ่มสไตล์ไม่ซ้ำ 7 วัน =================
 async function listCustomBackgrounds() {
-  const { data, error } = await supabase.storage.from('quote-images').list('backgrounds', { limit: 100 });
+  const { data, error } = await supabase.storage
+    .from('quote-images')
+    .list('backgrounds', { limit: 100 });
+
   if (error || !data) return [];
   return data
     .filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name))
     .map((f) => {
-      const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(`backgrounds/${f.name}`);
+      const { data: pub } = supabase.storage
+        .from('quote-images')
+        .getPublicUrl(`backgrounds/${f.name}`);
       return { key: `custom:${f.name}`, imageUrl: pub.publicUrl };
     });
 }
 
-function selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, usedLayoutsToday, usedLangsToday, langWeights) {
+function selectVisualLook(
+  blueprint,
+  customBgs,
+  usedBgKeys7d,
+  usedFontsToday,
+  usedLayoutsToday,
+  usedLangsToday,
+  langWeights
+) {
   const moodFonts = FONT_PAIRINGS.filter((f) => f.moods.includes(blueprint.type));
   const pairing = pickUnused(moodFonts.length ? moodFonts : FONT_PAIRINGS, usedFontsToday, (f) => f.id);
   usedFontsToday.add(pairing.id);
@@ -197,7 +274,7 @@ function selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, us
   usedLayoutsToday.add(layout);
 
   const langMode = pickLangModeByRatio(langWeights, usedLangsToday);
-  usedLangsToday.add(langMode);
+  usedLangsToday.push(langMode);
 
   let bgKey = '';
   let bgImageUrl = null;
@@ -217,9 +294,19 @@ function selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, us
   }
 
   usedBgKeys7d.add(bgKey);
-  return { bgKey, bgImageUrl, themeKey, layout, langMode, pairing, styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}` };
+
+  return {
+    bgKey,
+    bgImageUrl,
+    themeKey,
+    layout,
+    langMode,
+    pairing,
+    styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}`
+  };
 }
 
+// ================= 6. เรียก Gemini API สร้างข้อความตามโหมดภาษา =================
 function buildLangInstruction(langMode) {
   if (langMode === 'en') {
     return 'ภาษา: เขียนเนื้อหาหลัก (title, body) เป็นภาษาอังกฤษล้วนที่สละสลวย เป็นธรรมชาติ ระดับนักเขียนสากล ส่วนแคปชัน (caption) เขียนเป็นภาษาอังกฤษคู่กับคำแปล/มุมมองภาษาไทยสั้น ๆ และใส่แฮชแท็กภาษาอังกฤษ';
@@ -232,7 +319,11 @@ function buildLangInstruction(langMode) {
 
 async function generateWithGemini(blueprint, langMode, recentSamples, defaultCredit) {
   if (!GEMINI_API_KEY) return null;
-  const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
+
+  const avoidList = recentSamples
+    .slice(0, 12)
+    .map((t, i) => `${i + 1}. ${t.slice(0, 80)}`)
+    .join('\n');
 
   const prompt = `คุณคือนักเขียนวรรณศิลป์และครีเอเตอร์ระดับมืออาชีพ
 โจทย์วันนี้: ${blueprint.promptGuide}
@@ -242,7 +333,7 @@ ${buildLangInstruction(langMode)}
 - ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 - ห้ามใส่เครดิตหรืออีโมจิรกตาลงในเนื้อหาหลัก (body)
-- ตอบกลับเป็น JSON เท่านั้น:
+- ตอบกลับเป็น JSON เท่านั้น ตามโครงสร้างนี้:
 {
   "title": "หัวข้อสั้น 3-7 คำ (ถ้าเป็นคำคมสั้นให้เว้นว่างได้)",
   "body": "เนื้อหาหลักสำหรับวางบนภาพ (ใช้ \\n เพื่อขึ้นบรรทัดใหม่ให้จัดวางสวย)",
@@ -251,21 +342,35 @@ ${avoidList || '(ยังไม่มี)'}
 }`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
+
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': GEMINI_API_KEY
+    },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.9, responseMimeType: 'application/json' }
+      generationConfig: {
+        temperature: 0.9,
+        responseMimeType: 'application/json'
+      }
     })
   });
 
-  if (!response.ok) throw new Error(`Gemini API ${response.status}: ${(await response.text()).slice(0, 200)}`);
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Gemini API ${response.status}: ${errText.slice(0, 200)}`);
+  }
 
   const data = await response.json();
   const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
-  if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
+  const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+  const parsed = JSON.parse(cleaned);
+
+  if (!parsed?.body || typeof parsed.body !== 'string') {
+    throw new Error('Gemini returned invalid JSON payload');
+  }
 
   return {
     title: (parsed.title || '').trim(),
@@ -286,6 +391,7 @@ async function fallbackFromVault(defaultCredit) {
 
   if (!data || data.length === 0) return null;
   const pick = data[Math.floor(Math.random() * data.length)];
+
   return {
     existingContentId: pick.id,
     title: pick.title || '',
@@ -296,6 +402,7 @@ async function fallbackFromVault(defaultCredit) {
   };
 }
 
+// ================= 7. เรนเดอร์โปสเตอร์ (โลโก้บนซ้าย + ชื่อแบรนด์บนขวา + เครดิตล่างขวา) =================
 function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
   const formattedBody = escapeHtml(body).replace(/\n/g, '<br>');
   const safeTitle = escapeHtml(title);
@@ -334,44 +441,140 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      width: 1080px; height: 1350px;
-      background: ${t.bg}; color: ${textColor};
+      width: 1080px;
+      height: 1350px;
+      background: ${t.bg};
+      color: ${textColor};
       font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
-      display: flex; align-items: center; justify-content: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: ${isMinimal ? '92px' : '74px'};
-      position: relative; overflow: hidden;
+      position: relative;
+      overflow: hidden;
     }
-    .bg-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-    .photo-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6,8,12,0.52) 0%, rgba(6,8,12,0.68) 55%, rgba(6,8,12,0.78) 100%); }
-    .grain { position: absolute; inset: 0; z-index: 2; opacity: 0.04; background-image: radial-gradient(#ffffff 1px, transparent 0); background-size: 6px 6px; pointer-events: none; }
+    .bg-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      filter: contrast(1.04) saturate(0.95);
+    }
+    .photo-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(6,8,12,0.52) 0%, rgba(6,8,12,0.68) 55%, rgba(6,8,12,0.78) 100%);
+    }
+    .grain {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      opacity: 0.04;
+      background-image: radial-gradient(#ffffff 1px, transparent 0);
+      background-size: 6px 6px;
+      pointer-events: none;
+    }
     .frame {
-      position: relative; z-index: 3; width: 100%; height: 100%;
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
       border: ${isMinimal ? 'none' : `1.5px solid ${borderColor}`};
       border-radius: ${isMinimal ? '0px' : '36px'};
       background: ${cardBg};
+      backdrop-filter: ${hasPhoto && !isMinimal ? 'blur(10px)' : 'none'};
       padding: ${isMinimal ? '28px 16px' : '68px 74px'};
-      display: flex; flex-direction: column; justify-content: space-between;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: ${isMinimal ? 'none' : '0 30px 90px rgba(0,0,0,0.35)'};
     }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
     .brand-logo-wrap {
-      width: 66px; height: 66px; border-radius: 18px; overflow: hidden;
-      border: 1.5px solid ${borderColor}; background: #0f1117;
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid ${borderColor};
+      background: #0f1117;
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
     }
-    .brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .top-brand-label { font-size: 24px; font-weight: 500; color: ${accentColor}; letter-spacing: 0.04em; }
+    .brand-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .top-brand-label {
+      font-size: 24px;
+      font-weight: 500;
+      color: ${accentColor};
+      letter-spacing: 0.04em;
+    }
     .content-wrap {
-      flex: 1; display: flex; flex-direction: column; justify-content: center;
-      text-align: ${isLeft ? 'left' : 'center'}; gap: 28px; padding: 36px 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: ${isLeft ? 'left' : 'center'};
+      gap: 28px;
+      padding: 36px 0;
       border-left: ${isLeft ? `4px solid ${accentColor}` : 'none'};
       padding-left: ${isLeft ? '36px' : '0'};
     }
-    .quote-mark { font-family: 'Playfair Display', Georgia, serif; font-size: 94px; line-height: 0.5; color: ${accentColor}; opacity: 0.5; margin-bottom: -6px; }
-    .title { font-family: ${fontStack}; font-size: 42px; font-weight: 700; color: ${accentColor}; line-height: 1.42; }
-    .body { font-family: ${fontStack}; font-size: ${bodySize}; font-weight: 400; line-height: 1.78; color: ${textColor}; word-break: break-word; }
-    .divider { width: 86px; height: 3.5px; background: ${accentColor}; opacity: 0.8; margin: ${isLeft ? '0' : '0 auto'}; border-radius: 999px; }
-    .footer { display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid ${borderColor}; padding-top: 26px; font-size: 22px; color: ${mutedColor}; }
-    .credit { color: ${accentColor}; font-weight: 500; }
+    .quote-mark {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 94px;
+      line-height: 0.5;
+      color: ${accentColor};
+      opacity: 0.5;
+      margin-bottom: -6px;
+    }
+    .title {
+      font-family: ${fontStack};
+      font-size: 42px;
+      font-weight: 700;
+      color: ${accentColor};
+      line-height: 1.42;
+      text-shadow: ${hasPhoto ? '0 4px 18px rgba(0,0,0,0.5)' : 'none'};
+    }
+    .body {
+      font-family: ${fontStack};
+      font-size: ${bodySize};
+      font-weight: 400;
+      line-height: 1.78;
+      color: ${textColor};
+      word-break: break-word;
+      text-shadow: ${hasPhoto ? '0 3px 16px rgba(0,0,0,0.55)' : 'none'};
+    }
+    .divider {
+      width: 86px;
+      height: 3.5px;
+      background: ${accentColor};
+      opacity: 0.8;
+      margin: ${isLeft ? '0' : '0 auto'};
+      border-radius: 999px;
+    }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      border-top: 1px solid ${borderColor};
+      padding-top: 26px;
+      font-size: 22px;
+      color: ${mutedColor};
+    }
+    .credit {
+      color: ${accentColor};
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -379,26 +582,38 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
   <div class="grain"></div>
   <div class="frame">
     <div class="top-bar">
-      <div class="brand-logo-wrap"><img class="brand-logo-img" src="${logoDataUri}" alt="Logo" /></div>
+      <div class="brand-logo-wrap">
+        <img class="brand-logo-img" src="${logoDataUri}" alt="Logo" />
+      </div>
       <span class="top-brand-label">${safeBrand}</span>
     </div>
+
     <div class="content-wrap">
       ${!isLeft ? '<div class="quote-mark">“</div>' : ''}
       ${safeTitle ? `<h1 class="title">${safeTitle}</h1>` : ''}
       <p class="body">${formattedBody}</p>
       <div class="divider"></div>
     </div>
-    <div class="footer"><span class="credit">${safeCredit}</span></div>
+
+    <div class="footer">
+      <span class="credit">${safeCredit}</span>
+    </div>
   </div>
 </body>
 </html>`;
 }
 
+// ================= 8. รันกระบวนการผลิตภาพประจำวัน =================
 async function main() {
   const today = getBangkokDateString(0);
   const sevenDaysAgo = getBangkokDateString(-7);
 
-  const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).single();
+  const { data: settings } = await supabase
+    .from('app_settings')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+
   const targetQuota = Math.min(Math.max(FORCE_QUOTA || settings?.daily_quota || 3, 1), 5);
   const brandName = settings?.brand_name || 'มนุษย์แบตเสื่อม';
   const defaultCredit = settings?.default_credit || 'cr.Songsak';
@@ -417,7 +632,7 @@ async function main() {
   const usedBgKeys7d = new Set();
   const usedFontsToday = new Set();
   const usedLayoutsToday = new Set();
-  const usedLangsToday = new Set();
+  const usedLangsToday = [];
 
   for (const row of recentDrops || []) {
     if (row.drop_date === today) doneSlots.add(row.slot_number);
@@ -425,15 +640,25 @@ async function main() {
     if (parts[0]) usedBgKeys7d.add(parts[0]);
     if (row.drop_date === today && parts[1]) usedLayoutsToday.add(parts[1]);
     if (row.drop_date === today && parts[2]) usedFontsToday.add(parts[2]);
-    if (row.drop_date === today && parts[3]) usedLangsToday.add(parts[3]);
+    if (row.drop_date === today && parts[3]) usedLangsToday.push(parts[3]);
   }
 
   const customBgs = await listCustomBackgrounds();
-  const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(20);
+  console.log(`🖼️ Custom backgrounds in Storage: ${customBgs.length}`);
+
+  const { data: recentRows } = await supabase
+    .from('contents')
+    .select('body')
+    .order('created_at', { ascending: false })
+    .limit(20);
+
   const recentSamples = (recentRows || []).map((r) => r.body);
 
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({
+    viewport: { width: 1080, height: 1350 },
+    deviceScaleFactor: 1
+  });
 
   let createdCount = 0;
 
@@ -445,7 +670,15 @@ async function main() {
       }
 
       const blueprint = SLOT_BLUEPRINTS[(slot - 1) % SLOT_BLUEPRINTS.length];
-      const visual = selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, usedLayoutsToday, usedLangsToday, langWeights);
+      const visual = selectVisualLook(
+        blueprint,
+        customBgs,
+        usedBgKeys7d,
+        usedFontsToday,
+        usedLayoutsToday,
+        usedLangsToday,
+        langWeights
+      );
 
       console.log(`✨ Slot ${slot}/${targetQuota} [${blueprint.type} / ${visual.langMode}] -> ${visual.styleRecord}`);
 
@@ -456,39 +689,61 @@ async function main() {
         console.warn(`⚠️ Gemini failed on slot ${slot}: ${err.message}. Falling back to vault.`);
       }
 
-      if (!generated) generated = await fallbackFromVault(defaultCredit);
-      if (!generated) { console.warn(`⚠️ No content available for slot ${slot}.`); continue; }
+      if (!generated) {
+        generated = await fallbackFromVault(defaultCredit);
+      }
+      if (!generated) {
+        console.warn(`⚠️ No content available for slot ${slot}. Skipping.`);
+        continue;
+      }
 
       let contentId = generated.existingContentId || null;
       if (!contentId) {
         const contentHash = hashText(generated.body);
         const { data: insertedContent, error: insertErr } = await supabase
           .from('contents')
-          .upsert({
-            category_id: blueprint.categoryId,
-            content_type: blueprint.type,
-            title: generated.title,
-            body: generated.body,
-            author_credit: generated.author_credit,
-            status: 'queued',
-            source: 'ai_auto',
-            content_hash: contentHash
-          }, { onConflict: 'content_hash' })
+          .upsert(
+            {
+              category_id: blueprint.categoryId,
+              content_type: blueprint.type,
+              title: generated.title,
+              body: generated.body,
+              author_credit: generated.author_credit,
+              status: 'queued',
+              source: 'ai_auto',
+              content_hash: contentHash
+            },
+            { onConflict: 'content_hash' }
+          )
           .select('id')
           .single();
 
-        if (insertErr) { console.error(`❌ Save content failed:`, insertErr.message); continue; }
+        if (insertErr) {
+          console.error(`❌ Failed to save content for slot ${slot}:`, insertErr.message);
+          continue;
+        }
         contentId = insertedContent.id;
         recentSamples.unshift(generated.body);
       }
 
-      const html = buildPosterHtml({ visual, title: generated.title, body: generated.body, credit: generated.author_credit, brandName, logoDataUri });
+      const html = buildPosterHtml({
+        visual,
+        title: generated.title,
+        body: generated.body,
+        credit: generated.author_credit,
+        brandName,
+        logoDataUri
+      });
 
       await page.setContent(html, { waitUntil: 'networkidle' });
       await page.evaluate(async (pairing) => {
         const img = document.getElementById('bgPhoto');
         if (img && !img.complete) {
-          await new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; setTimeout(resolve, 6000); });
+          await new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+            setTimeout(resolve, 6000);
+          });
         }
         for (const f of [pairing.thai, pairing.latin]) {
           try { await document.fonts.load(`400 44px "${f}"`); } catch {}
@@ -500,20 +755,45 @@ async function main() {
       const imageBuffer = await page.screenshot({ type: 'png' });
       const imagePath = `${today}/slot-${slot}-${blueprint.type}.png`;
 
-      const { error: uploadErr } = await supabase.storage.from('quote-images').upload(imagePath, imageBuffer, { contentType: 'image/png', upsert: true });
-      if (uploadErr) { console.error(`❌ Upload failed:`, uploadErr.message); continue; }
+      const { error: uploadErr } = await supabase.storage
+        .from('quote-images')
+        .upload(imagePath, imageBuffer, { contentType: 'image/png', upsert: true });
 
-      const { data: publicUrlData } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
-      const captionReady = [generated.caption, '', generated.author_credit, '', generated.hashtags].filter(Boolean).join('\n').trim();
+      if (uploadErr) {
+        console.error(`❌ Storage upload failed on slot ${slot}:`, uploadErr.message);
+        continue;
+      }
+
+      const { data: publicUrlData } = supabase.storage
+        .from('quote-images')
+        .getPublicUrl(imagePath);
+
+      const captionReady = [generated.caption, generated.author_credit, generated.hashtags]
+        .filter((s) => Boolean(s && String(s).trim()))
+        .join('\n\n')
+        .trim();
 
       const { error: dropErr } = await supabase.from('daily_drops').insert({
-        drop_date: today, slot_number: slot, content_id: contentId, content_type: blueprint.type,
-        category_id: blueprint.categoryId, title: generated.title, body: generated.body,
-        caption_ready: captionReady, hashtags: generated.hashtags, template_style: visual.styleRecord,
-        image_path: imagePath, image_url: publicUrlData.publicUrl, status: 'ready'
+        drop_date: today,
+        slot_number: slot,
+        content_id: contentId,
+        content_type: blueprint.type,
+        category_id: blueprint.categoryId,
+        title: generated.title,
+        body: generated.body,
+        caption_ready: captionReady,
+        hashtags: generated.hashtags,
+        template_style: visual.styleRecord,
+        image_path: imagePath,
+        image_url: publicUrlData.publicUrl,
+        status: 'ready'
       });
 
-      if (dropErr) { console.error(`❌ Insert daily_drop failed:`, dropErr.message); continue; }
+      if (dropErr) {
+        console.error(`❌ Failed to insert daily_drop slot ${slot}:`, dropErr.message);
+        continue;
+      }
+
       createdCount++;
       console.log(`✅ Slot ${slot} ready: ${publicUrlData.publicUrl}`);
     }
@@ -524,4 +804,7 @@ async function main() {
   console.log(`🎉 Completed! Created ${createdCount} new visual post(s) for ${today}.`);
 }
 
-main().catch((err) => { console.error('❌ Fatal error:', err); process.exit(1); });
+main().catch((err) => {
+  console.error('❌ Fatal error:', err);
+  process.exit(1);
+});
