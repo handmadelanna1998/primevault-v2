@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
@@ -23,6 +23,8 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false }
 });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const getBangkokDateString = (offsetDays = 0) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(
@@ -233,38 +235,70 @@ ${avoidList || '(ยังไม่มี)'}
   "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็กที่เกี่ยวข้อง 3 คำ"
 }`;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.9, responseMimeType: 'application/json' }
-    })
-  });
+  const candidateModels = [...new Set([
+    GEMINI_MODEL,
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash'
+  ])];
 
-  if (!res.ok) throw new Error(`Gemini API ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
-  if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
+  let lastError = null;
+  for (const modelName of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.9, responseMimeType: 'application/json' }
+          })
+        });
 
-  return {
-    title: (parsed.title || '').trim(),
-    body: parsed.body.trim(),
-    caption: (parsed.caption || parsed.body).trim(),
-    hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #พลังใจ').trim(),
-    author_credit: defaultCredit
-  };
+        if (!res.ok) {
+          const errBody = (await res.text()).slice(0, 180);
+          throw new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
+        }
+
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
+        if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
+
+        return {
+          title: (parsed.title || '').trim(),
+          body: parsed.body.trim(),
+          caption: (parsed.caption || parsed.body).trim(),
+          hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #พลังใจ').trim(),
+          author_credit: defaultCredit
+        };
+      } catch (err) {
+        lastError = err;
+        console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message}`);
+        await sleep(attempt * 2500);
+      }
+    }
+  }
+  throw lastError || new Error('All Gemini models failed');
 }
 
 async function fallbackFromVault(defaultCredit) {
-  const { data } = await supabase
+  let { data } = await supabase
     .from('contents')
     .select('id, title, body, author_credit')
     .eq('status', 'unused')
     .order('created_at', { ascending: true })
     .limit(10);
+
+  if (!data || data.length === 0) {
+    const alt = await supabase
+      .from('contents')
+      .select('id, title, body, author_credit')
+      .order('created_at', { ascending: true })
+      .limit(15);
+    data = alt.data || [];
+  }
 
   if (!data || data.length === 0) return null;
   const pick = data[Math.floor(Math.random() * data.length)];
