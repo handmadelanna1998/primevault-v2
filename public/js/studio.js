@@ -53,7 +53,7 @@ window.QuoteStudio = (() => {
     grid.innerHTML = Object.entries(THEMES).map(([key, t]) => `
       <button type="button" data-studio-theme="${key}" onclick="window.QuoteStudio.selectTheme('${key}')"
         class="group flex flex-col items-center gap-1.5 p-1.5 rounded-xl border border-subtle hover:border-amber-400/60 transition surface-soft">
-        <span class="w-full h-7 rounded-lg block border border-white/10" style="background: ${t.swatch};"></span>
+        <span class="w-full h-7 rounded-lg block border border-white/10" style="background:${t.swatch};"></span>
         <span class="text-[10px] text-muted group-hover:text-main truncate w-full text-center">${t.name}</span>
       </button>`).join('');
     syncControlButtons();
@@ -212,7 +212,6 @@ window.QuoteStudio = (() => {
     const innerX = fx + innerPadX, innerW = fw - innerPadX * 2;
     const topY = fy + (isMinimal ? 16 : 62);
 
-    // แถบบน: โลโก้ซ้ายบน + ชื่อแบรนด์ขวาบน (ไม่มีป้ายประเภทและไม่มีวันที่)
     if (s.showLogo) drawBrandLogo(ctx, innerX, topY, 64, accentColor, borderColor);
     if (s.brand) {
       ctx.fillStyle = accentColor;
@@ -260,7 +259,6 @@ window.QuoteStudio = (() => {
     curY += 22; ctx.fillStyle = accentColor; ctx.globalAlpha = 0.8;
     drawRoundedRect(ctx, isLeft ? alignX : (dim.w - 86) / 2, curY, 86, 4, 2); ctx.fill(); ctx.globalAlpha = 1;
 
-    // แถบล่าง: เหลือเฉพาะเครดิตมุมล่างขวา
     const footY = fy + fh - (isMinimal ? 62 : 100);
     ctx.strokeStyle = borderColor; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(innerX, footY); ctx.lineTo(fx + fw - innerPadX, footY); ctx.stroke();
