@@ -118,25 +118,32 @@ window.QuoteStudio = (() => {
 
   function drawBrandLogo(ctx, x, y, size, accentColor, borderColor) {
     ctx.save();
-    drawRoundedRect(ctx, x, y, size, size, 18);
+    drawRoundedRect(ctx, x, y, size, size, 24);
     ctx.fillStyle = '#0f1117';
     ctx.fill();
     ctx.clip();
     if (state.logoImage) {
       ctx.drawImage(state.logoImage, x, y, size, size);
     } else {
-      ctx.strokeStyle = accentColor; ctx.lineWidth = 3;
-      drawRoundedRect(ctx, x + size * 0.34, y + size * 0.25, size * 0.32, size * 0.52, 6); ctx.stroke();
+      ctx.strokeStyle = accentColor; ctx.lineWidth = 3.5;
+      drawRoundedRect(ctx, x + size * 0.34, y + size * 0.25, size * 0.32, size * 0.52, 8); ctx.stroke();
       ctx.fillStyle = accentColor;
-      drawRoundedRect(ctx, x + size * 0.43, y + size * 0.17, size * 0.14, size * 0.08, 2); ctx.fill();
+      drawRoundedRect(ctx, x + size * 0.43, y + size * 0.17, size * 0.14, size * 0.08, 3); ctx.fill();
       ctx.fillStyle = '#FF3B30';
-      drawRoundedRect(ctx, x + size * 0.39, y + size * 0.61, size * 0.22, size * 0.10, 3); ctx.fill();
+      drawRoundedRect(ctx, x + size * 0.39, y + size * 0.61, size * 0.22, size * 0.10, 4); ctx.fill();
     }
     ctx.restore();
     ctx.save();
-    drawRoundedRect(ctx, x, y, size, size, 18);
+    drawRoundedRect(ctx, x, y, size, size, 24);
     ctx.strokeStyle = borderColor; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.restore();
+  }
+
+  function formatSignatureCredit(credit) {
+    const raw = String(credit || '').trim();
+    if (!raw) return 'Cr.Songsak';
+    if (/^cr\.?/i.test(raw)) return raw.replace(/^cr\.?\s*/i, 'Cr.');
+    return `Cr.${raw}`;
   }
 
   function readStateFromDOM() {
@@ -146,7 +153,7 @@ window.QuoteStudio = (() => {
       fontScale: parseInt(document.getElementById('studioFontScale')?.value || '100', 10) / 100,
       title: document.getElementById('studioTitle')?.value?.trim() || '',
       body: document.getElementById('studioBody')?.value?.trim() || 'พิมพ์ข้อความที่ต้องการสร้างเป็นภาพตรงนี้...',
-      credit: document.getElementById('studioCredit')?.value?.trim() || '',
+      credit: document.getElementById('studioCredit')?.value?.trim() || 'Cr.Songsak',
       brand: document.getElementById('studioBrand')?.value?.trim() || 'มนุษย์แบตเสื่อม',
       overlayOpacity: parseInt(document.getElementById('studioOverlay')?.value || '58', 10) / 100,
       bgBlur: parseInt(document.getElementById('studioBlur')?.value || '0', 10),
@@ -165,7 +172,7 @@ window.QuoteStudio = (() => {
     if (scaleLabel) scaleLabel.textContent = `${Math.round(s.fontScale * 100)}%`;
 
     if (document.fonts) {
-      for (const f of [s.font, latinFont]) {
+      for (const f of [s.font, latinFont, 'Great Vibes']) {
         try { await document.fonts.load(`400 44px "${f}"`); } catch {}
         try { await document.fonts.load(`700 44px "${f}"`); } catch {}
       }
@@ -212,12 +219,13 @@ window.QuoteStudio = (() => {
     const innerX = fx + innerPadX, innerW = fw - innerPadX * 2;
     const topY = fy + (isMinimal ? 16 : 62);
 
-    if (s.showLogo) drawBrandLogo(ctx, innerX, topY, 64, accentColor, borderColor);
+    // แถบบน: โลโก้ใหญ่ 96px ซ้ายบน + ชื่อแบรนด์ขวาบน
+    if (s.showLogo) drawBrandLogo(ctx, innerX, topY, 96, accentColor, borderColor);
     if (s.brand) {
       ctx.fillStyle = accentColor;
-      ctx.font = '500 24px "Prompt", "Plus Jakarta Sans", sans-serif';
+      ctx.font = '500 26px "Prompt", "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText(s.brand, fx + fw - innerPadX, topY + 32);
+      ctx.fillText(s.brand, fx + fw - innerPadX, topY + 48);
     }
 
     const len = s.body.length;
@@ -233,7 +241,7 @@ window.QuoteStudio = (() => {
     const bodyLines = wrapLines(ctx, s.body, textMaxW);
 
     const totalTextH = (titleLines.length ? titleLines.length * titleLineHeight + 28 : 0) + bodyLines.length * bodyLineHeight + 48;
-    const startY = (fy + 165) + Math.max(20, ((fy + fh - 135) - (fy + 165) - totalTextH) / 2);
+    const startY = (fy + 185) + Math.max(20, ((fy + fh - 135) - (fy + 185) - totalTextH) / 2);
     let curY = startY;
 
     const alignX = isLeft ? innerX + 36 : dim.w / 2;
@@ -259,14 +267,22 @@ window.QuoteStudio = (() => {
     curY += 22; ctx.fillStyle = accentColor; ctx.globalAlpha = 0.8;
     drawRoundedRect(ctx, isLeft ? alignX : (dim.w - 86) / 2, curY, 86, 4, 2); ctx.fill(); ctx.globalAlpha = 1;
 
+    // แถบล่าง: ลายเซ็นปากกาหมึกซึม Cr.Songsak เอียง -3 องศา มุมล่างขวา
     const footY = fy + fh - (isMinimal ? 62 : 100);
     ctx.strokeStyle = borderColor; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(innerX, footY); ctx.lineTo(fx + fw - innerPadX, footY); ctx.stroke();
 
     if (s.credit) {
-      ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = accentColor;
-      ctx.font = '500 22px "Prompt", "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(s.credit, fx + fw - innerPadX, footY + 38);
+      const sigText = formatSignatureCredit(s.credit);
+      ctx.save();
+      ctx.translate(fx + fw - innerPadX, footY + 42);
+      ctx.rotate(-0.05236); // -3 องศา
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = accentColor;
+      ctx.font = '400 56px "Great Vibes", cursive';
+      ctx.fillText(sigText, 0, 0);
+      ctx.restore();
     }
 
     const meta = document.getElementById('studioCanvasMeta');
@@ -327,7 +343,7 @@ window.QuoteStudio = (() => {
     const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = val; };
     setVal('studioTitle', title || '');
     setVal('studioBody', body || '');
-    setVal('studioCredit', credit || '');
+    setVal('studioCredit', credit || 'Cr.Songsak');
     setVal('studioBrand', brand || 'มนุษย์แบตเสื่อม');
 
     if (style) {
