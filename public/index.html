@@ -11,7 +11,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Caveat:wght@500;700&family=Chakra+Petch:wght@400;600&family=Charmonman:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Kanit:wght@300;500&family=Lora:ital,wght@0,400;0,600;1,400&family=Mitr:wght@300;500&family=Montserrat:wght@400;600&family=Noto+Serif+Thai:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;600&family=Prompt:wght@300;400;500;600;700&family=Quicksand:wght@400;600&family=Sarabun:wght@400;600&family=Space+Grotesk:wght@400;600&family=Sriracha&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Caveat:wght@500;700&family=Chakra+Petch:wght@400;600&family=Charmonman:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@400;600&family=Great+Vibes&family=IBM+Plex+Sans+Thai:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Kanit:wght@300;500&family=Lora:ital,wght@0,400;0,600;1,400&family=Mitr:wght@300;500&family=Montserrat:wght@400;600&family=Noto+Serif+Thai:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;600&family=Prompt:wght@300;400;500;600;700&family=Quicksand:wght@400;600&family=Sarabun:wght@400;600&family=Space+Grotesk:wght@400;600&family=Sriracha&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -122,7 +122,6 @@
 <body class="min-h-screen">
   <div class="ambient-bg"></div>
 
-  <!-- แจ้งเตือน config.js -->
   <section id="configWarning" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="surface-card max-w-lg w-full rounded-3xl p-8 space-y-3">
       <h1 class="text-lg font-semibold text-accent">ยังไม่ได้ตั้งค่า Supabase ในไฟล์ public/js/config.js</h1>
@@ -130,7 +129,6 @@
     </div>
   </section>
 
-  <!-- LOGIN -->
   <section id="authView" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="surface-card max-w-[420px] w-full rounded-[32px] p-8 sm:p-10 space-y-6">
       <div class="flex flex-col items-center text-center">
@@ -158,10 +156,7 @@
     </div>
   </section>
 
-  <!-- MAIN WORKSPACE -->
   <div id="appView" class="hidden min-h-screen flex flex-col lg:flex-row">
-
-    <!-- DESKTOP SIDEBAR -->
     <aside class="hidden lg:flex lg:w-[276px] lg:flex-col lg:fixed lg:inset-y-0 glass-bar border-r border-subtle px-4 py-5 justify-between z-40">
       <div class="space-y-5">
         <div class="flex items-center gap-3 px-2">
@@ -203,7 +198,6 @@
         </button>
       </div>
 
-      <!-- Theme Switcher & User -->
       <div class="pt-4 border-t border-subtle space-y-3">
         <div>
           <p class="text-[10px] text-muted px-1 mb-1.5">โทนสีหน้าเว็บ (สบายตา)</p>
@@ -222,7 +216,6 @@
       </div>
     </aside>
 
-    <!-- MOBILE HEADER -->
     <header class="lg:hidden sticky top-0 z-40 glass-bar border-b border-subtle px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl border border-subtle overflow-hidden bg-[#0f1117]">
@@ -237,11 +230,9 @@
       </div>
     </header>
 
-    <!-- MAIN CONTENT -->
     <main class="flex-1 lg:pl-[276px] pb-24 lg:pb-10">
       <div class="max-w-[1340px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7 space-y-6">
 
-        <!-- KPI CARDS -->
         <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           <div class="surface-card rounded-2xl p-4 flex items-center justify-between">
             <div><p class="text-[11px] text-muted">รูปพร้อมโพสต์</p><p id="statReadyDrops" class="text-2xl font-bold text-accent mt-0.5">0</p></div>
@@ -261,7 +252,6 @@
           </div>
         </section>
 
-        <!-- PANEL 1: DAILY DROPS -->
         <section id="panel-drops" class="space-y-5">
           <div class="surface-card rounded-3xl p-5 sm:p-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -298,7 +288,6 @@
           </div>
         </section>
 
-        <!-- PANEL 2: CONTENT VAULT -->
         <section id="panel-vault" class="hidden space-y-4">
           <div class="surface-card rounded-3xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -341,7 +330,6 @@
           <div id="vaultEmpty" class="hidden surface-card rounded-3xl p-12 text-center text-sm text-muted">ไม่พบข้อความตามเงื่อนไขที่เลือก</div>
         </section>
 
-        <!-- PANEL 3: QUOTE STUDIO -->
         <section id="panel-studio" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <div class="xl:col-span-5 surface-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div class="flex items-center justify-between">
@@ -411,8 +399,8 @@
                 <input id="studioBrand" oninput="window.QuoteStudio.render()" value="มนุษย์แบตเสื่อม" class="input-field w-full rounded-xl px-3 py-2 text-xs" />
               </div>
               <div>
-                <label class="block text-[11px] text-muted mb-1">เครดิต (มุมล่างขวา)</label>
-                <input id="studioCredit" oninput="window.QuoteStudio.render()" value="cr.Songsak" class="input-field w-full rounded-xl px-3 py-2 text-xs" />
+                <label class="block text-[11px] text-muted mb-1">ลายเซ็น (มุมล่างขวา)</label>
+                <input id="studioCredit" oninput="window.QuoteStudio.render()" value="Cr.Songsak" class="input-field w-full rounded-xl px-3 py-2 text-xs" />
               </div>
             </div>
 
@@ -453,7 +441,6 @@
           </div>
         </section>
 
-        <!-- PANEL 4: SETTINGS & IMPORT -->
         <section id="panel-settings" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form onsubmit="window.PrimeApp.saveSettings(event)" class="lg:col-span-7 surface-card rounded-3xl p-6 space-y-5">
             <h2 class="text-base font-bold text-main flex items-center gap-2"><i class="fa-solid fa-sliders text-accent"></i> ตั้งค่าระบบสร้างรูปอัตโนมัติ &amp; สัดส่วนภาษา</h2>
@@ -464,7 +451,7 @@
                 <input id="setBrandName" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs text-muted mb-1.5">เครดิต (มุมล่างขวาของรูป)</label>
+                <label class="block text-xs text-muted mb-1.5">ลายเซ็น (มุมล่างขวาของรูป)</label>
                 <input id="setDefaultCredit" oninput="window.PrimeApp.updateCopyPreview()" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
               </div>
             </div>
@@ -479,7 +466,6 @@
               </label>
             </div>
 
-            <!-- Language Ratio Control -->
             <div class="p-4 rounded-2xl surface-soft border border-subtle space-y-3">
               <div class="flex items-center justify-between">
                 <label class="text-xs font-medium text-main">คุมสัดส่วนภาษา (ไทย / อังกฤษ / ผสม)</label>
@@ -529,7 +515,7 @@
             </div>
 
             <div class="pt-4 border-t border-subtle flex items-center justify-between">
-              <span class="text-xs text-muted">PrimeVault v3.0 Studio</span>
+              <span class="text-xs text-muted">PrimeVault v3.1 Studio</span>
               <button onclick="window.PrimeApp.signOut()" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-400 flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
               </button>
@@ -540,7 +526,6 @@
       </div>
     </main>
 
-    <!-- MOBILE BOTTOM DOCK -->
     <nav class="lg:hidden fixed bottom-3 inset-x-3 glass-bar border border-subtle rounded-2xl px-2 py-1.5 grid grid-cols-4 gap-1 z-50 shadow-2xl">
       <button data-tab="drops" onclick="window.PrimeApp.switchTab('drops')" class="nav-item py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px]"><i class="fa-solid fa-sparkles text-sm"></i><span>รายวัน</span></button>
       <button data-tab="vault" onclick="window.PrimeApp.switchTab('vault')" class="nav-item py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px]"><i class="fa-solid fa-layer-group text-sm"></i><span>คลัง</span></button>
@@ -549,7 +534,6 @@
     </nav>
   </div>
 
-  <!-- COMMAND PALETTE (CTRL+K) -->
   <div id="cmdModal" onclick="if(event.target===this)window.PrimeApp.closeCommandPalette()" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-start justify-center p-4 pt-[12vh]">
     <div class="surface-card max-w-xl w-full rounded-3xl overflow-hidden">
       <div class="flex items-center gap-3 px-4 py-3.5 border-b border-subtle">
@@ -561,7 +545,6 @@
     </div>
   </div>
 
-  <!-- LIGHTBOX -->
   <div id="lightboxModal" onclick="if(event.target===this)window.PrimeApp.closeLightbox()" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex items-center justify-center p-3 sm:p-6">
     <div class="surface-card max-w-4xl w-full rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto">
       <div class="md:col-span-6 bg-black/90 flex items-center justify-center p-4">
@@ -594,7 +577,6 @@
     </div>
   </div>
 
-  <!-- ADD / EDIT CONTENT MODAL -->
   <div id="contentModal" onclick="if(event.target===this)window.PrimeApp.closeModal('contentModal')" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
     <div class="surface-card max-w-xl w-full rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -613,7 +595,7 @@
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="block text-xs text-muted mb-1">หัวข้อ (ไม่บังคับ)</label><input id="contentTitle" class="input-field w-full rounded-xl px-3 py-2 text-xs" placeholder="เว้นว่างได้" /></div>
-        <div><label class="block text-xs text-muted mb-1">เครดิต</label><input id="contentCredit" class="input-field w-full rounded-xl px-3 py-2 text-xs" /></div>
+        <div><label class="block text-xs text-muted mb-1">ลายเซ็น / เครดิต</label><input id="contentCredit" class="input-field w-full rounded-xl px-3 py-2 text-xs" /></div>
       </div>
       <div>
         <label class="block text-xs text-muted mb-1">เนื้อหา</label>
@@ -626,7 +608,6 @@
     </div>
   </div>
 
-  <!-- CATEGORY MODAL -->
   <div id="categoryModal" onclick="if(event.target===this)window.PrimeApp.closeModal('categoryModal')" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
     <div class="surface-card max-w-lg w-full rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -647,7 +628,6 @@
     </div>
   </div>
 
-  <!-- TOAST -->
   <div id="toast" class="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 translate-y-24 opacity-0 pointer-events-none transition-all duration-300 surface-card px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-main z-[80]">
     <i id="toastIcon" class="fa-solid fa-circle-check text-accent"></i>
     <span id="toastText">สำเร็จ</span>
