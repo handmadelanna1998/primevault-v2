@@ -1,13 +1,13 @@
 {
-  "name": "PrimeVault — Auto Content & Visual Studio",
-  "short_name": "PrimeVault",
-  "description": "คลังคอนเทนต์และสตูดิโอสร้างภาพคำคมอัตโนมัติระดับมืออาชีพ รองรับไทยและอังกฤษ",
+  "name": "มนุษย์แบตเสื่อม — PrimeVault Studio",
+  "short_name": "มนุษย์แบตเสื่อม",
+  "description": "คลังคอนเทนต์และสตูดิโอสร้างภาพคำคมอัตโนมัติ รองรับไทยและอังกฤษ",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07080b",
-  "theme_color": "#07080b",
+  "background_color": "#11141b",
+  "theme_color": "#11141b",
   "icons": [
     {
       "src": "./icon-512.png",
