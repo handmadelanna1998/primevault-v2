@@ -1,4 +1,4 @@
-const CACHE_NAME = 'primevault-v31-final';
+const CACHE_NAME = 'dearlife-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-512.png', './js/config.js', './js/studio.js', './js/app.js'];
 
 self.addEventListener('install', (event) => {
@@ -16,7 +16,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.hostname.includes('supabase.co')) return;
+  if (url.hostname.includes('supabase.co') || url.hostname.includes('googleapis.com')) return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
