@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าจากฐานข้อมูล 1-5 รูป)'
+        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าจากหน้าตั้งค่า 1-5 รูป)'
         required: false
         default: ''
+      force_regenerate:
+        description: 'สร้างรูปใหม่ทับของวันนี้ (ติ๊กถูกเพื่อล้างรูปเก่าของวันนี้แล้วสร้างใหม่)'
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   generate-daily-drops:
@@ -41,4 +46,5 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           FORCE_QUOTA: ${{ github.event.inputs.quota }}
+          FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate }}
         run: npm run generate
