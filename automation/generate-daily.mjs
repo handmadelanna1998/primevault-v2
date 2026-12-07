@@ -60,7 +60,6 @@ function getBrandLogoDataUri() {
   }
   const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
     <rect width="128" height="128" rx="28" fill="#0F1117"/>
-    <circle cx="64" cy="64" r="46" fill="none" stroke="#E5C158" stroke-width="4"/>
     <rect x="46" y="34" width="36" height="60" rx="8" fill="none" stroke="#E5C158" stroke-width="5"/>
     <rect x="56" y="26" width="16" height="8" rx="3" fill="#E5C158"/>
     <rect x="52" y="76" width="24" height="11" rx="3" fill="#FF3B30"/>
@@ -73,9 +72,7 @@ function parseLangWeights(raw) {
   for (const part of String(raw || '').split(',')) {
     const [k, v] = part.split(':').map((s) => s.trim().toLowerCase());
     const num = Number(v);
-    if (['th', 'en', 'mix'].includes(k) && !Number.isNaN(num) && num >= 0) {
-      weights[k] = num;
-    }
+    if (['th', 'en', 'mix'].includes(k) && !Number.isNaN(num) && num >= 0) weights[k] = num;
   }
   const sum = weights.th + weights.en + weights.mix;
   if (sum <= 0) return { th: 1, en: 0, mix: 0 };
@@ -115,28 +112,15 @@ const FONT_PAIRINGS = [
 const GOOGLE_FONTS_URL =
   'https://fonts.googleapis.com/css2?' +
   [
-    'family=Anuphan:wght@400;600',
-    'family=Caveat:wght@500;700',
-    'family=Chakra+Petch:wght@400;600',
-    'family=Charmonman:wght@400;700',
-    'family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500',
-    'family=DM+Sans:wght@400;600',
-    'family=IBM+Plex+Sans+Thai:wght@400;600',
-    'family=IBM+Plex+Sans:wght@400;600',
-    'family=Kanit:wght@300;500',
-    'family=Lora:ital,wght@0,400;0,600;1,400',
-    'family=Mitr:wght@300;500',
-    'family=Montserrat:wght@400;600',
-    'family=Noto+Serif+Thai:wght@400;600;700',
-    'family=Playfair+Display:ital,wght@0,500;0,700;1,500',
-    'family=Plus+Jakarta+Sans:wght@400;600',
-    'family=Prompt:wght@300;400;500;600;700',
-    'family=Quicksand:wght@400;600',
-    'family=Sarabun:wght@400;600',
-    'family=Space+Grotesk:wght@400;600',
-    'family=Sriracha'
-  ].join('&') +
-  '&display=swap';
+    'family=Anuphan:wght@400;600', 'family=Caveat:wght@500;700', 'family=Chakra+Petch:wght@400;600',
+    'family=Charmonman:wght@400;700', 'family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500',
+    'family=DM+Sans:wght@400;600', 'family=IBM+Plex+Sans+Thai:wght@400;600', 'family=IBM+Plex+Sans:wght@400;600',
+    'family=Kanit:wght@300;500', 'family=Lora:ital,wght@0,400;0,600;1,400', 'family=Mitr:wght@300;500',
+    'family=Montserrat:wght@400;600', 'family=Noto+Serif+Thai:wght@400;600;700',
+    'family=Playfair+Display:ital,wght@0,500;0,700;1,500', 'family=Plus+Jakarta+Sans:wght@400;600',
+    'family=Prompt:wght@300;400;500;600;700', 'family=Quicksand:wght@400;600',
+    'family=Sarabun:wght@400;600', 'family=Space+Grotesk:wght@400;600', 'family=Sriracha'
+  ].join('&') + '&display=swap';
 
 const LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
 
@@ -199,8 +183,7 @@ async function listCustomBackgrounds() {
   return data
     .filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name))
     .map((f) => {
-      const pathInBucket = `backgrounds/${f.name}`;
-      const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(pathInBucket);
+      const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(`backgrounds/${f.name}`);
       return { key: `custom:${f.name}`, imageUrl: pub.publicUrl };
     });
 }
@@ -234,16 +217,7 @@ function selectVisualLook(blueprint, customBgs, usedBgKeys7d, usedFontsToday, us
   }
 
   usedBgKeys7d.add(bgKey);
-
-  return {
-    bgKey,
-    bgImageUrl,
-    themeKey,
-    layout,
-    langMode,
-    pairing,
-    styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}`
-  };
+  return { bgKey, bgImageUrl, themeKey, layout, langMode, pairing, styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}` };
 }
 
 function buildLangInstruction(langMode) {
@@ -268,7 +242,7 @@ ${buildLangInstruction(langMode)}
 - ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 - ห้ามใส่เครดิตหรืออีโมจิรกตาลงในเนื้อหาหลัก (body)
-- ตอบกลับเป็น JSON เท่านั้น ตามโครงสร้างนี้:
+- ตอบกลับเป็น JSON เท่านั้น:
 {
   "title": "หัวข้อสั้น 3-7 คำ (ถ้าเป็นคำคมสั้นให้เว้นว่างได้)",
   "body": "เนื้อหาหลักสำหรับวางบนภาพ (ใช้ \\n เพื่อขึ้นบรรทัดใหม่ให้จัดวางสวย)",
@@ -286,22 +260,18 @@ ${avoidList || '(ยังไม่มี)'}
     })
   });
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Gemini API ${response.status}: ${errText.slice(0, 200)}`);
-  }
+  if (!response.ok) throw new Error(`Gemini API ${response.status}: ${(await response.text()).slice(0, 200)}`);
 
   const data = await response.json();
   const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-  const parsed = JSON.parse(cleaned);
+  const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
   if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
 
   return {
     title: (parsed.title || '').trim(),
     body: parsed.body.trim(),
     caption: (parsed.caption || parsed.body).trim(),
-    hashtags: (parsed.hashtags || '#MindfulLiving #พลังใจ').trim(),
+    hashtags: (parsed.hashtags || '#มนุษย์แบตเสื่อม #พลังใจ').trim(),
     author_credit: defaultCredit
   };
 }
@@ -321,7 +291,7 @@ async function fallbackFromVault(defaultCredit) {
     title: pick.title || '',
     body: pick.body,
     caption: pick.body,
-    hashtags: '#คำคมชีวิต #พลังใจ #DailyQuote',
+    hashtags: '#มนุษย์แบตเสื่อม #คำคมชีวิต #พลังใจ',
     author_credit: pick.author_credit || defaultCredit
   };
 }
@@ -382,32 +352,14 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
       padding: ${isMinimal ? '28px 16px' : '68px 74px'};
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; }
     .brand-logo-wrap {
-      width: 66px;
-      height: 66px;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1.5px solid ${borderColor};
-      background: #0f1117;
+      width: 66px; height: 66px; border-radius: 18px; overflow: hidden;
+      border: 1.5px solid ${borderColor}; background: #0f1117;
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
     }
-    .brand-logo-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .top-brand-label {
-      font-size: 24px;
-      font-weight: 500;
-      color: ${accentColor};
-      letter-spacing: 0.04em;
-    }
+    .brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .top-brand-label { font-size: 24px; font-weight: 500; color: ${accentColor}; letter-spacing: 0.04em; }
     .content-wrap {
       flex: 1; display: flex; flex-direction: column; justify-content: center;
       text-align: ${isLeft ? 'left' : 'center'}; gap: 28px; padding: 36px 0;
@@ -418,15 +370,7 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
     .title { font-family: ${fontStack}; font-size: 42px; font-weight: 700; color: ${accentColor}; line-height: 1.42; }
     .body { font-family: ${fontStack}; font-size: ${bodySize}; font-weight: 400; line-height: 1.78; color: ${textColor}; word-break: break-word; }
     .divider { width: 86px; height: 3.5px; background: ${accentColor}; opacity: 0.8; margin: ${isLeft ? '0' : '0 auto'}; border-radius: 999px; }
-    .footer {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      border-top: 1px solid ${borderColor};
-      padding-top: 26px;
-      font-size: 22px;
-      color: ${mutedColor};
-    }
+    .footer { display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid ${borderColor}; padding-top: 26px; font-size: 22px; color: ${mutedColor}; }
     .credit { color: ${accentColor}; font-weight: 500; }
   </style>
 </head>
@@ -435,9 +379,7 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
   <div class="grain"></div>
   <div class="frame">
     <div class="top-bar">
-      <div class="brand-logo-wrap">
-        <img class="brand-logo-img" src="${logoDataUri}" alt="Logo" />
-      </div>
+      <div class="brand-logo-wrap"><img class="brand-logo-img" src="${logoDataUri}" alt="Logo" /></div>
       <span class="top-brand-label">${safeBrand}</span>
     </div>
     <div class="content-wrap">
@@ -446,9 +388,7 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
       <p class="body">${formattedBody}</p>
       <div class="divider"></div>
     </div>
-    <div class="footer">
-      <span class="credit">${safeCredit}</span>
-    </div>
+    <div class="footer"><span class="credit">${safeCredit}</span></div>
   </div>
 </body>
 </html>`;
@@ -517,10 +457,7 @@ async function main() {
       }
 
       if (!generated) generated = await fallbackFromVault(defaultCredit);
-      if (!generated) {
-        console.warn(`⚠️ No content available for slot ${slot}. Skipping.`);
-        continue;
-      }
+      if (!generated) { console.warn(`⚠️ No content available for slot ${slot}.`); continue; }
 
       let contentId = generated.existingContentId || null;
       if (!contentId) {
@@ -540,32 +477,18 @@ async function main() {
           .select('id')
           .single();
 
-        if (insertErr) {
-          console.error(`❌ Failed to save content for slot ${slot}:`, insertErr.message);
-          continue;
-        }
+        if (insertErr) { console.error(`❌ Save content failed:`, insertErr.message); continue; }
         contentId = insertedContent.id;
         recentSamples.unshift(generated.body);
       }
 
-      const html = buildPosterHtml({
-        visual,
-        title: generated.title,
-        body: generated.body,
-        credit: generated.author_credit,
-        brandName,
-        logoDataUri
-      });
+      const html = buildPosterHtml({ visual, title: generated.title, body: generated.body, credit: generated.author_credit, brandName, logoDataUri });
 
       await page.setContent(html, { waitUntil: 'networkidle' });
       await page.evaluate(async (pairing) => {
         const img = document.getElementById('bgPhoto');
         if (img && !img.complete) {
-          await new Promise((resolve) => {
-            img.onload = resolve;
-            img.onerror = resolve;
-            setTimeout(resolve, 6000);
-          });
+          await new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; setTimeout(resolve, 6000); });
         }
         for (const f of [pairing.thai, pairing.latin]) {
           try { await document.fonts.load(`400 44px "${f}"`); } catch {}
@@ -577,42 +500,20 @@ async function main() {
       const imageBuffer = await page.screenshot({ type: 'png' });
       const imagePath = `${today}/slot-${slot}-${blueprint.type}.png`;
 
-      const { error: uploadErr } = await supabase.storage
-        .from('quote-images')
-        .upload(imagePath, imageBuffer, { contentType: 'image/png', upsert: true });
-
-      if (uploadErr) {
-        console.error(`❌ Storage upload failed on slot ${slot}:`, uploadErr.message);
-        continue;
-      }
+      const { error: uploadErr } = await supabase.storage.from('quote-images').upload(imagePath, imageBuffer, { contentType: 'image/png', upsert: true });
+      if (uploadErr) { console.error(`❌ Upload failed:`, uploadErr.message); continue; }
 
       const { data: publicUrlData } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
-      const captionReady = [generated.caption, '', generated.author_credit, '', generated.hashtags]
-        .filter(Boolean)
-        .join('\n')
-        .trim();
+      const captionReady = [generated.caption, '', generated.author_credit, '', generated.hashtags].filter(Boolean).join('\n').trim();
 
       const { error: dropErr } = await supabase.from('daily_drops').insert({
-        drop_date: today,
-        slot_number: slot,
-        content_id: contentId,
-        content_type: blueprint.type,
-        category_id: blueprint.categoryId,
-        title: generated.title,
-        body: generated.body,
-        caption_ready: captionReady,
-        hashtags: generated.hashtags,
-        template_style: visual.styleRecord,
-        image_path: imagePath,
-        image_url: publicUrlData.publicUrl,
-        status: 'ready'
+        drop_date: today, slot_number: slot, content_id: contentId, content_type: blueprint.type,
+        category_id: blueprint.categoryId, title: generated.title, body: generated.body,
+        caption_ready: captionReady, hashtags: generated.hashtags, template_style: visual.styleRecord,
+        image_path: imagePath, image_url: publicUrlData.publicUrl, status: 'ready'
       });
 
-      if (dropErr) {
-        console.error(`❌ Failed to insert daily_drop slot ${slot}:`, dropErr.message);
-        continue;
-      }
-
+      if (dropErr) { console.error(`❌ Insert daily_drop failed:`, dropErr.message); continue; }
       createdCount++;
       console.log(`✅ Slot ${slot} ready: ${publicUrlData.publicUrl}`);
     }
@@ -623,7 +524,4 @@ async function main() {
   console.log(`🎉 Completed! Created ${createdCount} new visual post(s) for ${today}.`);
 }
 
-main().catch((err) => {
-  console.error('❌ Fatal error:', err);
-  process.exit(1);
-});
+main().catch((err) => { console.error('❌ Fatal error:', err); process.exit(1); });
