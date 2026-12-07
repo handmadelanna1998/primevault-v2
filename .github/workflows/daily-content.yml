@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าจากฐานข้อมูล 3-5 รูป)'
+        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าจากฐานข้อมูล 1-5 รูป)'
         required: false
         default: ''
 
@@ -33,7 +33,7 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate 3-5 Daily Content & Images
+      - name: Generate Daily Content & Images
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
