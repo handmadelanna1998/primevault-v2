@@ -1,1043 +1,860 @@
-// PrimeVault v3.0 — Main Application Controller (3 Eye-Comfort Themes + Lang Mix Control)
-
-const CONTENT_TYPES = {
-  quote:       { label: 'คำคม',        badge: 'bg-amber-500/15 text-amber-500 border-amber-500/30' },
-  poem:        { label: 'บทกวี/กลอน',   badge: 'bg-purple-500/15 text-purple-400 border-purple-400/30' },
-  article:     { label: 'บทความสั้น',   badge: 'bg-sky-500/15 text-sky-400 border-sky-400/30' },
-  teaching:    { label: 'คำสอน',       badge: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' },
-  philosopher: { label: 'นักปราชญ์',    badge: 'bg-indigo-500/15 text-indigo-400 border-indigo-400/30' },
-  business:    { label: 'ธุรกิจ',       badge: 'bg-rose-500/15 text-rose-400 border-rose-400/30' }
-};
-
-const ICON_OPTIONS = [
-  'fa-folder', 'fa-hand-holding-heart', 'fa-rocket', 'fa-scale-balanced', 'fa-gem',
-  'fa-person-walking-arrow-right', 'fa-masks-theater', 'fa-feather', 'fa-sun', 'fa-leaf',
-  'fa-fire', 'fa-star', 'fa-seedling', 'fa-user-group', 'fa-briefcase',
-  'fa-heart-circle-check', 'fa-route', 'fa-clock-rotate-left', 'fa-gavel', 'fa-brain',
-  'fa-hands-holding-child', 'fa-crown', 'fa-lightbulb', 'fa-compass', 'fa-book',
-  'fa-bolt', 'fa-shield-halved', 'fa-mountain', 'fa-moon', 'fa-trophy'
-];
-
-const COLOR_OPTIONS = [
-  { cls: 'text-amber-500',   swatch: '#f59e0b' },
-  { cls: 'text-pink-500',    swatch: '#ec4899' },
-  { cls: 'text-rose-500',    swatch: '#f43f5e' },
-  { cls: 'text-orange-500',  swatch: '#f97316' },
-  { cls: 'text-emerald-500', swatch: '#10b981' },
-  { cls: 'text-teal-500',    swatch: '#14b8a6' },
-  { cls: 'text-sky-500',     swatch: '#0ea5e9' },
-  { cls: 'text-indigo-500',  swatch: '#6366f1' },
-  { cls: 'text-purple-500',  swatch: '#a855f7' },
-  { cls: 'text-slate-400',   swatch: '#94a3b8' }
-];
-
 window.PrimeApp = (() => {
-  let sb = null;
-  let state = {
-    user: null,
-    activeTab: 'drops',
-    uiTheme: localStorage.getItem('primevault_ui_theme') || 'slate',
-    loading: false,
-    settings: {
-      brand_name: 'มนุษย์แบตเสื่อม',
-      default_credit: 'cr.Songsak',
-      default_footer: '',
-      daily_quota: 3,
-      lang_mix: 'th:60,en:20,mix:20',
-      auto_mark_used_on_copy: true
-    },
-    categories: [],
-    drops: [],
-    contents: [],
-    selectedDropDate: 'all',
-    selectedDropStatus: 'all',
-    lightboxDropId: null,
-    vaultCategory: 'all',
-    vaultType: 'all',
-    vaultStatus: 'unused',
-    vaultSearch: '',
-    vaultSort: 'newest',
-    vaultView: 'grid',
-    vaultLimit: 48
+  const DEFAULT_BRAND = 'เขียนถึงชีวิต';
+  const DEFAULT_CREDIT = 'Cr.Songsak';
+  const VAULT_PAGE_SIZE = 24;
+
+  const TYPE_LABELS = {
+    quote: 'คำคม', poem: 'บทกวี', article: 'บทความ',
+    teaching: 'คำสอน', philosopher: 'นักปราชญ์', business: 'ธุรกิจ'
   };
 
-  const esc = (s = '') =>
-    String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  const CAT_ICONS = [
+    'fa-hand-holding-heart', 'fa-brain', 'fa-feather', 'fa-leaf', 'fa-seedling', 'fa-sun',
+    'fa-moon', 'fa-book-open', 'fa-compass', 'fa-mug-hot', 'fa-mountain', 'fa-star'
+  ];
+
+  const CAT_COLORS = [
+    'text-amber-600', 'text-orange-600', 'text-emerald-600', 'text-sky-600',
+    'text-indigo-500', 'text-rose-500', 'text-purple-500', 'text-stone-500'
+  ];
+
+  let sb = null;
+  let user = null;
+  let drops = [];
+  let contents = [];
+  let categories = [];
+  let settings = {
+    brand_name: DEFAULT_BRAND,
+    default_credit: DEFAULT_CREDIT,
+    default_footer: '',
+    daily_quota: 5,
+    lang_mix: 'th:60,en:20,mix:20',
+    auto_mark_used_on_copy: true
+  };
+
+  let ui = {
+    tab: 'drops',
+    dropDate: 'all',
+    dropStatus: 'all',
+    vaultStatus: 'unused',
+    vaultSearch: '',
+    vaultCategory: 'all',
+    vaultType: 'all',
+    vaultSort: 'newest',
+    vaultView: 'grid',
+    vaultLimit: VAULT_PAGE_SIZE,
+    lightboxId: null,
+    studioInitialized: false
+  };
+
+  let searchTimer = null;
+  let toastTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const getTodayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+
+  function initSupabase() {
+    if (window.supabaseClient) return window.supabaseClient;
+    const cfg = window.PRIMEVAULT_CONFIG || window.APP_CONFIG || window.CONFIG || {};
+    const url = cfg.SUPABASE_URL || cfg.supabaseUrl || window.SUPABASE_URL || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
+    const key = cfg.SUPABASE_ANON_KEY || cfg.supabaseAnonKey || window.SUPABASE_ANON_KEY || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
+    if (!url || !key || url.includes('YOUR_')) return null;
+    return window.supabase.createClient(url, key);
+  }
+
+  function toast(message, isError = false) {
+    const el = $('toast');
+    if (!el) return;
+    $('toastText').textContent = message;
+    $('toastIcon').className = isError ? 'fa-solid fa-circle-exclamation text-rose-500' : 'fa-solid fa-circle-check text-accent';
+    el.classList.remove('translate-y-24', 'opacity-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('translate-y-24', 'opacity-0'), 2600);
+  }
 
   function setUiTheme(theme) {
-    if (!['slate', 'paper', 'dusk'].includes(theme)) theme = 'slate';
-    state.uiTheme = theme;
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('primevault_ui_theme', theme);
-    document.querySelectorAll('[data-ui-theme]').forEach((btn) => {
-      btn.classList.toggle('theme-btn-active', btn.dataset.uiTheme === theme);
+    const valid = ['paper', 'slate', 'dusk'].includes(theme) ? theme : 'paper';
+    document.documentElement.setAttribute('data-theme', valid);
+    localStorage.setItem('dearlife_ui_theme', valid);
+    document.querySelectorAll('[data-ui-theme]').forEach((b) => {
+      b.classList.toggle('theme-btn-active', b.dataset.uiTheme === valid);
     });
   }
 
-  function getGreeting() {
-    const hr = parseInt(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }).format(new Date()), 10);
-    if (hr < 12) return 'สวัสดีตอนเช้า';
-    if (hr < 17) return 'สวัสดีตอนบ่าย';
-    if (hr < 21) return 'สวัสดีตอนเย็น';
-    return 'สวัสดีตอนค่ำ';
+  function updateGreeting() {
+    const h = new Date().getHours();
+    const g = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+    if ($('heroGreeting')) $('heroGreeting').textContent = `${g} • เขียนถึงชีวิต (DEAR LIFE.)`;
   }
 
-  function getTodayBangkok() {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
-  }
-
-  function formatStyleLabel(styleStr = '') {
-    const parts = String(styleStr).split('|');
-    if (parts.length >= 3) {
-      const bg = parts[0].startsWith('custom:') ? 'ภาพพื้นหลังเอง' : parts[0].replace('theme:', '');
-      const lang = parts[3] === 'en' ? 'EN' : parts[3] === 'mix' ? 'TH+EN' : 'TH';
-      return `${bg} • ${parts[2]} • ${lang}`;
-    }
-    return styleStr || 'dark-luxury';
-  }
-
-  function toast(msg, type = 'success') {
-    const el = document.getElementById('toast');
-    const icon = document.getElementById('toastIcon');
-    const text = document.getElementById('toastText');
-    if (!el || !icon || !text) return;
-    text.textContent = msg;
-    icon.className =
-      type === 'error' ? 'fa-solid fa-circle-exclamation text-rose-400'
-      : type === 'info' ? 'fa-solid fa-circle-info text-sky-400'
-      : 'fa-solid fa-circle-check text-amber-400';
-
-    el.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
-    el.classList.add('translate-y-0', 'opacity-100');
-    clearTimeout(window.__pvToastTimer);
-    window.__pvToastTimer = setTimeout(() => {
-      el.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
-      el.classList.remove('translate-y-0', 'opacity-100');
-    }, 2800);
-  }
-
-  async function sha256(text) {
-    const normalized = String(text || '').trim().replace(/\s+/g, ' ');
-    if (window.crypto?.subtle) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
-      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-    }
-    let h = 2166136261;
-    for (let i = 0; i < normalized.length; i++) {
-      h ^= normalized.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return `fnv_${(h >>> 0).toString(16)}_${normalized.length}`;
-  }
-
-  async function copyToClipboard(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    }
-  }
-
-  function setSyncSpinning(flag) {
-    state.loading = flag;
-    document.querySelectorAll('.sync-icon').forEach((el) => el.classList.toggle('fa-spin', flag));
-  }
-
-  async function init() {
-    setUiTheme(state.uiTheme);
+  async function bootstrap() {
+    setUiTheme(localStorage.getItem('dearlife_ui_theme') || 'paper');
+    updateGreeting();
 
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    const cfg = window.PRIMEVAULT_CONFIG || {};
-    const isUnconfigured =
-      !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY ||
-      cfg.SUPABASE_URL.includes('YOUR_PROJECT_ID') || cfg.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE');
-
-    if (isUnconfigured) {
-      document.getElementById('configWarning')?.classList.remove('hidden');
-      document.getElementById('authView')?.classList.add('hidden');
+    sb = initSupabase();
+    if (!sb) {
+      $('configWarning')?.classList.remove('hidden');
       return;
     }
 
-    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-    initCategoryPickers();
-    window.QuoteStudio?.initSwatches?.();
-    bindKeyboardShortcuts();
-
     const { data: { session } } = await sb.auth.getSession();
     if (session?.user) {
-      state.user = session.user;
-      await enterApp();
+      user = session.user;
+      enterApp();
     } else {
-      document.getElementById('authView')?.classList.remove('hidden');
+      $('authView')?.classList.remove('hidden');
     }
 
-    sb.auth.onAuthStateChange(async (_event, sessionNow) => {
-      if (sessionNow?.user && !state.user) {
-        state.user = sessionNow.user;
-        await enterApp();
-      } else if (!sessionNow?.user && state.user) {
-        state.user = null;
-        document.getElementById('appView')?.classList.add('hidden');
-        document.getElementById('authView')?.classList.remove('hidden');
+    sb.auth.onAuthStateChange((_ev, sessionNow) => {
+      if (sessionNow?.user) {
+        user = sessionNow.user;
+        enterApp();
+      } else {
+        user = null;
+        $('appView')?.classList.add('hidden');
+        $('authView')?.classList.remove('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+      } else if (e.key === 'Escape') {
+        closeCommandPalette();
+        closeLightbox();
+        closeModal('contentModal');
+        closeModal('categoryModal');
       }
     });
   }
 
-  async function handleLogin(e) {
-    e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const errBox = document.getElementById('loginError');
-    const btn = document.getElementById('loginBtn');
-
-    errBox.classList.add('hidden');
+  async function handleLogin(event) {
+    event.preventDefault();
+    const btn = $('loginBtn');
+    const errEl = $('loginError');
+    errEl.classList.add('hidden');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> กำลังตรวจสอบสิทธิ์...';
 
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    const { error } = await sb.auth.signInWithPassword({
+      email: $('loginEmail').value.trim(),
+      password: $('loginPassword').value
+    });
 
     btn.disabled = false;
-    btn.innerHTML = '<span>เข้าสู่ระบบ</span><i class="fa-solid fa-arrow-right text-xs"></i>';
-
     if (error) {
-      errBox.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง: ' + error.message;
-      errBox.classList.remove('hidden');
-      return;
+      errEl.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+      errEl.classList.remove('hidden');
     }
-    state.user = data.user;
-    await enterApp();
   }
 
   async function signOut() {
     await sb.auth.signOut();
-    toast('ออกจากระบบแล้ว', 'info');
+    toast('ออกจากระบบแล้ว');
   }
 
   async function enterApp() {
-    document.getElementById('authView')?.classList.add('hidden');
-    document.getElementById('appView')?.classList.remove('hidden');
-
-    const userEmailEl = document.getElementById('sidebarUserEmail');
-    if (userEmailEl && state.user?.email) userEmailEl.textContent = state.user.email;
-    const greetingEl = document.getElementById('heroGreeting');
-    if (greetingEl) greetingEl.textContent = getGreeting();
-
-    switchTab('drops');
+    $('authView')?.classList.add('hidden');
+    $('appView')?.classList.remove('hidden');
+    if ($('sidebarUserEmail')) $('sidebarUserEmail').textContent = user?.email || 'owner';
+    switchTab(ui.tab);
     await refreshAll();
   }
 
   async function refreshAll() {
-    setSyncSpinning(true);
+    document.querySelectorAll('.sync-icon').forEach((i) => i.classList.add('fa-spin'));
     try {
-      const [settingsRes, catRes, dropsRes, contentsRes] = await Promise.all([
+      const [setRes, catRes, dropRes, conRes] = await Promise.all([
         sb.from('app_settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('categories').select('*').order('sort_order', { ascending: true }),
-        sb.from('daily_drops').select('*').order('drop_date', { ascending: false }).order('slot_number', { ascending: true }).limit(150),
-        sb.from('contents').select('*').order('created_at', { ascending: false }).limit(2000)
+        sb.from('daily_drops').select('*').order('drop_date', { ascending: false }).order('slot_number', { ascending: true }).limit(45),
+        sb.from('contents').select('id,category_id,content_type,title,body,author_credit,status,is_favorite,used_count,created_at').order('created_at', { ascending: false }).limit(500)
       ]);
 
-      if (settingsRes.data) state.settings = { ...state.settings, ...settingsRes.data };
-      if (catRes.data) state.categories = catRes.data;
-      if (dropsRes.data) state.drops = dropsRes.data;
-      if (contentsRes.data) state.contents = contentsRes.data;
+      if (setRes.data) settings = { ...settings, ...setRes.data };
+      categories = catRes.data || [];
+      drops = dropRes.data || [];
+      contents = conRes.data || [];
 
-      syncSettingsToUI();
-      populateCategorySelects();
+      renderStats();
+      renderCategoryOptions();
+      renderSettingsForm();
       renderDrops();
-      renderVault();
-      updateStats();
+      if (ui.tab === 'vault') renderVault();
     } catch (err) {
-      toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+      toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, true);
     } finally {
-      setSyncSpinning(false);
+      document.querySelectorAll('.sync-icon').forEach((i) => i.classList.remove('fa-spin'));
     }
+  }
+
+  function renderStats() {
+    const readyDrops = drops.filter((d) => d.status !== 'posted').length;
+    const total = contents.length;
+    const unused = contents.filter((c) => c.status === 'unused').length;
+    const used = contents.filter((c) => c.status === 'used').length;
+    const fav = contents.filter((c) => c.is_favorite).length;
+
+    $('statReadyDrops').textContent = readyDrops;
+    $('statTotalVault').textContent = total;
+    $('statUnusedVault').textContent = unused;
+    $('statUsedVault').textContent = used;
+    $('navBadgeDrops').textContent = readyDrops;
+    $('navBadgeVault').textContent = unused;
+
+    if ($('pillCountUnused')) $('pillCountUnused').textContent = unused;
+    if ($('pillCountAll')) $('pillCountAll').textContent = total;
+    if ($('pillCountFav')) $('pillCountFav').textContent = fav;
+    if ($('pillCountUsed')) $('pillCountUsed').textContent = used;
+
+    const today = getTodayStr();
+    const todayDrops = drops.filter((d) => d.drop_date === today);
+    const todayPosted = todayDrops.filter((d) => d.status === 'posted').length;
+    const target = Math.max(todayDrops.length, settings.daily_quota || 5);
+    const pct = target > 0 ? Math.round((todayPosted / target) * 100) : 0;
+
+    $('todayProgressText').textContent = `โพสต์แล้ว ${todayPosted} จาก ${todayDrops.length} รูปวันนี้ (โควต้า ${settings.daily_quota || 5} รูป/วัน)`;
+    $('todayProgressPct').textContent = `${pct}%`;
+    $('todayProgressBar').style.width = `${pct}%`;
   }
 
   function switchTab(tab) {
-    state.activeTab = tab;
+    ui.tab = tab;
     ['drops', 'vault', 'studio', 'settings'].forEach((t) => {
-      document.getElementById(`panel-${t}`)?.classList.toggle('hidden', t !== tab);
-      document.querySelectorAll(`[data-tab="${t}"]`).forEach((btn) => {
-        btn.classList.toggle('nav-active', t === tab);
-      });
+      $(`panel-${t}`)?.classList.toggle('hidden', t !== tab);
     });
-
+    document.querySelectorAll('[data-tab]').forEach((b) => {
+      b.classList.toggle('nav-active', b.dataset.tab === tab);
+    });
+    if (tab === 'vault') renderVault();
     if (tab === 'studio') {
-      const brandInput = document.getElementById('studioBrand');
-      const creditInput = document.getElementById('studioCredit');
-      if (brandInput && !brandInput.value) brandInput.value = state.settings.brand_name || 'มนุษย์แบตเสื่อม';
-      if (creditInput && !creditInput.value) creditInput.value = state.settings.default_credit || 'cr.Songsak';
+      if (!ui.studioInitialized) {
+        ui.studioInitialized = true;
+        if ($('studioBrand')) $('studioBrand').value = settings.brand_name || DEFAULT_BRAND;
+        if ($('studioCredit')) $('studioCredit').value = settings.default_credit || DEFAULT_CREDIT;
+        window.QuoteStudio?.initSwatches?.();
+        window.QuoteStudio?.ensureExtraFonts?.();
+      }
       window.QuoteStudio?.render?.();
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function updateStats() {
-    const total = state.contents.length;
-    const unused = state.contents.filter((c) => c.status === 'unused').length;
-    const used = state.contents.filter((c) => c.status === 'used').length;
-    const fav = state.contents.filter((c) => c.is_favorite).length;
-    const readyDrops = state.drops.filter((d) => d.status === 'ready').length;
+  // ---------------- DAILY DROPS ----------------
+  function setDropDate(d) { ui.dropDate = d; renderDrops(); }
+  function setDropStatus(s) { ui.dropStatus = s; renderDrops(); }
 
-    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    setTxt('statReadyDrops', readyDrops);
-    setTxt('statTotalVault', total);
-    setTxt('statUnusedVault', unused);
-    setTxt('statUsedVault', used);
-    setTxt('navBadgeDrops', readyDrops);
-    setTxt('navBadgeVault', unused);
-    setTxt('pillCountUnused', unused);
-    setTxt('pillCountAll', total);
-    setTxt('pillCountFav', fav);
-    setTxt('pillCountUsed', used);
-
-    const today = getTodayBangkok();
-    const todayDrops = state.drops.filter((d) => d.drop_date === today);
-    const postedToday = todayDrops.filter((d) => d.status === 'posted').length;
-    const totalToday = todayDrops.length;
-    const pct = totalToday > 0 ? Math.round((postedToday / totalToday) * 100) : 0;
-
-    setTxt('todayProgressText', totalToday > 0 ? `โพสต์แล้ว ${postedToday} จาก ${totalToday} รูปวันนี้` : `ตั้งระบบไว้ ${state.settings.daily_quota || 3} รูป/วัน (${state.settings.lang_mix || 'th:60,en:20,mix:20'})`);
-    setTxt('todayProgressPct', `${pct}%`);
-    const bar = document.getElementById('todayProgressBar');
-    if (bar) bar.style.width = `${pct}%`;
-  }
-
-  // ================= Tab 1: Daily Drops =================
   function renderDrops() {
-    const datePills = document.getElementById('dropDatePills');
-    const uniqueDates = [...new Set(state.drops.map((d) => d.drop_date))].slice(0, 7);
-
-    if (datePills) {
-      const today = getTodayBangkok();
-      const pills = [{ val: 'all', label: 'ทั้งหมด' }, ...uniqueDates.map((d) => ({ val: d, label: d === today ? `วันนี้ (${d.slice(5)})` : d }))];
-      datePills.innerHTML = pills.map((p) => `
-        <button onclick="window.PrimeApp.setDropDate('${p.val}')" class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition border ${
-          state.selectedDropDate === p.val ? 'pill-active font-medium' : 'surface-soft text-muted border-subtle hover:text-main'
-        }">${esc(p.label)}</button>`).join('');
+    const today = getTodayStr();
+    const dates = [...new Set(drops.map((d) => d.drop_date))].slice(0, 7);
+    const pillsEl = $('dropDatePills');
+    if (pillsEl) {
+      const items = [{ key: 'all', label: 'ทั้งหมด' }, ...dates.map((d) => ({ key: d, label: d === today ? `วันนี้ (${d.slice(5)})` : d }))];
+      pillsEl.innerHTML = items.map((it) => `
+        <button onclick="window.PrimeApp.setDropDate('${it.key}')" class="btn-soft px-3 py-1.5 rounded-full text-xs whitespace-nowrap ${ui.dropDate === it.key ? 'pill-active' : ''}">${it.label}</button>
+      `).join('');
     }
 
-    document.querySelectorAll('[data-drop-status]').forEach((btn) => {
-      btn.classList.toggle('pill-active', btn.dataset.dropStatus === state.selectedDropStatus);
+    document.querySelectorAll('[data-drop-status]').forEach((b) => {
+      b.classList.toggle('pill-active', b.dataset.dropStatus === ui.dropStatus);
     });
 
-    const filtered = state.drops.filter((d) => {
-      if (state.selectedDropDate !== 'all' && d.drop_date !== state.selectedDropDate) return false;
-      if (state.selectedDropStatus !== 'all' && d.status !== state.selectedDropStatus) return false;
+    const list = drops.filter((d) => {
+      if (ui.dropDate !== 'all' && d.drop_date !== ui.dropDate) return false;
+      if (ui.dropStatus === 'ready' && d.status === 'posted') return false;
+      if (ui.dropStatus === 'posted' && d.status !== 'posted') return false;
       return true;
     });
 
-    const grid = document.getElementById('dropsGrid');
-    const empty = document.getElementById('dropsEmpty');
-    if (!grid || !empty) return;
-
-    if (filtered.length === 0) {
+    const grid = $('dropsGrid');
+    const empty = $('dropsEmpty');
+    if (!list.length) {
       grid.innerHTML = '';
       empty.classList.remove('hidden');
       return;
     }
-
     empty.classList.add('hidden');
-    grid.innerHTML = filtered.map((d) => {
-      const tMeta = CONTENT_TYPES[d.content_type] || CONTENT_TYPES.quote;
-      const isPosted = d.status === 'posted';
+
+    grid.innerHTML = list.map((d) => {
+      const posted = d.status === 'posted';
       return `
-        <article class="surface-card group rounded-3xl overflow-hidden flex flex-col ${isPosted ? 'opacity-85' : ''} transition-all duration-300 hover:-translate-y-0.5">
-          <div onclick="window.PrimeApp.openLightbox('${d.id}')" class="relative aspect-[4/5] bg-black/50 overflow-hidden cursor-pointer">
-            <img src="${esc(d.image_url)}" alt="${esc(d.title || 'Quote')}" loading="lazy" class="w-full h-full object-cover transition duration-500 group-hover:scale-[1.03]" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20"></div>
-            <div class="absolute top-3.5 right-3.5">
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 ${isPosted ? 'bg-emerald-500 text-black' : 'btn-gold'}">
-                <i class="fa-solid ${isPosted ? 'fa-check' : 'fa-bolt'} text-[10px]"></i>
-                ${isPosted ? 'โพสต์แล้ว' : 'พร้อมโพสต์'}
-              </span>
-            </div>
-            <div class="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-[11px] text-white/90">
-              <span>${esc(d.drop_date)} • #${d.slot_number}</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-[10px]">คลิกดู/แก้ไข</span>
-            </div>
+        <article class="surface-card cv-auto rounded-3xl overflow-hidden flex flex-col">
+          <div class="relative bg-black/5 cursor-pointer group" onclick="window.PrimeApp.openLightbox('${d.id}')">
+            <img src="${esc(d.image_url)}" alt="${esc(d.title || 'Dear Life')}" loading="lazy" decoding="async" class="w-full aspect-[4/5] object-cover" />
+            <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-semibold shadow ${posted ? 'bg-emerald-600 text-white' : 'bg-[#c85a32] text-white'}">
+              ${posted ? '✓ โพสต์แล้ว' : '⚡ พร้อมโพสต์'}
+            </span>
           </div>
-
-          <div class="p-4 flex-1 flex flex-col justify-between gap-3.5">
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2 text-[10px] text-muted">
-                <span class="truncate">${esc(formatStyleLabel(d.template_style))}</span>
-                <span class="px-2 py-0.5 rounded-full border ${tMeta.badge} shrink-0">${tMeta.label}</span>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span>${d.drop_date} • สล็อต ${d.slot_number}</span>
+                <span>${TYPE_LABELS[d.content_type] || d.content_type || ''}</span>
               </div>
-              ${d.title ? `<h3 class="text-sm font-semibold text-accent line-clamp-1">${esc(d.title)}</h3>` : ''}
-              <p class="text-xs text-main/85 leading-relaxed line-clamp-3 whitespace-pre-line">${esc(d.caption_ready)}</p>
+              <p class="text-xs text-main line-clamp-2 leading-relaxed">${esc(d.body)}</p>
             </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-3 border-t border-subtle">
-              <button onclick="window.PrimeApp.downloadDropById('${d.id}')" class="btn-gold py-2.5 px-3 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-download"></i> โหลดรูป
-              </button>
-              <button onclick="window.PrimeApp.copyDropCaption('${d.id}')" class="btn-soft py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
-                <i class="fa-regular fa-copy"></i> ก๊อปแคปชัน
-              </button>
-              <button onclick="window.PrimeApp.toggleDropPosted('${d.id}')" class="py-2 px-3 rounded-xl border ${isPosted ? 'border-subtle text-muted' : 'border-emerald-500/40 text-emerald-500 bg-emerald-500/10'} text-xs transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid ${isPosted ? 'fa-rotate-left' : 'fa-check'}"></i> ${isPosted ? 'คืนสถานะ' : 'โพสต์แล้ว'}
-              </button>
-              <button onclick="window.PrimeApp.openDropInStudio('${d.id}')" class="btn-soft py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-wand-magic-sparkles text-accent"></i> แต่งใหม่
-              </button>
+            <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-subtle">
+              <button onclick="window.PrimeApp.downloadDropById('${d.id}')" class="btn-gold py-2 rounded-xl text-[11px] font-semibold"><i class="fa-solid fa-download"></i> โหลด</button>
+              <button onclick="window.PrimeApp.copyDropCaption('${d.id}')" class="btn-soft py-2 rounded-xl text-[11px]"><i class="fa-regular fa-copy"></i> ก๊อป</button>
+              <button onclick="window.PrimeApp.toggleDropPosted('${d.id}')" class="btn-soft py-2 rounded-xl text-[11px] ${posted ? 'text-emerald-600' : ''}">${posted ? 'ยกเลิก' : 'โพสต์แล้ว'}</button>
             </div>
           </div>
-        </article>`;
+        </article>
+      `;
     }).join('');
   }
 
   function openLightbox(id) {
-    const d = state.drops.find((x) => x.id === id);
+    const d = drops.find((x) => x.id === id);
     if (!d) return;
-    state.lightboxDropId = id;
-    const tMeta = CONTENT_TYPES[d.content_type] || CONTENT_TYPES.quote;
-
-    document.getElementById('lbImage').src = d.image_url;
-    document.getElementById('lbBadge').textContent = `${tMeta.label} • #${d.slot_number}`;
-    document.getElementById('lbDate').textContent = `${d.drop_date} • ${formatStyleLabel(d.template_style)}`;
-    document.getElementById('lbTitle').textContent = d.title || 'คอนเทนต์พร้อมโพสต์';
-    document.getElementById('lbCaption').value = d.caption_ready;
-
-    const statusBtn = document.getElementById('lbStatusBtn');
-    const isPosted = d.status === 'posted';
-    statusBtn.innerHTML = isPosted
-      ? '<i class="fa-solid fa-rotate-left"></i> เปลี่ยนกลับเป็นพร้อมโพสต์'
-      : '<i class="fa-solid fa-check"></i> ทำเครื่องหมายว่าโพสต์แล้ว';
-
-    document.getElementById('lightboxModal').classList.remove('hidden');
+    ui.lightboxId = id;
+    $('lbImage').src = d.image_url;
+    $('lbBadge').textContent = TYPE_LABELS[d.content_type] || 'คอนเทนต์รายวัน';
+    $('lbDate').textContent = `${d.drop_date} • สล็อตที่ ${d.slot_number}`;
+    $('lbTitle').textContent = d.title || '';
+    $('lbCaption').value = d.caption_ready || d.body || '';
+    $('lbStatusBtn').innerHTML = d.status === 'posted'
+      ? '<i class="fa-solid fa-rotate-left"></i> เปลี่ยนเป็นพร้อมโพสต์'
+      : '<i class="fa-solid fa-check"></i> ติ๊กว่าโพสต์แล้ว';
+    $('lightboxModal').classList.remove('hidden');
   }
 
-  function closeLightbox() {
-    document.getElementById('lightboxModal')?.classList.add('hidden');
-    state.lightboxDropId = null;
-  }
+  function closeLightbox() { $('lightboxModal')?.classList.add('hidden'); }
+  function getLightboxId() { return ui.lightboxId; }
 
   async function downloadDropById(id) {
-    const d = state.drops.find((x) => x.id === id);
+    const d = drops.find((x) => x.id === id);
     if (!d) return;
     try {
-      toast('กำลังดาวน์โหลดภาพ...', 'info');
       const res = await fetch(d.image_url);
       const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `quote-${d.drop_date}-slot-${d.slot_number}.png`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `dearlife-${d.drop_date}-slot${d.slot_number}.png`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-      toast('บันทึกรูปลงเครื่องเรียบร้อย');
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      toast('ดาวน์โหลดรูปแล้ว');
     } catch {
       window.open(d.image_url, '_blank');
     }
   }
 
   async function copyDropCaption(id) {
-    const item = state.drops.find((d) => d.id === id);
-    if (!item) return;
-    const textToCopy = state.lightboxDropId === id ? (document.getElementById('lbCaption')?.value || item.caption_ready) : item.caption_ready;
-    await copyToClipboard(textToCopy);
+    const d = drops.find((x) => x.id === id);
+    if (!d) return;
+    const text = (ui.lightboxId === id && !$('lightboxModal').classList.contains('hidden'))
+      ? $('lbCaption').value
+      : (d.caption_ready || d.body);
+    await navigator.clipboard.writeText(text);
     toast('คัดลอกแคปชันแล้ว');
   }
 
   async function toggleDropPosted(id) {
-    const item = state.drops.find((d) => d.id === id);
-    if (!item) return;
-    const nextStatus = item.status === 'posted' ? 'ready' : 'posted';
-    const { error } = await sb.from('daily_drops').update({ status: nextStatus, posted_at: nextStatus === 'posted' ? new Date().toISOString() : null }).eq('id', id);
-    if (error) return toast('อัปเดตสถานะไม่สำเร็จ', 'error');
-    item.status = nextStatus;
-
-    if (nextStatus === 'posted' && item.content_id) {
-      const c = state.contents.find((x) => x.id === item.content_id);
-      if (c) {
-        c.status = 'used';
-        c.used_count = (c.used_count || 0) + 1;
-        await sb.from('contents').update({ status: 'used', used_count: c.used_count, last_used_at: new Date().toISOString() }).eq('id', c.id);
-      }
-    }
+    const d = drops.find((x) => x.id === id);
+    if (!d) return;
+    const nextStatus = d.status === 'posted' ? 'ready' : 'posted';
+    const { error } = await sb.from('daily_drops').update({
+      status: nextStatus,
+      posted_at: nextStatus === 'posted' ? new Date().toISOString() : null
+    }).eq('id', id);
+    if (error) return toast(error.message, true);
+    d.status = nextStatus;
+    renderStats();
     renderDrops();
-    renderVault();
-    updateStats();
-    if (state.lightboxDropId === id) openLightbox(id);
-    toast(nextStatus === 'posted' ? 'บันทึกว่าโพสต์เรียบร้อยแล้ว' : 'คืนสถานะเป็นพร้อมโพสต์');
+    if (ui.lightboxId === id) openLightbox(id);
+    toast(nextStatus === 'posted' ? 'บันทึกว่าโพสต์แล้ว' : 'เปลี่ยนกลับเป็นพร้อมโพสต์');
   }
 
   function openDropInStudio(id) {
-    const item = state.drops.find((d) => d.id === id);
-    if (!item) return;
+    const d = drops.find((x) => x.id === id);
+    if (!d) return;
     closeLightbox();
     switchTab('studio');
-    window.QuoteStudio.loadContent({
-      title: item.title,
-      body: item.body,
-      credit: state.settings.default_credit,
-      brand: state.settings.brand_name,
-      style: item.template_style
+    window.QuoteStudio?.loadContent?.({
+      title: d.title,
+      body: d.body,
+      credit: settings.default_credit || DEFAULT_CREDIT,
+      brand: settings.brand_name || DEFAULT_BRAND,
+      style: d.template_style
     });
-    toast('โหลดเข้าสตูดิโอด้วยเลย์เอาต์ใหม่แล้ว (โลโก้บนซ้าย + ชื่อเพจบนขวา)', 'info');
   }
 
-  // ================= Tab 2: Content Vault =================
-  function getCategory(id) {
-    return state.categories.find((c) => c.id === id) || { name: 'ทั่วไป', icon: 'fa-folder', color: 'text-slate-400', default_hashtags: '' };
-  }
+  // ---------------- VAULT ----------------
+  function setVaultStatus(s) { ui.vaultStatus = s; ui.vaultLimit = VAULT_PAGE_SIZE; renderVault(); }
+  function setVaultCategory(c) { ui.vaultCategory = c; ui.vaultLimit = VAULT_PAGE_SIZE; renderVault(); }
+  function setVaultType(t) { ui.vaultType = t; ui.vaultLimit = VAULT_PAGE_SIZE; renderVault(); }
+  function setVaultSort(s) { ui.vaultSort = s; renderVault(); }
+  function setVaultView(v) { ui.vaultView = v; renderVault(); }
+  function loadMoreVault() { ui.vaultLimit += VAULT_PAGE_SIZE; renderVault(); }
 
-  function populateCategorySelects() {
-    const opts = state.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-    const vaultCat = document.getElementById('vaultCategoryFilter');
-    if (vaultCat) { vaultCat.innerHTML = '<option value="all">ทุกหมวดหมู่</option>' + opts; vaultCat.value = state.vaultCategory; }
-    const modalCat = document.getElementById('contentCategory');
-    if (modalCat) modalCat.innerHTML = opts;
-
-    const catList = document.getElementById('categoryManageList');
-    if (catList) {
-      catList.innerHTML = state.categories.map((c) => `
-        <div class="flex items-center justify-between p-3 rounded-xl surface-soft border border-subtle">
-          <div class="flex items-center gap-3 min-w-0">
-            <i class="fa-solid ${esc(c.icon)} ${esc(c.color)} text-xs"></i>
-            <div class="min-w-0">
-              <div class="text-xs font-medium text-main truncate">${esc(c.name)}</div>
-              <div class="text-[10px] text-muted truncate">${esc(c.default_hashtags || 'ไม่มีแฮชแท็กเริ่มต้น')}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="window.PrimeApp.editCategory('${esc(c.id)}')" class="w-7 h-7 rounded-lg hover:bg-black/10 text-muted hover:text-main text-xs"><i class="fa-solid fa-pen"></i></button>
-            <button onclick="window.PrimeApp.deleteCategory('${esc(c.id)}')" class="w-7 h-7 rounded-lg hover:bg-rose-500/20 text-muted hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>
-          </div>
-        </div>`).join('');
-    }
+  function setVaultSearch(val) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      ui.vaultSearch = String(val || '').trim().toLowerCase();
+      ui.vaultLimit = VAULT_PAGE_SIZE;
+      renderVault();
+    }, 180);
   }
 
   function getFilteredVault() {
-    const q = state.vaultSearch.trim().toLowerCase();
-    let list = state.contents.filter((c) => {
-      if (state.vaultCategory !== 'all' && c.category_id !== state.vaultCategory) return false;
-      if (state.vaultType !== 'all' && c.content_type !== state.vaultType) return false;
-      if (state.vaultStatus === 'favorite' && !c.is_favorite) return false;
-      if (['unused', 'queued', 'used'].includes(state.vaultStatus) && c.status !== state.vaultStatus) return false;
-      if (q && !(c.body.toLowerCase().includes(q) || (c.title || '').toLowerCase().includes(q))) return false;
+    let list = contents.filter((c) => {
+      if (ui.vaultStatus === 'unused' && c.status !== 'unused') return false;
+      if (ui.vaultStatus === 'used' && c.status !== 'used') return false;
+      if (ui.vaultStatus === 'favorite' && !c.is_favorite) return false;
+      if (ui.vaultCategory !== 'all' && c.category_id !== ui.vaultCategory) return false;
+      if (ui.vaultType !== 'all' && c.content_type !== ui.vaultType) return false;
+      if (ui.vaultSearch) {
+        const hay = `${c.title || ''} ${c.body || ''}`.toLowerCase();
+        if (!hay.includes(ui.vaultSearch)) return false;
+      }
       return true;
     });
 
-    if (state.vaultSort === 'oldest') list = [...list].reverse();
-    else if (state.vaultSort === 'shortest') list = [...list].sort((a, b) => a.body.length - b.body.length);
-    else if (state.vaultSort === 'longest') list = [...list].sort((a, b) => b.body.length - a.body.length);
-    else if (state.vaultSort === 'random') list = [...list].sort(() => Math.random() - 0.5);
+    if (ui.vaultSort === 'oldest') list = [...list].reverse();
+    else if (ui.vaultSort === 'shortest') list = [...list].sort((a, b) => (a.body?.length || 0) - (b.body?.length || 0));
+    else if (ui.vaultSort === 'longest') list = [...list].sort((a, b) => (b.body?.length || 0) - (a.body?.length || 0));
+    else if (ui.vaultSort === 'random') list = [...list].sort(() => Math.random() - 0.5);
     return list;
   }
 
   function renderVault() {
-    document.querySelectorAll('[data-vault-status]').forEach((btn) => {
-      btn.classList.toggle('pill-active', btn.dataset.vaultStatus === state.vaultStatus);
-    });
-    document.querySelectorAll('[data-vault-view]').forEach((btn) => {
-      btn.classList.toggle('pill-active', btn.dataset.vaultView === state.vaultView);
-    });
+    document.querySelectorAll('[data-vault-status]').forEach((b) => b.classList.toggle('pill-active', b.dataset.vaultStatus === ui.vaultStatus));
+    document.querySelectorAll('[data-vault-view]').forEach((b) => b.classList.toggle('pill-active', b.dataset.vaultView === ui.vaultView));
 
     const filtered = getFilteredVault();
-    const countEl = document.getElementById('vaultResultCount');
-    if (countEl) countEl.textContent = `พบ ${filtered.length.toLocaleString()} รายการ`;
+    $('vaultResultCount').textContent = `พบ ${filtered.length} รายการ`;
 
-    const grid = document.getElementById('vaultGrid');
-    const empty = document.getElementById('vaultEmpty');
-    const loadMoreWrap = document.getElementById('vaultLoadMoreWrap');
-    if (!grid || !empty) return;
+    const grid = $('vaultGrid');
+    grid.className = ui.vaultView === 'list' ? 'space-y-3' : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4';
 
-    grid.className = state.vaultView === 'list' ? 'flex flex-col gap-2.5' : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4';
-
-    if (filtered.length === 0) {
+    if (!filtered.length) {
       grid.innerHTML = '';
-      empty.classList.remove('hidden');
-      loadMoreWrap?.classList.add('hidden');
+      $('vaultEmpty').classList.remove('hidden');
+      $('vaultLoadMoreWrap').classList.add('hidden');
       return;
     }
 
-    empty.classList.add('hidden');
-    const slice = filtered.slice(0, state.vaultLimit);
-    loadMoreWrap?.classList.toggle('hidden', filtered.length <= state.vaultLimit);
-    const remEl = document.getElementById('vaultRemainingCount');
-    if (remEl) remEl.textContent = (filtered.length - slice.length).toLocaleString();
+    $('vaultEmpty').classList.add('hidden');
+    const slice = filtered.slice(0, ui.vaultLimit);
+    const catMap = Object.fromEntries(categories.map((c) => [c.id, c.name]));
 
-    grid.innerHTML = slice.map((c) => {
-      const cat = getCategory(c.category_id);
-      const tMeta = CONTENT_TYPES[c.content_type] || CONTENT_TYPES.quote;
-      const isUsed = c.status === 'used';
-
-      if (state.vaultView === 'list') {
-        return `
-          <article class="surface-card rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isUsed ? 'opacity-75' : ''}">
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center gap-2 text-[11px] text-muted">
-                <i class="fa-solid ${esc(cat.icon)} ${esc(cat.color)}"></i>
-                <span class="truncate">${esc(cat.name)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] border ${tMeta.badge}">${tMeta.label}</span>
-              </div>
-              <p class="text-sm text-main line-clamp-2">${esc(c.body)}</p>
-            </div>
+    grid.innerHTML = slice.map((c) => `
+      <article class="surface-card cv-auto rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-muted">
+            <span class="truncate">${esc(catMap[c.category_id] || 'ทั่วไป')} • ${TYPE_LABELS[c.content_type] || 'คำคม'}</span>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="window.PrimeApp.smartCopy('${c.id}')" class="pill-active px-3 py-1.5 rounded-xl text-xs font-medium">Smart Copy</button>
-              <button onclick="window.PrimeApp.openVaultInStudio('${c.id}')" class="btn-soft w-8 h-8 rounded-xl text-xs flex items-center justify-center" title="สร้างภาพ"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-              <button onclick="window.PrimeApp.toggleFavorite('${c.id}')" class="btn-soft w-8 h-8 rounded-xl ${c.is_favorite ? 'text-rose-400' : 'text-muted'} text-xs flex items-center justify-center"><i class="fa-${c.is_favorite ? 'solid' : 'regular'} fa-heart"></i></button>
-              <button onclick="window.PrimeApp.openContentModal('${c.id}')" class="btn-soft w-8 h-8 rounded-xl text-muted hover:text-main text-xs flex items-center justify-center"><i class="fa-solid fa-pen"></i></button>
-            </div>
-          </article>`;
-      }
-
-      return `
-        <article class="surface-card rounded-3xl p-5 flex flex-col justify-between gap-4 ${isUsed ? 'opacity-75' : ''}">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-3.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="w-7 h-7 rounded-lg surface-soft flex items-center justify-center shrink-0">
-                  <i class="fa-solid ${esc(cat.icon)} ${esc(cat.color)} text-[11px]"></i>
-                </div>
-                <span class="text-xs text-muted truncate">${esc(cat.name)}</span>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span class="px-2 py-0.5 rounded-full text-[10px] border ${tMeta.badge}">${tMeta.label}</span>
-                <button onclick="window.PrimeApp.toggleFavorite('${c.id}')" class="w-7 h-7 rounded-lg hover:bg-black/10 flex items-center justify-center ${c.is_favorite ? 'text-rose-400' : 'text-muted'}">
-                  <i class="fa-${c.is_favorite ? 'solid' : 'regular'} fa-heart text-xs"></i>
-                </button>
-              </div>
-            </div>
-            ${c.title ? `<h3 class="text-sm font-semibold text-accent mb-1.5">${esc(c.title)}</h3>` : ''}
-            <p class="text-[14px] text-main leading-[1.75] whitespace-pre-line">${esc(c.body)}</p>
-          </div>
-
-          <div class="pt-3.5 border-t border-subtle flex flex-col gap-2.5">
-            <div class="flex items-center justify-between text-[11px] text-muted">
-              <span class="flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full ${c.status === 'used' ? 'bg-emerald-500' : c.status === 'queued' ? 'bg-amber-400' : 'bg-sky-400'}"></span>
-                ${c.status === 'used' ? `ใช้แล้ว ${c.used_count || 1} ครั้ง` : c.status === 'queued' ? 'คิวอัตโนมัติ' : 'ยังไม่เคยใช้'}
-              </span>
-              <span class="truncate max-w-[120px]">${esc(c.author_credit || '')}</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="window.PrimeApp.smartCopy('${c.id}')" class="flex-1 py-2 px-3 rounded-xl pill-active text-xs font-medium flex items-center justify-center gap-1.5">
-                <i class="fa-regular fa-copy"></i> Smart Copy
-              </button>
-              <button onclick="window.PrimeApp.openVaultInStudio('${c.id}')" class="btn-soft w-9 h-9 rounded-xl text-xs flex items-center justify-center" title="สร้างภาพ"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-              <button onclick="window.PrimeApp.toggleUsed('${c.id}')" class="btn-soft w-9 h-9 rounded-xl ${isUsed ? 'text-emerald-500' : 'text-muted'} text-xs flex items-center justify-center" title="สลับสถานะ"><i class="fa-solid fa-check-double"></i></button>
-              <button onclick="window.PrimeApp.openContentModal('${c.id}')" class="btn-soft w-9 h-9 rounded-xl text-muted text-xs flex items-center justify-center" title="แก้ไข"><i class="fa-solid fa-pen"></i></button>
-              <button onclick="window.PrimeApp.deleteContent('${c.id}')" class="btn-soft w-9 h-9 rounded-xl text-muted hover:text-rose-400 text-xs flex items-center justify-center" title="ลบ"><i class="fa-solid fa-trash"></i></button>
+              <button onclick="window.PrimeApp.toggleFavorite('${c.id}')" class="hover:text-rose-500 ${c.is_favorite ? 'text-rose-500' : ''}" title="ถูกใจ"><i class="fa-${c.is_favorite ? 'solid' : 'regular'} fa-heart"></i></button>
+              <button onclick="window.PrimeApp.openContentModal('${c.id}')" class="hover:text-accent" title="แก้ไข"><i class="fa-regular fa-pen-to-square"></i></button>
+              <button onclick="window.PrimeApp.deleteContent('${c.id}')" class="hover:text-rose-500" title="ลบ"><i class="fa-regular fa-trash-can"></i></button>
             </div>
           </div>
-        </article>`;
-    }).join('');
+          ${c.title ? `<h3 class="text-sm font-semibold text-accent">${esc(c.title)}</h3>` : ''}
+          <p class="text-xs sm:text-sm text-main whitespace-pre-line leading-relaxed">${esc(c.body)}</p>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-subtle">
+          <button onclick="window.PrimeApp.copyVaultItem('${c.id}')" class="btn-soft py-1.5 rounded-xl text-[11px]"><i class="fa-regular fa-copy"></i> ก๊อป</button>
+          <button onclick="window.PrimeApp.sendToStudio('${c.id}')" class="pill-active py-1.5 rounded-xl text-[11px]"><i class="fa-solid fa-wand-magic-sparkles"></i> แต่งรูป</button>
+          <button onclick="window.PrimeApp.toggleUsed('${c.id}')" class="btn-soft py-1.5 rounded-xl text-[11px] ${c.status === 'used' ? 'text-emerald-600' : ''}">${c.status === 'used' ? '✓ ใช้แล้ว' : 'ยังไม่ใช้'}</button>
+        </div>
+      </article>
+    `).join('');
+
+    const rem = filtered.length - slice.length;
+    $('vaultLoadMoreWrap').classList.toggle('hidden', rem <= 0);
+    if (rem > 0) $('vaultRemainingCount').textContent = rem;
   }
 
-  function loadMoreVault() { state.vaultLimit += 48; renderVault(); }
+  function buildSmartCopyText(item) {
+    const cat = categories.find((c) => c.id === item.category_id);
+    return [
+      item.title || '',
+      item.body || '',
+      item.author_credit || settings.default_credit || DEFAULT_CREDIT,
+      settings.default_footer || '',
+      cat?.default_hashtags || '#เขียนถึงชีวิต #DearLife'
+    ].filter((x) => Boolean(x && x.trim())).join('\n\n');
+  }
 
-  async function smartCopy(id) {
-    const c = state.contents.find((x) => x.id === id);
-    if (!c) return;
-    const cat = getCategory(c.category_id);
-    const parts = [];
-    if (c.title) parts.push(c.title);
-    parts.push(c.body);
-    if (c.author_credit || state.settings.default_credit) parts.push('', c.author_credit || state.settings.default_credit);
-    if (state.settings.default_footer) parts.push(state.settings.default_footer);
-    if (cat.default_hashtags) parts.push('', cat.default_hashtags);
-
-    await copyToClipboard(parts.join('\n').trim());
-    if (state.settings.auto_mark_used_on_copy) {
-      c.status = 'used';
-      c.used_count = (c.used_count || 0) + 1;
-      await sb.from('contents').update({ status: 'used', used_count: c.used_count, last_used_at: new Date().toISOString() }).eq('id', c.id);
-      renderVault();
-      updateStats();
+  async function copyVaultItem(id) {
+    const item = contents.find((c) => c.id === id);
+    if (!item) return;
+    await navigator.clipboard.writeText(buildSmartCopyText(item));
+    toast('คัดลอกข้อความพร้อมแฮชแท็กแล้ว');
+    if (settings.auto_mark_used_on_copy && item.status !== 'used') {
+      await toggleUsed(id, true);
     }
-    toast('คัดลอกข้อความพร้อมเครดิตและแฮชแท็กแล้ว');
-  }
-
-  function openVaultInStudio(id) {
-    const c = state.contents.find((x) => x.id === id);
-    if (!c) return;
-    switchTab('studio');
-    window.QuoteStudio.loadContent({
-      title: c.title,
-      body: c.body,
-      credit: c.author_credit || state.settings.default_credit,
-      brand: state.settings.brand_name
-    });
   }
 
   async function toggleFavorite(id) {
-    const c = state.contents.find((x) => x.id === id);
-    if (!c) return;
-    c.is_favorite = !c.is_favorite;
-    const { error } = await sb.from('contents').update({ is_favorite: c.is_favorite }).eq('id', id);
-    if (error) { c.is_favorite = !c.is_favorite; return toast('บันทึกไม่สำเร็จ', 'error'); }
+    const item = contents.find((c) => c.id === id);
+    if (!item) return;
+    const next = !item.is_favorite;
+    const { error } = await sb.from('contents').update({ is_favorite: next }).eq('id', id);
+    if (error) return toast(error.message, true);
+    item.is_favorite = next;
+    renderStats();
     renderVault();
-    updateStats();
   }
 
-  async function toggleUsed(id) {
-    const c = state.contents.find((x) => x.id === id);
-    if (!c) return;
-    c.status = c.status === 'used' ? 'unused' : 'used';
-    if (c.status === 'used') c.used_count = (c.used_count || 0) + 1;
-    const { error } = await sb.from('contents').update({ status: c.status, used_count: c.used_count, last_used_at: c.status === 'used' ? new Date().toISOString() : null }).eq('id', id);
-    if (error) return toast('อัปเดตไม่สำเร็จ', 'error');
+  async function toggleUsed(id, forceUsed = null) {
+    const item = contents.find((c) => c.id === id);
+    if (!item) return;
+    const next = forceUsed ? 'used' : (item.status === 'used' ? 'unused' : 'used');
+    const { error } = await sb.from('contents').update({
+      status: next,
+      used_count: next === 'used' ? (item.used_count || 0) + 1 : item.used_count,
+      last_used_at: next === 'used' ? new Date().toISOString() : null
+    }).eq('id', id);
+    if (error) return toast(error.message, true);
+    item.status = next;
+    renderStats();
     renderVault();
-    updateStats();
-    toast(c.status === 'used' ? 'ทำเครื่องหมายว่าใช้แล้ว' : 'เปลี่ยนเป็นยังไม่เคยใช้');
   }
 
-  async function deleteContent(id) {
-    if (!confirm('ยืนยันการลบข้อความนี้?')) return;
-    const { error } = await sb.from('contents').delete().eq('id', id);
-    if (error) return toast('ลบไม่สำเร็จ: ' + error.message, 'error');
-    state.contents = state.contents.filter((c) => c.id !== id);
-    renderVault();
-    updateStats();
-    toast('ลบข้อความแล้ว');
+  function sendToStudio(id) {
+    const item = contents.find((c) => c.id === id);
+    if (!item) return;
+    switchTab('studio');
+    window.QuoteStudio?.loadContent?.({
+      title: item.title,
+      body: item.body,
+      credit: item.author_credit || settings.default_credit || DEFAULT_CREDIT,
+      brand: settings.brand_name || DEFAULT_BRAND
+    });
   }
 
   function pickRandomUnused() {
-    const pool = state.contents.filter((c) => c.status === 'unused');
-    if (pool.length === 0) return toast('ไม่มีข้อความที่ยังไม่เคยใช้ในคลัง', 'info');
-    openVaultInStudio(pool[Math.floor(Math.random() * pool.length)].id);
-    toast('สุ่มข้อความใหม่ส่งเข้าสตูดิโอแล้ว');
+    const pool = contents.filter((c) => c.status === 'unused');
+    const src = pool.length ? pool : contents;
+    if (!src.length) return toast('ยังไม่มีข้อความในคลัง', true);
+    const pick = src[Math.floor(Math.random() * src.length)];
+    sendToStudio(pick.id);
+    toast('สุ่มข้อความเข้าสตูดิโอแล้ว');
   }
 
-  // ================= Spotlight Command Palette =================
-  function openCommandPalette() {
-    document.getElementById('cmdModal')?.classList.remove('hidden');
-    const input = document.getElementById('cmdInput');
-    if (input) { input.value = ''; input.focus(); }
-    filterCommandPalette('');
-  }
-  function closeCommandPalette() { document.getElementById('cmdModal')?.classList.add('hidden'); }
-
-  function filterCommandPalette(query) {
-    const list = document.getElementById('cmdResults');
-    if (!list) return;
-    const q = String(query || '').trim().toLowerCase();
-    const matched = q ? state.contents.filter((c) => c.body.toLowerCase().includes(q) || (c.title || '').toLowerCase().includes(q)).slice(0, 8) : state.contents.slice(0, 5);
-    list.innerHTML = matched.length ? matched.map((c) => `
-      <div class="px-3 py-2.5 rounded-xl hover:bg-black/10 flex items-center justify-between gap-3">
-        <p class="text-xs text-main truncate flex-1">${esc(c.body)}</p>
-        <div class="flex items-center gap-1 shrink-0">
-          <button onclick="window.PrimeApp.smartCopy('${c.id}');window.PrimeApp.closeCommandPalette()" class="pill-active px-2.5 py-1 rounded-lg text-[11px]">ก๊อป</button>
-          <button onclick="window.PrimeApp.openVaultInStudio('${c.id}');window.PrimeApp.closeCommandPalette()" class="btn-soft px-2 py-1 rounded-lg text-[11px]"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-        </div>
-      </div>`).join('') : '<p class="p-6 text-center text-xs text-muted">ไม่พบรายการที่ตรงกัน</p>';
+  async function deleteContent(id) {
+    if (!confirm('ต้องการลบข้อความนี้ใช่ไหม?')) return;
+    const { error } = await sb.from('contents').delete().eq('id', id);
+    if (error) return toast(error.message, true);
+    contents = contents.filter((c) => c.id !== id);
+    renderStats();
+    renderVault();
+    toast('ลบข้อความแล้ว');
   }
 
-  // ================= Modals =================
+  async function clearUnusedVault() {
+    const count = contents.filter((c) => c.status === 'unused').length;
+    if (!confirm(`ยืนยันการลบข้อความที่ยังไม่เคยใช้ในคลังทั้งหมด (${count} รายการในหน้านี้ + ทั้งหมดในฐานข้อมูล)?`)) return;
+    const { error } = await sb.from('contents').delete().eq('status', 'unused');
+    if (error) return toast('ลบไม่สำเร็จ: ' + error.message, true);
+    toast('ล้างข้อความที่ยังไม่ใช้ในคลังเรียบร้อยแล้ว!');
+    await refreshAll();
+  }
+
+  // ---------------- CONTENT MODAL ----------------
   function openContentModal(editId = null) {
-    const modal = document.getElementById('contentModal');
-    document.getElementById('contentEditId').value = editId || '';
+    $('contentEditId').value = editId || '';
+    $('contentModalTitle').textContent = editId ? 'แก้ไขข้อความ' : 'เพิ่มข้อความใหม่';
     if (editId) {
-      const c = state.contents.find((x) => x.id === editId);
-      if (!c) return;
-      document.getElementById('contentModalTitle').textContent = 'แก้ไขข้อความ';
-      document.getElementById('contentCategory').value = c.category_id;
-      document.getElementById('contentType').value = c.content_type;
-      document.getElementById('contentTitle').value = c.title || '';
-      document.getElementById('contentBody').value = c.body;
-      document.getElementById('contentCredit').value = c.author_credit || '';
+      const item = contents.find((c) => c.id === editId);
+      if (item) {
+        $('contentCategory').value = item.category_id || (categories[0]?.id || '');
+        $('contentType').value = item.content_type || 'quote';
+        $('contentTitle').value = item.title || '';
+        $('contentCredit').value = item.author_credit || settings.default_credit || DEFAULT_CREDIT;
+        $('contentBody').value = item.body || '';
+      }
     } else {
-      document.getElementById('contentModalTitle').textContent = 'เพิ่มข้อความใหม่';
-      document.getElementById('contentTitle').value = '';
-      document.getElementById('contentBody').value = '';
-      document.getElementById('contentCredit').value = state.settings.default_credit || 'cr.Songsak';
+      $('contentCategory').value = categories[0]?.id || '';
+      $('contentType').value = 'quote';
+      $('contentTitle').value = '';
+      $('contentCredit').value = settings.default_credit || DEFAULT_CREDIT;
+      $('contentBody').value = '';
     }
-    modal.classList.remove('hidden');
+    $('contentModal').classList.remove('hidden');
   }
-  function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
 
-  function splitNumberedItems(rawText) {
-    const lines = rawText.trim();
-    const matches = lines.match(/(?:^|\n)\s*\d+[\.\)]\s+/g);
-    if (matches && matches.length >= 2) {
-      return lines.split(/(?:^|\n)\s*\d+[\.\)]\s+/).map((s) => s.trim()).filter(Boolean);
-    }
-    return [lines];
-  }
+  function closeModal(id) { $(id)?.classList.add('hidden'); }
 
   async function saveContent() {
-    const editId = document.getElementById('contentEditId').value;
-    const category_id = document.getElementById('contentCategory').value;
-    const content_type = document.getElementById('contentType').value;
-    const title = document.getElementById('contentTitle').value.trim();
-    const rawBody = document.getElementById('contentBody').value.trim();
-    const author_credit = document.getElementById('contentCredit').value.trim();
-    if (!rawBody) return toast('กรุณากรอกเนื้อหาข้อความ', 'error');
+    const editId = $('contentEditId').value;
+    const category_id = $('contentCategory').value || null;
+    const content_type = $('contentType').value || 'quote';
+    const title = $('contentTitle').value.trim();
+    const author_credit = $('contentCredit').value.trim() || settings.default_credit || DEFAULT_CREDIT;
+    const rawBody = $('contentBody').value.trim();
+    if (!rawBody) return toast('กรุณาพิมพ์ข้อความก่อนบันทึก', true);
 
-    setSyncSpinning(true);
-    try {
-      if (editId) {
-        const { error } = await sb.from('contents').update({ category_id, content_type, title, body: rawBody, author_credit, content_hash: await sha256(rawBody) }).eq('id', editId);
-        if (error) throw error;
-        toast('อัปเดตข้อความเรียบร้อย');
-      } else {
-        const items = splitNumberedItems(rawBody);
-        const rows = [];
-        for (const text of items) {
-          const cleanText = text.replace(/\s*cr\.Songsak\s*$/i, '').trim();
-          if (!cleanText) continue;
-          rows.push({ category_id, content_type, title: items.length === 1 ? title : '', body: cleanText, author_credit, status: 'unused', source: 'manual', content_hash: await sha256(cleanText) });
-        }
-        const { data, error } = await sb.from('contents').upsert(rows, { onConflict: 'content_hash', ignoreDuplicates: true }).select('id');
-        if (error) throw error;
-        const saved = data?.length || 0;
-        toast(`บันทึกสำเร็จ ${saved} รายการ` + (rows.length - saved > 0 ? ` (ข้ามซ้ำ ${rows.length - saved})` : ''));
-      }
-      closeModal('contentModal');
-      await refreshAll();
-    } catch (err) {
-      toast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
-    } finally {
-      setSyncSpinning(false);
+    if (editId) {
+      const { error } = await sb.from('contents').update({ category_id, content_type, title, author_credit, body: rawBody }).eq('id', editId);
+      if (error) return toast(error.message, true);
+      toast('แก้ไขข้อความเรียบร้อย');
+    } else {
+      const blocks = /^\s*1\.\s+/.test(rawBody)
+        ? rawBody.split(/\n(?=\s*\d+\.\s+)/).map((s) => s.replace(/^\s*\d+\.\s+/, '').trim()).filter(Boolean)
+        : [rawBody];
+
+      const rows = blocks.map((b) => ({
+        category_id, content_type, title: blocks.length === 1 ? title : '',
+        body: b, author_credit, status: 'unused', source: 'manual'
+      }));
+      const { error } = await sb.from('contents').insert(rows);
+      if (error) return toast(error.message, true);
+      toast(`เพิ่มเข้าคลังแล้ว ${rows.length} รายการ`);
     }
+    closeModal('contentModal');
+    await refreshAll();
   }
 
   async function saveFromStudio() {
-    const body = document.getElementById('studioBody')?.value.trim();
-    const title = document.getElementById('studioTitle')?.value.trim();
-    const credit = document.getElementById('studioCredit')?.value.trim();
-    if (!body) return toast('ยังไม่มีข้อความที่จะบันทึก', 'error');
-    const { error } = await sb.from('contents').upsert({
-      category_id: state.categories[0]?.id || 'encourage',
-      content_type: 'quote', title, body, author_credit: credit, status: 'unused', source: 'manual', content_hash: await sha256(body)
-    }, { onConflict: 'content_hash', ignoreDuplicates: true });
-    if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, 'error');
-    toast('เก็บข้อความจากสตูดิโอลงคลังแล้ว');
-    await refreshAll();
-  }
-
-  function initCategoryPickers() {
-    const iconGrid = document.getElementById('catIconGrid');
-    if (iconGrid) {
-      iconGrid.innerHTML = ICON_OPTIONS.map((ic) => `<button type="button" onclick="window.PrimeApp.selectCatIcon('${ic}')" data-cat-icon="${ic}" class="h-9 rounded-lg surface-soft border border-subtle text-muted flex items-center justify-center"><i class="fa-solid ${ic} text-sm"></i></button>`).join('');
-    }
-    const colorGrid = document.getElementById('catColorGrid');
-    if (colorGrid) {
-      colorGrid.innerHTML = COLOR_OPTIONS.map((c, idx) => `<button type="button" onclick="window.PrimeApp.selectCatColor(${idx})" data-cat-color="${idx}" class="w-7 h-7 rounded-full border-2 border-white/30" style="background:${c.swatch};"></button>`).join('');
-    }
-  }
-
-  function selectCatIcon(icon) {
-    document.getElementById('catIconInput').value = icon;
-    document.querySelectorAll('[data-cat-icon]').forEach((el) => el.classList.toggle('pill-active', el.dataset.catIcon === icon));
-  }
-  function selectCatColor(idx) {
-    document.getElementById('catColorInput').value = (COLOR_OPTIONS[idx] || COLOR_OPTIONS[0]).cls;
-    document.querySelectorAll('[data-cat-color]').forEach((el) => el.classList.toggle('ring-2', Number(el.dataset.catColor) === idx));
-  }
-  function openCategoryModal() {
-    document.getElementById('catEditId').value = '';
-    document.getElementById('catNameInput').value = '';
-    document.getElementById('catHashtagsInput').value = '';
-    selectCatIcon('fa-folder'); selectCatColor(0);
-    document.getElementById('categoryModal').classList.remove('hidden');
-  }
-  function editCategory(id) {
-    const c = state.categories.find((x) => x.id === id);
-    if (!c) return;
-    document.getElementById('catEditId').value = c.id;
-    document.getElementById('catNameInput').value = c.name;
-    document.getElementById('catHashtagsInput').value = c.default_hashtags || '';
-    selectCatIcon(c.icon);
-    const idx = COLOR_OPTIONS.findIndex((o) => o.cls === c.color);
-    selectCatColor(idx >= 0 ? idx : 0);
-  }
-  async function saveCategory() {
-    const editId = document.getElementById('catEditId').value;
-    const name = document.getElementById('catNameInput').value.trim();
-    if (!name) return toast('กรุณากรอกชื่อหมวดหมู่', 'error');
-    const id = editId || 'cat_' + Date.now().toString(36);
-    const { error } = await sb.from('categories').upsert({
-      id, name, icon: document.getElementById('catIconInput').value || 'fa-folder',
-      color: document.getElementById('catColorInput').value || 'text-amber-500',
-      default_hashtags: document.getElementById('catHashtagsInput').value.trim(),
-      sort_order: editId ? undefined : state.categories.length + 1
+    const body = $('studioBody')?.value?.trim();
+    if (!body) return toast('ยังไม่มีข้อความให้บันทึก', true);
+    const { error } = await sb.from('contents').insert({
+      category_id: categories[0]?.id || null,
+      content_type: 'quote',
+      title: $('studioTitle')?.value?.trim() || '',
+      body,
+      author_credit: $('studioCredit')?.value?.trim() || DEFAULT_CREDIT,
+      status: 'unused',
+      source: 'studio'
     });
-    if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, 'error');
-    toast('บันทึกหมวดหมู่เรียบร้อย');
+    if (error) return toast(error.message, true);
+    toast('บันทึกเข้าคลังแล้ว');
     await refreshAll();
   }
+
+  // ---------------- CATEGORIES ----------------
+  function renderCategoryOptions() {
+    const opts = categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    if ($('vaultCategoryFilter')) $('vaultCategoryFilter').innerHTML = `<option value="all">ทุกหมวดหมู่</option>${opts}`;
+    if ($('contentCategory')) $('contentCategory').innerHTML = opts || '<option value="">ทั่วไป</option>';
+  }
+
+  function openCategoryModal() {
+    $('catEditId').value = '';
+    $('catNameInput').value = '';
+    $('catHashtagsInput').value = '#เขียนถึงชีวิต #DearLife';
+    renderCatPickers();
+    renderCatList();
+    $('categoryModal').classList.remove('hidden');
+  }
+
+  function renderCatPickers() {
+    const curIcon = $('catIconInput').value;
+    const curColor = $('catColorInput').value;
+    $('catIconGrid').innerHTML = CAT_ICONS.map((ic) => `
+      <button type="button" onclick="window.PrimeApp.selectCatIcon('${ic}')" class="btn-soft py-2 rounded-lg text-xs ${curIcon === ic ? 'pill-active' : ''}">
+        <i class="fa-solid ${ic}"></i>
+      </button>
+    `).join('');
+    $('catColorGrid').innerHTML = CAT_COLORS.map((co) => `
+      <button type="button" onclick="window.PrimeApp.selectCatColor('${co}')" class="btn-soft px-3 py-1.5 rounded-lg text-xs ${co} ${curColor === co ? 'pill-active' : ''}">●</button>
+    `).join('');
+  }
+
+  function selectCatIcon(ic) { $('catIconInput').value = ic; renderCatPickers(); }
+  function selectCatColor(co) { $('catColorInput').value = co; renderCatPickers(); }
+
+  function renderCatList() {
+    $('categoryManageList').innerHTML = categories.map((c) => `
+      <div class="flex items-center justify-between p-2.5 rounded-xl surface-soft border border-subtle text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fa-solid ${esc(c.icon || 'fa-folder')} ${esc(c.color || 'text-accent')}"></i>
+          <span class="truncate font-medium">${esc(c.name)}</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="window.PrimeApp.editCategory('${c.id}')" class="text-muted hover:text-accent"><i class="fa-regular fa-pen-to-square"></i></button>
+          <button onclick="window.PrimeApp.deleteCategory('${c.id}')" class="text-muted hover:text-rose-500"><i class="fa-regular fa-trash-can"></i></button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function editCategory(id) {
+    const c = categories.find((x) => x.id === id);
+    if (!c) return;
+    $('catEditId').value = c.id;
+    $('catNameInput').value = c.name;
+    $('catHashtagsInput').value = c.default_hashtags || '';
+    $('catIconInput').value = c.icon || 'fa-folder';
+    $('catColorInput').value = c.color || 'text-amber-600';
+    renderCatPickers();
+  }
+
+  async function saveCategory() {
+    const id = $('catEditId').value || `cat_${Date.now().toString(36)}`;
+    const name = $('catNameInput').value.trim();
+    if (!name) return toast('กรุณาใส่ชื่อหมวดหมู่', true);
+    const payload = {
+      id, name,
+      default_hashtags: $('catHashtagsInput').value.trim(),
+      icon: $('catIconInput').value,
+      color: $('catColorInput').value
+    };
+    const { error } = await sb.from('categories').upsert(payload);
+    if (error) return toast(error.message, true);
+    toast('บันทึกหมวดหมู่แล้ว');
+    await refreshAll();
+    renderCatList();
+    $('catEditId').value = '';
+    $('catNameInput').value = '';
+  }
+
   async function deleteCategory(id) {
-    if (state.contents.some((c) => c.category_id === id)) return toast('ลบไม่ได้ เพราะยังมีข้อความอยู่ในหมวดนี้', 'error');
-    if (!confirm('ยืนยันการลบหมวดหมู่นี้?')) return;
+    if (!confirm('ลบหมวดหมู่นี้?')) return;
     const { error } = await sb.from('categories').delete().eq('id', id);
-    if (error) return toast('ลบไม่สำเร็จ', 'error');
-    toast('ลบหมวดหมู่แล้ว');
+    if (error) return toast(error.message, true);
     await refreshAll();
+    renderCatList();
+    toast('ลบหมวดหมู่แล้ว');
   }
 
-  // ================= Settings & Lang Mix =================
-  function setLangMixPreset(val) {
-    const el = document.getElementById('setLangMix');
-    if (el) el.value = val;
-    document.querySelectorAll('[data-lang-preset]').forEach((b) => b.classList.toggle('pill-active', b.dataset.langPreset === val));
-  }
-
-  function syncSettingsToUI() {
-    const s = state.settings;
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
-    setVal('setBrandName', s.brand_name);
-    setVal('setDefaultCredit', s.default_credit);
-    setVal('setDefaultFooter', s.default_footer);
-    setVal('setDailyQuota', s.daily_quota || 3);
-    setLangMixPreset(s.lang_mix || 'th:60,en:20,mix:20');
-    const chk = document.getElementById('setAutoMarkUsed');
-    if (chk) chk.checked = !!s.auto_mark_used_on_copy;
+  // ---------------- SETTINGS & IMPORT/EXPORT ----------------
+  function renderSettingsForm() {
+    if ($('setBrandName')) $('setBrandName').value = settings.brand_name || DEFAULT_BRAND;
+    if ($('setDefaultCredit')) $('setDefaultCredit').value = settings.default_credit || DEFAULT_CREDIT;
+    if ($('setDailyQuota')) $('setDailyQuota').value = settings.daily_quota || 5;
+    if ($('setLangMix')) $('setLangMix').value = settings.lang_mix || 'th:60,en:20,mix:20';
+    if ($('setDefaultFooter')) $('setDefaultFooter').value = settings.default_footer || '';
+    if ($('setAutoMarkUsed')) $('setAutoMarkUsed').checked = Boolean(settings.auto_mark_used_on_copy);
+    highlightLangPreset($('setLangMix')?.value);
     updateCopyPreview();
   }
 
-  function updateCopyPreview() {
-    const el = document.getElementById('smartCopyPreview');
-    if (!el) return;
-    const credit = document.getElementById('setDefaultCredit')?.value.trim() || '';
-    const footer = document.getElementById('setDefaultFooter')?.value.trim() || '';
-    el.textContent = [
-      'จงใจดีกับตัวเองในวันที่โลกไม่น่ารัก เพราะสุดท้ายคนที่อยู่กับเราไปจนสุดทาง คือตัวเราเอง',
-      credit ? `\n${credit}` : '',
-      footer || '',
-      '\n#มนุษย์แบตเสื่อม #พลังใจ'
-    ].filter(Boolean).join('\n');
+  function highlightLangPreset(val) {
+    document.querySelectorAll('[data-lang-preset]').forEach((b) => {
+      b.classList.toggle('pill-active', b.dataset.langPreset === val);
+    });
   }
 
-  async function saveSettings(e) {
-    e.preventDefault();
+  function setLangMixPreset(val) {
+    if ($('setLangMix')) $('setLangMix').value = val;
+    highlightLangPreset(val);
+  }
+
+  function updateCopyPreview() {
+    const credit = $('setDefaultCredit')?.value?.trim() || DEFAULT_CREDIT;
+    const footer = $('setDefaultFooter')?.value?.trim() || '';
+    const sample = ['บนเส้นทางที่ยาวไกล... ค่อยๆ เดิน ค่อยๆ เติบโต', credit, footer, '#เขียนถึงชีวิต #DearLife'].filter(Boolean).join('\n\n');
+    if ($('smartCopyPreview')) $('smartCopyPreview').textContent = sample;
+  }
+
+  async function saveSettings(event) {
+    event.preventDefault();
     const payload = {
       id: 1,
-      brand_name: document.getElementById('setBrandName').value.trim() || 'มนุษย์แบตเสื่อม',
-      default_credit: document.getElementById('setDefaultCredit').value.trim(),
-      default_footer: document.getElementById('setDefaultFooter').value.trim(),
-      daily_quota: Math.min(5, Math.max(1, parseInt(document.getElementById('setDailyQuota').value, 10) || 3)),
-      lang_mix: document.getElementById('setLangMix').value.trim() || 'th:60,en:20,mix:20',
-      auto_mark_used_on_copy: document.getElementById('setAutoMarkUsed').checked
+      brand_name: $('setBrandName').value.trim() || DEFAULT_BRAND,
+      default_credit: $('setDefaultCredit').value.trim() || DEFAULT_CREDIT,
+      daily_quota: Math.min(Math.max(parseInt($('setDailyQuota').value || '5', 10), 1), 5),
+      lang_mix: $('setLangMix').value.trim() || 'th:60,en:20,mix:20',
+      default_footer: $('setDefaultFooter').value.trim(),
+      auto_mark_used_on_copy: $('setAutoMarkUsed').checked,
+      updated_at: new Date().toISOString()
     };
-
-    let { error } = await sb.from('app_settings').upsert(payload);
-    if (error && /lang_mix/i.test(error.message)) {
-      const { lang_mix, ...fallbackPayload } = payload;
-      const retry = await sb.from('app_settings').upsert(fallbackPayload);
-      if (retry.error) return toast('บันทึกไม่สำเร็จ: ' + retry.error.message, 'error');
-      state.settings = { ...payload };
-      updateStats();
-      return toast('บันทึกแล้ว (กรุณารันคำสั่ง SQL เพิ่มคอลัมน์ lang_mix ใน Supabase ด้วยครับ)', 'info');
-    }
-    if (error) return toast('บันทึกไม่สำเร็จ: ' + error.message, 'error');
-    state.settings = payload;
-    updateStats();
-    toast('บันทึกการตั้งค่าทั้งหมดเรียบร้อย');
-  }
-
-  function exportJson() {
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), categories: state.categories, contents: state.contents }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `primevault-backup-${getTodayBangkok()}.json`;
-    a.click();
-    toast('ส่งออกไฟล์ JSON แล้ว');
-  }
-
-  function exportCsv() {
-    const header = ['category_id', 'content_type', 'title', 'body', 'author_credit', 'status', 'used_count'];
-    const csvCell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const rows = [header.join(','), ...state.contents.map((c) => header.map((k) => csvCell(c[k])).join(','))];
-    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `primevault-contents-${getTodayBangkok()}.csv`;
-    a.click();
-    toast('ส่งออกไฟล์ CSV แล้ว');
+    const { error } = await sb.from('app_settings').upsert(payload);
+    if (error) return toast(error.message, true);
+    settings = { ...settings, ...payload };
+    if ($('studioBrand')) $('studioBrand').value = settings.brand_name;
+    if ($('studioCredit')) $('studioCredit').value = settings.default_credit;
+    toast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+    renderStats();
   }
 
   async function importFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setSyncSpinning(true);
     try {
       const text = await file.text();
       let items = [];
       if (file.name.endsWith('.json')) {
         const parsed = JSON.parse(text);
-        items = Array.isArray(parsed) ? parsed : (parsed.contents || []);
+        items = (Array.isArray(parsed) ? parsed : parsed.contents || []).map((x) => ({
+          title: x.title || '',
+          body: (x.body || x.text || '').trim()
+        }));
       } else {
-        const regex = /categoryId:\s*['"]([^'"]+)['"]\s*,\s*text:\s*['"]((?:\\.|[^'"])+)['"]/g;
-        let m;
-        while ((m = regex.exec(text)) !== null) items.push({ category_id: m[1], body: m[2].replace(/\\'/g, "'") });
+        items = text.split(/\n{2,}|\n(?=\d+\.\s+)/).map((s) => ({
+          title: '',
+          body: s.replace(/^\s*[-*\d.]+\s+/, '').trim()
+        }));
       }
-      if (items.length === 0) return toast('ไม่พบข้อความที่นำเข้าได้ในไฟล์นี้', 'error');
-
-      const validCatIds = new Set(state.categories.map((c) => c.id));
-      const fallbackCat = state.categories[0]?.id || 'encourage';
-      const rows = [];
-      for (const it of items) {
-        const rawBody = (it.body || it.text || '').trim().replace(/\s*cr\.Songsak\s*$/i, '').trim();
-        if (!rawBody) continue;
-        rows.push({
-          category_id: validCatIds.has(it.category_id || it.categoryId) ? (it.category_id || it.categoryId) : fallbackCat,
-          content_type: CONTENT_TYPES[it.content_type] ? it.content_type : 'quote',
-          title: (it.title || '').trim(),
-          body: rawBody,
-          author_credit: it.author_credit || state.settings.default_credit || 'cr.Songsak',
-          status: ['unused', 'queued', 'used'].includes(it.status) ? it.status : 'unused',
-          source: 'seed',
-          content_hash: await sha256(rawBody)
-        });
-      }
-
-      let inserted = 0;
+      const rows = items.filter((x) => x.body.length >= 6).map((x) => ({
+        category_id: categories[0]?.id || null,
+        content_type: 'quote',
+        title: x.title,
+        body: x.body,
+        author_credit: settings.default_credit || DEFAULT_CREDIT,
+        status: 'unused',
+        source: 'import'
+      }));
+      if (!rows.length) return toast('ไม่พบข้อความในไฟล์', true);
       for (let i = 0; i < rows.length; i += 100) {
-        const { data, error } = await sb.from('contents').upsert(rows.slice(i, i + 100), { onConflict: 'content_hash', ignoreDuplicates: true }).select('id');
+        const { error } = await sb.from('contents').insert(rows.slice(i, i + 100));
         if (error) throw error;
-        inserted += data?.length || 0;
       }
-      toast(`นำเข้าสำเร็จ ${inserted} รายการ (ข้ามซ้ำ ${rows.length - inserted})`);
+      toast(`นำเข้าสำเร็จ ${rows.length} รายการ`);
       await refreshAll();
     } catch (err) {
-      toast('นำเข้าไม่สำเร็จ: ' + err.message, 'error');
+      toast('นำเข้าไม่สำเร็จ: ' + err.message, true);
     } finally {
       event.target.value = '';
-      setSyncSpinning(false);
     }
   }
 
-  function bindKeyboardShortcuts() {
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandPalette(); }
-      if (e.key === 'Escape') { closeCommandPalette(); closeLightbox(); closeModal('contentModal'); closeModal('categoryModal'); }
-    });
+  function exportJson() {
+    const blob = new Blob([JSON.stringify({ settings, categories, contents }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `dearlife-backup-${getTodayStr()}.json`;
+    a.click();
   }
 
+  function exportCsv() {
+    const header = 'title,body,credit,status,type\n';
+    const body = contents.map((c) => [c.title, c.body, c.author_credit, c.status, c.content_type]
+      .map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `dearlife-vault-${getTodayStr()}.csv`;
+    a.click();
+  }
+
+  // ---------------- COMMAND PALETTE ----------------
+  function openCommandPalette() {
+    $('cmdModal')?.classList.remove('hidden');
+    $('cmdInput').value = '';
+    $('cmdInput').focus();
+    filterCommandPalette('');
+  }
+  function closeCommandPalette() { $('cmdModal')?.classList.add('hidden'); }
+  function filterCommandPalette(q) {
+    const kw = String(q || '').trim().toLowerCase();
+    const hits = contents.filter((c) => !kw || `${c.title || ''} ${c.body || ''}`.toLowerCase().includes(kw)).slice(0, 12);
+    $('cmdResults').innerHTML = hits.length
+      ? hits.map((c) => `
+          <button onclick="window.PrimeApp.closeCommandPalette();window.PrimeApp.sendToStudio('${c.id}')" class="w-full text-left p-3 rounded-xl hover:bg-black/5 text-xs text-main line-clamp-2">
+            ${esc(c.body)}
+          </button>`).join('')
+      : '<p class="text-xs text-muted p-4 text-center">ไม่พบข้อความ</p>';
+  }
+
+  window.addEventListener('DOMContentLoaded', bootstrap);
+
   return {
-    init, toast, setUiTheme, handleLogin, signOut, refreshAll, switchTab,
-    openCommandPalette, closeCommandPalette, filterCommandPalette,
-    openLightbox, closeLightbox, downloadDropById, copyDropCaption, toggleDropPosted, openDropInStudio,
-    smartCopy, openVaultInStudio, toggleFavorite, toggleUsed, deleteContent, pickRandomUnused, loadMoreVault,
-    openContentModal, closeModal, saveContent, saveFromStudio,
-    openCategoryModal, editCategory, saveCategory, deleteCategory, selectCatIcon, selectCatColor,
-    saveSettings, setLangMixPreset, updateCopyPreview, exportJson, exportCsv, importFile,
-    setDropDate: (v) => { state.selectedDropDate = v; renderDrops(); },
-    setDropStatus: (v) => { state.selectedDropStatus = v; renderDrops(); },
-    setVaultCategory: (v) => { state.vaultCategory = v; state.vaultLimit = 48; renderVault(); },
-    setVaultType: (v) => { state.vaultType = v; state.vaultLimit = 48; renderVault(); },
-    setVaultStatus: (v) => { state.vaultStatus = v; state.vaultLimit = 48; renderVault(); },
-    setVaultSearch: (v) => { state.vaultSearch = v; state.vaultLimit = 48; renderVault(); },
-    setVaultSort: (v) => { state.vaultSort = v; renderVault(); },
-    setVaultView: (v) => { state.vaultView = v; renderVault(); },
-    getLightboxId: () => state.lightboxDropId
+    handleLogin, signOut, refreshAll, switchTab, setUiTheme, toast,
+    setDropDate, setDropStatus, openLightbox, closeLightbox, getLightboxId,
+    downloadDropById, copyDropCaption, toggleDropPosted, openDropInStudio,
+    setVaultStatus, setVaultSearch, setVaultCategory, setVaultType, setVaultSort, setVaultView, loadMoreVault,
+    copyVaultItem, toggleFavorite, toggleUsed, sendToStudio, pickRandomUnused, deleteContent, clearUnusedVault,
+    openContentModal, saveContent, saveFromStudio, closeModal,
+    openCategoryModal, saveCategory, editCategory, deleteCategory, selectCatIcon, selectCatColor,
+    saveSettings, setLangMixPreset, updateCopyPreview, importFile, exportJson, exportCsv,
+    openCommandPalette, closeCommandPalette, filterCommandPalette
   };
 })();
-
-window.addEventListener('DOMContentLoaded', () => window.PrimeApp.init());
