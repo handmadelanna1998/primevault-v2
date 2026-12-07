@@ -154,6 +154,40 @@ const SLOT_BLUEPRINTS = [
   { type: 'article',     categoryId: 'growth',    promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและการค่อยๆ เติบโต' }
 ];
 
+// =========================================================
+// ระบบชั้นที่ 2: ค้นหาโมเดล Gemini Flash รุ่นใหม่ล่าสุดอัตโนมัติ
+// =========================================================
+let discoveredModelsCache = null;
+
+async function discoverFlashModels() {
+  if (discoveredModelsCache) return discoveredModelsCache;
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': GEMINI_API_KEY }
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = (data.models || [])
+      .filter((m) =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        /gemini-.*flash/i.test(m.name) &&
+        !/image|audio|tts|live|exp|thinking|embedding/i.test(m.name)
+      )
+      .map((m) => m.name.replace(/^models\//, ''))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+    discoveredModelsCache = models.slice(0, 6);
+    if (discoveredModelsCache.length > 0) {
+      console.log(`🔎 Auto-discovered Gemini Flash models: ${discoveredModelsCache.join(', ')}`);
+    }
+    return discoveredModelsCache;
+  } catch (err) {
+    console.warn(`⚠️ Model discovery failed: ${err.message}`);
+    return [];
+  }
+}
+
 async function listCustomBackgrounds() {
   const { data, error } = await supabase.storage.from('quote-images').list('backgrounds', { limit: 100 });
   if (error || !data) return [];
@@ -215,6 +249,49 @@ function buildLangInstruction(langMode) {
   return 'ภาษา: เขียนเป็นภาษาไทยที่สละสลวย ลึกซึ้ง สะกดถูกต้อง 100% พร้อมแฮชแท็กภาษาไทย';
 }
 
+async function callSingleGeminiModel(modelName, prompt, defaultCredit) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.9, responseMimeType: 'application/json' }
+        })
+      });
+
+      if (!res.ok) {
+        const errBody = (await res.text()).slice(0, 180);
+        const err = new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
+        // ถ้า 404 (โมเดลถูกปลดระวาง) ข้ามไปลองโมเดลถัดไปทันทีไม่ต้องรอ
+        if (res.status === 404) throw Object.assign(err, { skipRetry: true });
+        throw err;
+      }
+
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
+      if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
+
+      return {
+        title: (parsed.title || '').trim(),
+        body: parsed.body.trim(),
+        caption: (parsed.caption || parsed.body).trim(),
+        hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #พลังใจ').trim(),
+        author_credit: defaultCredit
+      };
+    } catch (err) {
+      if (err.skipRetry) throw err;
+      console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message}`);
+      if (attempt < 2) await sleep(attempt * 3000);
+      else throw err;
+    }
+  }
+  return null;
+}
+
 async function generateWithGemini(blueprint, langMode, recentSamples, defaultCredit) {
   if (!GEMINI_API_KEY) return null;
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
@@ -235,7 +312,8 @@ ${avoidList || '(ยังไม่มี)'}
   "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็กที่เกี่ยวข้อง 3 คำ"
 }`;
 
-  const candidateModels = [...new Set([
+  const tried = new Set();
+  const baseModels = [...new Set([
     GEMINI_MODEL,
     'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
@@ -243,46 +321,33 @@ ${avoidList || '(ยังไม่มี)'}
   ])];
 
   let lastError = null;
-  for (const modelName of candidateModels) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.9, responseMimeType: 'application/json' }
-          })
-        });
-
-        if (!res.ok) {
-          const errBody = (await res.text()).slice(0, 180);
-          throw new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
-        }
-
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
-        if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
-
-        return {
-          title: (parsed.title || '').trim(),
-          body: parsed.body.trim(),
-          caption: (parsed.caption || parsed.body).trim(),
-          hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #พลังใจ').trim(),
-          author_credit: defaultCredit
-        };
-      } catch (err) {
-        lastError = err;
-        console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message}`);
-        await sleep(attempt * 2500);
-      }
+  for (const modelName of baseModels) {
+    tried.add(modelName);
+    try {
+      return await callSingleGeminiModel(modelName, prompt, defaultCredit);
+    } catch (err) {
+      lastError = err;
     }
   }
+
+  // หากโมเดลชุดหลักติด 503 หรือ 404 ทั้งหมด -> ค้นหารุ่นใหม่ล่าสุดจาก API อัตโนมัติ
+  const discovered = await discoverFlashModels();
+  for (const modelName of discovered) {
+    if (tried.has(modelName)) continue;
+    tried.add(modelName);
+    try {
+      return await callSingleGeminiModel(modelName, prompt, defaultCredit);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
   throw lastError || new Error('All Gemini models failed');
 }
 
+// =========================================================
+// ระบบชั้นที่ 3: ดึงข้อความสำรองจากคลังคอนเทนต์กรณี API ล่ม
+// =========================================================
 async function fallbackFromVault(defaultCredit) {
   let { data } = await supabase
     .from('contents')
@@ -310,6 +375,32 @@ async function fallbackFromVault(defaultCredit) {
     hashtags: '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #พลังใจ',
     author_credit: pick.author_credit || defaultCredit
   };
+}
+
+// =========================================================
+// ลบไฟล์รูปเก่าเกิน 90 วันอัตโนมัติ (ไม่แตะโฟลเดอร์ backgrounds/)
+// =========================================================
+async function cleanupOldDrops(retainDays = 90) {
+  const cutoffDate = getBangkokDateString(-retainDays);
+  const { data: oldDrops, error } = await supabase
+    .from('daily_drops')
+    .select('id, image_path')
+    .lt('drop_date', cutoffDate);
+
+  if (error || !oldDrops || oldDrops.length === 0) return;
+
+  const paths = oldDrops.map((d) => d.image_path).filter(Boolean);
+  if (paths.length > 0) {
+    const { error: rmErr } = await supabase.storage.from('quote-images').remove(paths);
+    if (rmErr) console.warn('⚠️ Failed to remove some old storage files:', rmErr.message);
+  }
+  const { error: delErr } = await supabase
+    .from('daily_drops')
+    .delete()
+    .in('id', oldDrops.map((d) => d.id));
+
+  if (delErr) console.warn('⚠️ Failed to delete old daily_drops rows:', delErr.message);
+  else console.log(`🧹 Auto-cleaned ${oldDrops.length} old drop(s) before ${cutoffDate}`);
 }
 
 function formatSignatureCredit(credit) {
@@ -590,6 +681,9 @@ async function main() {
   } finally {
     await browser.close();
   }
+
+  // ล้างไฟล์เก่าเกิน 90 วันออกจาก Storage และ daily_drops อัตโนมัติ
+  await cleanupOldDrops(90);
 
   console.log(`🎉 Completed! Created ${createdCount} new visual post(s) for ${today}.`);
 }
