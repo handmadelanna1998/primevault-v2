@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
@@ -153,7 +153,6 @@ const CURATED_PHOTO_IDS = [
   175, 180, 184, 188, 192, 197, 201, 206, 211, 218, 225, 231, 238, 244, 250, 256
 ];
 
-// โทนสีฟิล์มสำหรับ IG เพื่อให้ภาพในช่องย่อย (3 ช่อง / 4 การ์ด) คุมโทนเดียวกันเหมือนฟิล์มม้วนเดียว
 const IG_FILM_GRADES = [
   { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.92)', subtitleColor: '#fff3c4' },
   { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.82) brightness(0.86) hue-rotate(-6deg)', subtitleColor: '#f5f5f4' },
@@ -175,43 +174,42 @@ const THEMES = {
 const THEME_KEYS = Object.keys(THEMES);
 
 // =========================================================
-// โจทย์ฝั่ง FACEBOOK (4 สล็อต: สไตล์เดิม + แคปชันสั้น-กลาง-ยาว)
+// โจทย์ฝั่ง FACEBOOK (4 สล็อต: สั้น-กลาง-ยาว สลับคำสอน/เรื่องเล่า/บทความ)
 // =========================================================
 const FB_BLUEPRINTS_BASE = [
   {
     type: 'quote',
     categoryId: 'encourage',
     promptGuide: 'เขียนคำคมให้กำลังใจ/ฮีลใจคนเหนื่อยล้า 1-2 ประโยค สละสลวย อบอุ่น สไตล์สำนักพิมพ์ญี่ปุ่น ไม่ซ้ำซาก',
-    captionGuide: '【แคปชันแบบสั้น-กระชับ 3-5 บรรทัด】เขียนเป็นคำพูดทักทายอบอุ่นเหมือนเพื่อนส่งกำลังใจให้กันตอนเช้า ขยายความจากข้อความบนภาพเล็กน้อย แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)'
+    captionGuide: '【แคปชันแบบสั้น-กระชับ 4-6 บรรทัด / 2 ย่อหน้า】เขียนเป็นคำพูดทักทายอบอุ่นที่เชื่อมโยงและขยายความหมายข้อความบนภาพให้ชัดขึ้น เหมือนเพื่อนส่งกำลังใจให้กัน แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)'
   },
   {
     type: 'philosopher',
     categoryId: 'brainflow',
     promptGuide: 'เขียนข้อคิดเชิงปรัชญาหรือสัจธรรมชีวิตสไตล์นักปราชญ์ 2-3 ประโยค อ่านแล้วฉุกคิดลึกซึ้ง',
-    captionGuide: '【แคปชันแบบคำสอนขนาดกลาง 7-10 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความจากข้อความบนภาพเป็นข้อคิดเตือนสติเรื่องชีวิต การงาน หรือความสัมพันธ์ ที่คนวัยทำงานอ่านแล้วรู้สึกตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ให้ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)'
+    captionGuide: '【แคปชันคำสอนขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือมุมมองชีวิตเรื่องงาน ความสัมพันธ์ หรือการเติบโต ที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ให้ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)'
   },
   {
     type: 'poem',
     categoryId: 'poem',
     promptGuide: 'แต่งบทกวีหรือกลอนสั้น 3-4 บรรทัด (คั่นด้วย \\n) จังหวะนุ่มนวล ปลอบโยนหัวใจ',
-    captionGuide: '【แคปชันกึ่งจดหมายปลอบใจ 5-8 บรรทัด / 2 ย่อหน้า】เขียนแทนความรู้สึกในใจของคนที่เหนื่อยมาทั้งวัน โทนละมุน นุ่มนวล เว้นจังหวะบรรทัดให้อ่านง่ายเหมือนหน้าหนังสือความเรียง ปิดท้ายด้วยประโยคสั้น ๆ ที่ทำให้คนอ่านรู้สึกว่ามีคนเข้าใจเขาอยู่ตรงนี้ (ใช้ \\n\\n คั่นย่อหน้า)'
+    captionGuide: '【แคปชันเรื่องเล่าสั้นปลอบใจ 7-10 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นหรือฉากความรู้สึกในชีวิตประจำวันที่เชื่อมโยงตรงกับบทกวีบนภาพ โทนละมุน นุ่มนวล เว้นจังหวะบรรทัดให้อ่านง่ายเหมือนหน้าหนังสือความเรียง ปิดท้ายด้วยประโยคโอบกอดใจผู้อ่าน (ใช้ \\n\\n คั่นย่อหน้า)'
   },
   {
     type: 'teaching',
     categoryId: 'stoic',
     promptGuide: 'เขียนคำสอนเตือนสติเรื่องการปล่อยวาง การเติบโต หรือความสงบในใจ ประมาณ 35-55 คำ',
-    captionGuide: '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่แทงใจดำหรือชวนหยุดอ่านให้คนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่คนส่วนใหญ่กำลังเผชิญ (เช่น การกดดันตัวเอง ความคาดหวัง หรือการฝืนอยู่ในที่ที่ไม่ใช่) แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง ปิดท้ายชวนส่งกำลังใจหรือคอมเมนต์เบา ๆ (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัดให้อ่านสบายตาบนมือถือ)'
+    captionGuide: '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่แทงใจดำหรือชวนหยุดอ่านให้คนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่สื่อถึงความหมายของข้อความบนภาพ (เช่น การกดดันตัวเอง ความคาดหวัง หรือการฝืนอยู่ในที่ที่ไม่ใช่) แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
   },
   {
     type: 'article',
     categoryId: 'growth',
     promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและการค่อยๆ เติบโต',
-    captionGuide: '【แคปชันจดหมายถึงชีวิตก่อนนอน 8-12 บรรทัด / 2-3 ย่อหน้า】เขียนในน้ำเสียงสงบ อ่อนโยน เหมือนบทความอ่านก่อนนอน ชวนผู้อ่านค่อย ๆ วางเรื่องหนักใจของวันนี้ลง ให้อภัยตัวเองในสิ่งที่ทำไม่ทันหรือพลาดไป และขอบคุณตัวเองที่อดทนมาได้จนจบวัน ปิดท้ายด้วยคำอวยพรสั้น ๆ ให้คืนนี้หลับสบาย (ใช้ \\n\\n คั่นย่อหน้า)'
+    captionGuide: '【แคปชันจดหมายถึงชีวิต/เรื่องเล่าก่อนนอน 10-14 บรรทัด / 3 ย่อหน้า】เขียนต่อยอดจากมินิบทความบนภาพในน้ำเสียงสงบ อ่อนโยน ชวนผู้อ่านค่อย ๆ วางเรื่องหนักใจของวันนี้ลง ให้อภัยตัวเองในสิ่งที่ทำไม่ทันหรือพลาดไป และขอบคุณตัวเองที่อดทนมาได้จนจบวัน ปิดท้ายด้วยคำอวยพรอบอุ่น (ใช้ \\n\\n คั่นย่อหน้า)'
   }
 ];
 
 function getFbBlueprintForSlot(slot) {
-  // สล็อต 1-3 คงที่ (สั้น/กลาง/กลอน), สล็อต 4 สลับระหว่างบทความยาว(teaching) กับจดหมายก่อนนอน(article) วันเว้นวัน
   if (slot === 1) return FB_BLUEPRINTS_BASE[0];
   if (slot === 2) return FB_BLUEPRINTS_BASE[1];
   if (slot === 3) return FB_BLUEPRINTS_BASE[2];
@@ -219,8 +217,14 @@ function getFbBlueprintForSlot(slot) {
 }
 
 // =========================================================
-// โจทย์ฝั่ง INSTAGRAM (6 สไตล์หลากหลาย สุ่มวันละ 3 แบบไม่ซ้ำกัน)
+// โจทย์ฝั่ง INSTAGRAM (6 สไตล์ภาพ + แคปชันคำสอน/เรื่องเล่า/บทความ สลับสั้น-กลาง-ยาว)
 // =========================================================
+const IG_CAPTION_STYLES = [
+  '【แคปชันคำสอนสั้น-กลาง 4-6 บรรทัด / 2 ย่อหน้า】เขียนคำสอนหรือข้อคิดกระชับที่อธิบายและขยายความหมายของข้อความบนภาพให้ลึกซึ้งขึ้น อ่านจบไว กระตุ้นให้คนรู้สึกตรงใจจนอยากกดเซฟหรือแชร์ลงสตอรี่ (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันเรื่องเล่าสั้นขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นหรือฉากชีวิตจริงในวันธรรมดาที่สะท้อนความหมายของข้อความบนภาพอย่างเป็นธรรมชาติ โทนละมุน จริงใจ เหมือนความเรียงในหนังสือเล่มโปรด ปิดท้ายด้วยข้อคิดอุ่น ๆ ที่เชื่อมกลับมาหาประโยคบนภาพ (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันบทความยาวสไตล์เพจนักเขียน 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกเปิด Hook คม ๆ ชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางขยายความหมายเบื้องลึกของข้อความบนภาพให้เห็นภาพชัดในชีวิตจริง (เรื่องใจ การเติบโต ความสัมพันธ์ หรือการปล่อยวาง) แล้วขมวดจบเป็นคำปลอบใจหรือบทเรียนชีวิตที่อบอุ่น พร้อมประโยคชวนคุยท้ายโพสต์เบา ๆ (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
+];
+
 const IG_TEMPLATES = [
   {
     id: 'ig-film-3strip',
@@ -293,10 +297,15 @@ async function discoverFlashModels() {
         Array.isArray(m.supportedGenerationMethods) &&
         m.supportedGenerationMethods.includes('generateContent') &&
         /gemini-.*flash/i.test(m.name) &&
-        !/image|audio|tts|live|exp|thinking|embedding/i.test(m.name)
+        !/image|audio|tts|live|exp|thinking|embedding|omni/i.test(m.name)
       )
       .map((m) => m.name.replace(/^models\//, ''))
-      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      .sort((a, b) => {
+        const aLatest = a.includes('latest') ? 1 : 0;
+        const bLatest = b.includes('latest') ? 1 : 0;
+        if (aLatest !== bLatest) return bLatest - aLatest;
+        return b.localeCompare(a, undefined, { numeric: true });
+      });
 
     discoveredModelsCache = models.slice(0, 6);
     if (discoveredModelsCache.length > 0) {
@@ -364,13 +373,11 @@ function selectIgVisualLook(igTemplate, igCustomBgs, usedBgKeys7d, usedGradesTod
   const grade = pickUnused(IG_FILM_GRADES, usedGradesToday, (g) => g.id);
   usedGradesToday.add(grade.id);
 
-  // สุ่มภาษาสำหรับ IG: ไทย 75% / ผสมไทย-อังกฤษ 25% (เพื่อให้คนไทยอ่านอินและแชร์สตอรี่ง่าย)
   const langMode = Math.random() < 0.75 ? 'th' : 'mix';
 
   const photos = [];
   const bgKeys = [];
 
-  // ถ้าผู้ใช้อัปโหลดภาพลงโฟลเดอร์ backgrounds-ig/ ใน Supabase จะดึงมาใช้ก่อน
   const freshCustom = shuffle(igCustomBgs.filter((b) => !usedBgKeys7d.has(b.key)));
   for (let i = 0; i < igTemplate.photoCount; i++) {
     if (freshCustom.length > 0) {
@@ -419,14 +426,15 @@ async function callGeminiRaw(prompt) {
   const tried = new Set();
   const baseModels = [...new Set([
     GEMINI_MODEL,
+    'gemini-flash-latest',
+    'gemini-flash-lite-latest',
     'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
-    'gemini-2.0-flash'
+    'gemini-2.5-flash-lite'
   ])];
 
   const invokeModel = async (modelName) => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -439,16 +447,22 @@ async function callGeminiRaw(prompt) {
         if (!res.ok) {
           const errBody = (await res.text()).slice(0, 180);
           const err = new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
-          if (res.status === 404) throw Object.assign(err, { skipRetry: true });
+          // 404 (ไม่พบรุ่น) หรือ 429 (โควต้ารุ่นนี้เต็ม/ไม่เปิดให้แพ็กเกจฟรี) ข้ามไปรุ่นถัดไปทันทีไม่ต้องเสียเวลารอ
+          if (res.status === 404 || res.status === 429) {
+            throw Object.assign(err, { skipRetry: true });
+          }
           throw err;
         }
         const data = await res.json();
         const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         return JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
       } catch (err) {
-        if (err.skipRetry) throw err;
-        console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message}`);
-        if (attempt < 2) await sleep(attempt * 3000);
+        if (err.skipRetry) {
+          console.warn(`⏭️ Skipping ${modelName}: ${err.message.split('\n')[0]}`);
+          throw err;
+        }
+        console.warn(`⏳ Retry ${attempt}/3 on ${modelName}: ${err.message.split('\n')[0]}`);
+        if (attempt < 3) await sleep(attempt * 4000);
         else throw err;
       }
     }
@@ -483,7 +497,7 @@ ${buildFbLangInstruction(langMode)}
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 2. ห้ามใส่เครดิตหรืออีโมจิรกตาลงในเนื้อหาหลักบนภาพ (body)
-3. แคปชัน (caption) ห้ามก๊อปข้อความบนภาพมาวางซ้ำเด็ดขาด แต่ต้องเขียน "ต่อยอด/ขยายความ/เล่าเรื่องเสริม" ให้เข้ากับข้อความบนภาพ และต้องมีความยาวตามโจทย์แคปชันที่กำหนด
+3. แคปชัน (caption) ห้ามก๊อปข้อความบนภาพมาวางซ้ำเด็ดขาด แต่ต้องเขียน "ต่อยอด/ขยายความ/เล่าเรื่องเสริม" ให้สื่อสารถึงความหมายเดียวกับข้อความบนภาพ และต้องมีความยาวตามโจทย์แคปชันที่กำหนด
 4. ในแคปชันให้เว้นย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัดเพื่อให้อ่านสบายตาบนจอมือถือ ใช้อีโมจิแบบเรียบง่ายได้ไม่เกิน 1-2 ตัว (เช่น 🤍 🌿 ☀️)
 5. ตอบกลับเป็น JSON เท่านั้น:
 {
@@ -504,29 +518,32 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-async function generateIgWithGemini(igVisual, recentSamples, defaultCredit) {
+async function generateIgWithGemini(igVisual, igIndex, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const { template, langMode } = igVisual;
+  const captionGuide = IG_CAPTION_STYLES[igIndex % IG_CAPTION_STYLES.length];
   const langRule = langMode === 'mix'
-    ? 'ภาษา: เขียนเป็นภาษาไทยละมุน ๆ ผสมวลีภาษาอังกฤษสั้น ๆ ที่ดูมินิมอลและอินดี้ลงตัว'
-    : 'ภาษา: เขียนเป็นภาษาไทยล้วน สั้น ละมุน จริงใจ เหมือนเพจบันทึกความรู้สึก/รูปถ่ายฟิล์มบน Instagram ที่วัยรุ่นและวัยทำงานชอบแชร์ลง Story';
+    ? 'ภาษาบนภาพ (lines): เขียนเป็นภาษาไทยละมุน ๆ ผสมวลีภาษาอังกฤษสั้น ๆ ที่ดูมินิมอลลงตัว\nภาษาในแคปชัน (caption): เขียนเป็นภาษาไทยสละสลวยตามโจทย์แคปชัน โดยสอดแทรกวลีภาษาอังกฤษสั้น ๆ อย่างเป็นธรรมชาติ'
+    : 'ภาษาบนภาพและแคปชัน: เขียนเป็นภาษาไทยล้วน สละสลวย อบอุ่น จริงใจ เหมือนเพจนักเขียนความเรียงและบันทึกชีวิตบน Instagram';
 
-  const prompt = `คุณคือครีเอเตอร์สายถ่ายภาพและเขียนความรู้สึกบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
+  const prompt = `คุณคือครีเอเตอร์สายถ่ายภาพและนักเขียนความเรียงชื่อดังบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
 โจทย์ข้อความบนภาพ (${template.label}): ${template.promptGuide}
 จำนวนท่อนข้อความที่ต้องส่งกลับมาใน lines: ต้องมีจำนวนตรงเป๊ะ ${template.lineCount} รายการ
+โจทย์แคปชันโพสต์ Instagram (caption): ${captionGuide}
 ${langRule}
 
-กฎสำคัญ:
+กฎสำคัญที่ต้องทำตามอย่างเคร่งครัด:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 2. ข้อความบนภาพ (lines) ต้องสั้น กระชับ อ่านจบในพริบตา เหมือนซับไตเติลหนังหรือไดอารี่ภาพถ่าย ห้ามใส่เครดิตหรืออีโมจิใน lines
-3. แคปชัน Instagram (caption) ให้เขียนสั้น ๆ ละมุน ๆ 2-4 บรรทัด (ไม่ยาวเกินไป) ให้เข้ากับฟีลของภาพ ใส่อีโมจิแนวมินิมอลได้ 1 ตัว (เช่น 🎞️ ☁️ 🤍 🌙)
-4. ตอบกลับเป็น JSON เท่านั้น:
+3. แคปชัน Instagram (caption) ห้ามก๊อปข้อความใน lines มาวางซ้ำเฉย ๆ แต่ต้องเขียนเป็นคำสอน เรื่องเล่าสั้น หรือบทความที่ "ขยายความและสื่อสารถึงความหมายเดียวกับข้อความในภาพ" ให้ตรงความยาวตามโจทย์แคปชันด้านบน
+4. แบ่งย่อหน้าในแคปชันด้วย \\n\\n ทุก 2-3 บรรทัดให้อ่านสบายตาบนจอมือถือ ใช้อีโมจิเรียบง่ายได้ไม่เกิน 1-2 ตัว (เช่น 🎞️ ☁️ 🤍 🌙)
+5. ตอบกลับเป็น JSON เท่านั้น:
 {
   "title": "ชื่อธีมสั้น ๆ 2-4 คำสำหรับเก็บในคลัง",
   "lines": [${Array.from({ length: template.lineCount }, (_, i) => `"ข้อความท่อนที่ ${i + 1}"`).join(', ')}],
-  "caption": "แคปชันสั้นละมุนสำหรับโพสต์ลง Instagram (2-4 บรรทัด)",
-  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็ก IG ที่คนค้นหาบ่อยอีก 4 คำ (เช่น #ความรู้สึก #ท้องฟ้า #คำคมชีวิต #บันทึกความรู้สึก)"
+  "caption": "แคปชันโพสต์ Instagram ตามโจทย์ความยาวและสไตล์คำสอน/เรื่องเล่า/บทความที่กำหนดด้านบน (ใช้ \\n\\n คั่นย่อหน้า)",
+  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็ก IG ที่ตรงกับเนื้อหาอีก 4 คำ (เช่น #ความรู้สึก #คำคมชีวิต #บันทึกความรู้สึก #ฮีลใจ)"
 }`;
 
   const parsed = await callGeminiRaw(prompt);
@@ -539,7 +556,6 @@ ${avoidList || '(ยังไม่มี)'}
   }
   if (lines.length === 0) throw new Error('Invalid IG JSON payload');
 
-  // ปรับจำนวนท่อนให้ตรงกับจำนวนช่องภาพของเทมเพลตเสมอ
   if (template.lineCount === 1) {
     lines = [lines.join('\n')];
   } else {
@@ -595,7 +611,7 @@ async function fallbackFromVault(defaultCredit, lineCount = 1) {
     title: pick.title || '',
     lines,
     body: pick.body,
-    caption: `${pick.body}\n\nขอให้วันนี้เป็นวันที่ใจดีกับคุณนะครับ 🤍`,
+    caption: `บางครั้งชีวิตไม่ได้ต้องการให้เราเก่งกว่าใครในทุกวัน แค่ขอให้เราใจดีกับตัวเองในวันที่เหนื่อยก็พอแล้ว\n\n${pick.body}\n\nขอให้วันนี้เป็นวันที่อ่อนโยนกับหัวใจของคุณนะครับ 🤍`,
     hashtags: '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ',
     author_credit: pick.author_credit || defaultCredit
   };
@@ -631,9 +647,6 @@ function formatSignatureCredit(credit) {
   return `Cr.${raw}`;
 }
 
-// =========================================================
-// ตัววาดภาพ FACEBOOK (แนวเดิม 100%)
-// =========================================================
 function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
   const formattedBody = escapeHtml(body).replace(/\n/g, '<br>');
   const safeTitle = escapeHtml(title);
@@ -756,9 +769,6 @@ function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri
 </html>`;
 }
 
-// =========================================================
-// ตัววาดภาพ INSTAGRAM (6 สไตล์ + โลโก้ด้านบน + ชื่อเพจจางล่างกลาง)
-// =========================================================
 function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   const { template, grade, photos, fontFamily } = igVisual;
   const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
@@ -801,7 +811,6 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     }
   </style>`;
 
-  // 1) ฟิล์ม 3 ช่องแนวนอน (สไตล์ eeemalida / khunkhao.o.o)
   if (template.id === 'ig-film-3strip') {
     const panels = [0, 1, 2].map((i) => `
       <div class="strip">
@@ -833,7 +842,6 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </body></html>`;
   }
 
-  // 2) 4 การ์ดขอบมนพื้นดำ (สไตล์ eeemalida มุมซ้ายล่าง)
   if (template.id === 'ig-4cards-dark') {
     const cards = [0, 1, 2, 3].map((i) => `
       <div class="card">
@@ -865,7 +873,6 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </body></html>`;
   }
 
-  // 3) ภาพเดี่ยวฟิล์มหม่น + ซับไตเติลชิดล่าง (สไตล์ is.storyyyyy)
   if (template.id === 'ig-moody-single') {
     return `${commonHead}
     <style>
@@ -890,7 +897,6 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </body></html>`;
   }
 
-  // 4) วิวโปร่งสบายตา + ข้อความลอยกลางภาพ (สไตล์ _2003sky)
   if (template.id === 'ig-sky-minimal') {
     return `${commonHead}
     <style>
@@ -916,7 +922,6 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </body></html>`;
   }
 
-  // 5) โพลารอยด์ไดอารี่ (สไตล์เสริมแนว IG อบอุ่น/มินิมอล)
   if (template.id === 'ig-polaroid-diary') {
     return `${commonHead}
     <style>
@@ -951,7 +956,6 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </body></html>`;
   }
 
-  // 6) จอกว้างภาพยนตร์ 2.39:1 + ซับไตเติลเหลืองคลาสสิก
   return `${commonHead}
   <style>
     body { background: #070709; display: flex; flex-direction: column; justify-content: center; }
@@ -1079,9 +1083,6 @@ async function main() {
       const isInstagram = slot > fbLimit;
 
       if (!isInstagram) {
-        // ==========================================
-        // สล็อต 1-4: FACEBOOK (แนวเดิม + แคปชันสั้น-ยาว)
-        // ==========================================
         const blueprint = getFbBlueprintForSlot(slot);
         const visual = selectFbVisualLook(
           blueprint, fbCustomBgs, usedBgKeys7d, usedFontsToday,
@@ -1161,9 +1162,7 @@ async function main() {
         createdCount++;
         console.log(`✅ FB Slot ${slot} ready: ${pub.publicUrl}`);
       } else {
-        // ==========================================
-        // สล็อต 5-7: INSTAGRAM (สุ่ม 3 สไตล์ไม่ซ้ำกัน)
-        // ==========================================
+        const igIndex = slot - fbLimit - 1;
         const igTemplate = pickUnused(IG_TEMPLATES, usedIgTemplatesToday, (t) => t.id);
         usedIgTemplatesToday.add(igTemplate.id);
 
@@ -1172,7 +1171,7 @@ async function main() {
 
         let generated = null;
         try {
-          generated = await generateIgWithGemini(igVisual, recentSamples, defaultCredit);
+          generated = await generateIgWithGemini(igVisual, igIndex, recentSamples, defaultCredit);
         } catch (err) {
           console.warn(`⚠️ Gemini failed on IG slot ${slot}: ${err.message}. Falling back to vault.`);
         }
