@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าจากหน้าตั้งค่า 5 รูป)'
+        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าเริ่มต้น 7 รูป: FB 4 + IG 3)'
         required: false
         default: ''
       force_regenerate:
@@ -46,7 +46,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
           FORCE_QUOTA: ${{ github.event.inputs.quota }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate }}
         run: npm run generate
