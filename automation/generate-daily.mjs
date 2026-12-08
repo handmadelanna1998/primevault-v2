@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
@@ -56,15 +56,6 @@ const pickUnused = (pool, usedSet, keyFn = (x) => x) => {
   const fresh = pool.filter((item) => !usedSet.has(keyFn(item)));
   const source = fresh.length > 0 ? fresh : pool;
   return source[Math.floor(Math.random() * source.length)];
-};
-
-const shuffle = (arr) => {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 };
 
 function getBrandLogoDataUri() {
@@ -147,18 +138,20 @@ const GOOGLE_FONTS_URL =
 const FB_LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
 const FB_PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
 
-const CURATED_PHOTO_IDS = [
-  10, 11, 13, 14, 15, 16, 17, 18, 19, 28, 29, 37, 42, 48, 49, 54, 57, 65, 70, 74,
-  76, 82, 88, 92, 96, 103, 110, 116, 120, 128, 136, 142, 149, 152, 160, 164, 171,
-  175, 180, 184, 188, 192, 197, 201, 206, 211, 218, 225, 231, 238, 244, 250, 256
-];
+// คัดเฉพาะภาพวิวธรรมชาติ ท้องฟ้า ทะเล ภูเขา และบรรยากาศอบอุ่น (ตัดนาฬิกา จอยเกม โน้ตบุ๊ก กล้องออกทั้งหมด)
+const SCENIC_POOLS = {
+  nature:     [10, 11, 15, 17, 18, 19, 28, 29, 54, 70, 82, 83, 110, 116, 128, 152, 167, 190, 231, 256],
+  sky_sea:    [12, 13, 14, 16, 37, 74, 92, 120, 136, 164, 171, 179, 184, 211, 218, 244],
+  quiet_mood: [43, 49, 57, 76, 88, 103, 142, 188, 197, 206, 238]
+};
+const ALL_SCENIC_IDS = [...SCENIC_POOLS.nature, ...SCENIC_POOLS.sky_sea, ...SCENIC_POOLS.quiet_mood];
 
 const IG_FILM_GRADES = [
-  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.92)', subtitleColor: '#fff3c4' },
-  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.82) brightness(0.86) hue-rotate(-6deg)', subtitleColor: '#f5f5f4' },
-  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(1.02)', subtitleColor: '#fff5b8' },
-  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.94)', subtitleColor: '#ffffff' },
-  { id: 'midnight-blue', filter: 'contrast(1.12) saturate(0.85) brightness(0.82) hue-rotate(8deg)', subtitleColor: '#f8fafc' }
+  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.92)', subtitleColor: '#fff3c4', fallbackBg: 'linear-gradient(160deg, #3b2216 0%, #7c4427 55%, #1d120c 100%)' },
+  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.84) brightness(0.86) hue-rotate(-6deg)', subtitleColor: '#f5f5f4', fallbackBg: 'linear-gradient(160deg, #10241d 0%, #244034 55%, #0c1713 100%)' },
+  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(1.00)', subtitleColor: '#fff5b8', fallbackBg: 'linear-gradient(160deg, #274868 0%, #5b86ad 55%, #1d3247 100%)' },
+  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.94)', subtitleColor: '#ffffff', fallbackBg: 'linear-gradient(160deg, #2b221a 0%, #5c4632 55%, #191410 100%)' },
+  { id: 'midnight-blue', filter: 'contrast(1.10) saturate(0.88) brightness(0.84) hue-rotate(6deg)', subtitleColor: '#f8fafc', fallbackBg: 'linear-gradient(160deg, #0d1b2a 0%, #1b344d 55%, #09121c 100%)' }
 ];
 
 const THEMES = {
@@ -231,6 +224,7 @@ const IG_TEMPLATES = [
     label: 'ฟิล์ม 3 ช่อง',
     photoCount: 3,
     lineCount: 3,
+    preferredMoods: ['sky_sea', 'nature'],
     contentType: 'poem',
     categoryId: 'poem',
     promptGuide: 'เขียนประโยคซับไตเติลหนัง 3 ท่อนสั้น ๆ ที่ร้อยเรียงเป็นเรื่องเดียวกัน (ท่อนละ 5-12 คำ) โทนอบอุ่น เหงาเบา ๆ หรือปลอบใจ เช่น ท่อน 1 เกริ่นความรู้สึก, ท่อน 2 ขยายใจความ, ท่อน 3 ขมวดจบให้ซึ้งกินใจ'
@@ -240,6 +234,7 @@ const IG_TEMPLATES = [
     label: '4 การ์ดขอบมน',
     photoCount: 4,
     lineCount: 4,
+    preferredMoods: ['sky_sea', 'nature'],
     contentType: 'poem',
     categoryId: 'encourage',
     promptGuide: 'เขียนข้อความเล่าเรื่อง 4 จังหวะสั้น ๆ (จังหวะละ 4-10 คำ) สไตล์ไดอารี่ภาพถ่าย IG ที่อ่านไล่ลงมาจากบนลงล่างแล้วรู้สึกอบอุ่นหัวใจหรือฉุกคิดเรื่องการเติบโตและรักตัวเอง'
@@ -249,6 +244,7 @@ const IG_TEMPLATES = [
     label: 'ฟิล์มหม่นซับล่าง',
     photoCount: 1,
     lineCount: 1,
+    preferredMoods: ['nature', 'quiet_mood'],
     contentType: 'quote',
     categoryId: 'encourage',
     promptGuide: 'เขียนประโยคสั้นสไตล์เพจนักเขียน IG (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 22 คำ) จริงใจ ตรงใจคนโตแล้ว เช่น การเซฟใจตัวเอง การอยู่คนเดียวให้สบายใจ หรือความเหนื่อยที่พูดออกมาไม่ได้'
@@ -258,6 +254,7 @@ const IG_TEMPLATES = [
     label: 'วิวโปร่งกลางภาพ',
     photoCount: 1,
     lineCount: 1,
+    preferredMoods: ['sky_sea'],
     contentType: 'quote',
     categoryId: 'growth',
     promptGuide: 'เขียนถ้อยคำสั้นละมุนใจ (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) โทนท้องฟ้า ทะเล ความหวัง และการยิ้มให้ตัวเองในวันธรรมดา อ่านแล้วรู้สึกเบาสบายใจ'
@@ -267,6 +264,7 @@ const IG_TEMPLATES = [
     label: 'โพลารอยด์ไดอารี่',
     photoCount: 1,
     lineCount: 1,
+    preferredMoods: ['nature', 'sky_sea', 'quiet_mood'],
     contentType: 'article',
     categoryId: 'growth',
     promptGuide: 'เขียนบันทึกสั้นเหมือนจดไว้ใต้รูปโพลารอยด์ (2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 24 คำ) โทนบันทึกความทรงจำ คำขอบคุณตัวเอง หรือสิ่งที่ได้เรียนรู้จากช่วงเวลานี้'
@@ -276,6 +274,7 @@ const IG_TEMPLATES = [
     label: 'ซับหนังจอกว้าง',
     photoCount: 1,
     lineCount: 1,
+    preferredMoods: ['sky_sea', 'nature', 'quiet_mood'],
     contentType: 'philosopher',
     categoryId: 'brainflow',
     promptGuide: 'เขียนประโยคคมคายเหมือนซับไตเติลฉากจบของหนังดี ๆ สักเรื่อง (1-2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) อ่านแล้วเงียบคิดตามและอยากกดเซฟเก็บไว้'
@@ -297,7 +296,7 @@ async function discoverFlashModels() {
         Array.isArray(m.supportedGenerationMethods) &&
         m.supportedGenerationMethods.includes('generateContent') &&
         /gemini-.*flash/i.test(m.name) &&
-        !/image|audio|tts|live|exp|thinking|embedding|omni/i.test(m.name)
+        !/image|audio|tts|live|exp|thinking|embedding|omni|2\.5|2\.0/i.test(m.name)
       )
       .map((m) => m.name.replace(/^models\//, ''))
       .sort((a, b) => {
@@ -318,18 +317,58 @@ async function discoverFlashModels() {
   }
 }
 
-async function listBucketFolderImages(folder) {
-  const { data, error } = await supabase.storage.from('quote-images').list(folder, { limit: 120 });
+async function listCustomFbBackgrounds() {
+  const { data, error } = await supabase.storage.from('quote-images').list('backgrounds', { limit: 120 });
   if (error || !data) return [];
   return data
     .filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name))
     .map((f) => ({
-      key: `${folder}:${f.name}`,
-      imageUrl: supabase.storage.from('quote-images').getPublicUrl(`${folder}/${f.name}`).data.publicUrl
+      key: `backgrounds:${f.name}`,
+      imageUrl: supabase.storage.from('quote-images').getPublicUrl(`backgrounds/${f.name}`).data.publicUrl
     }));
 }
 
-function selectFbVisualLook(
+// ดาวน์โหลดและตรวจสอบรูปภาพก่อนวาด (แปลงเป็น Data URI เพื่อไม่ให้เกิดรูปเสียหรือช่องสีดำใน Playwright)
+async function fetchImageAsDataUri(url) {
+  try {
+    const res = await fetch(url, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.startsWith('image/')) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 4000) return null;
+    return `data:${contentType.split(';')[0]};base64,${buf.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveVerifiedScenicPhoto(pool, usedBgKeys7d, width = 1080, height = 1350) {
+  const triedLocal = new Set();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const searchPool = attempt < 5 ? pool : ALL_SCENIC_IDS;
+    const fresh = searchPool.filter((id) => !usedBgKeys7d.has(`photo:${id}`) && !triedLocal.has(id));
+    const source = fresh.length > 0 ? fresh : searchPool.filter((id) => !triedLocal.has(id));
+    if (source.length === 0) break;
+
+    const photoId = source[Math.floor(Math.random() * source.length)];
+    triedLocal.add(photoId);
+
+    const dataUri = await fetchImageAsDataUri(`https://picsum.photos/id/${photoId}/${width}/${height}`);
+    if (dataUri) {
+      const key = `photo:${photoId}`;
+      usedBgKeys7d.add(key);
+      return { key, dataUri };
+    }
+    console.warn(`⚠️ Scenic photo ID ${photoId} unavailable, retrying another...`);
+  }
+  return { key: 'gradient:fallback', dataUri: null };
+}
+
+async function selectFbVisualLook(
   blueprint, customBgs, usedBgKeys7d, usedFontsToday,
   usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
 ) {
@@ -349,51 +388,49 @@ function selectFbVisualLook(
   const themeKey = pickUnused(THEME_KEYS, usedBgKeys7d, (k) => `theme:${k}`);
 
   let bgKey = '';
-  let bgImageUrl = null;
+  let bgImageDataUri = null;
+
   const unusedCustom = customBgs.filter((b) => !usedBgKeys7d.has(b.key));
   if (unusedCustom.length > 0) {
     const pick = unusedCustom[Math.floor(Math.random() * unusedCustom.length)];
-    bgKey = pick.key;
-    bgImageUrl = pick.imageUrl;
-  } else {
-    const photoId = pickUnused(CURATED_PHOTO_IDS, usedBgKeys7d, (id) => `photo:${id}`);
-    bgKey = `photo:${photoId}`;
-    bgImageUrl = `https://picsum.photos/id/${photoId}/1080/1350`;
+    const uri = await fetchImageAsDataUri(pick.imageUrl);
+    if (uri) {
+      bgKey = pick.key;
+      bgImageDataUri = uri;
+      usedBgKeys7d.add(bgKey);
+    }
   }
 
-  usedBgKeys7d.add(bgKey);
+  if (!bgImageDataUri) {
+    const resolved = await resolveVerifiedScenicPhoto(ALL_SCENIC_IDS, usedBgKeys7d, 1080, 1350);
+    bgKey = resolved.key;
+    bgImageDataUri = resolved.dataUri;
+  }
 
   return {
-    bgKey, bgImageUrl, photoEffect, themeKey, layout, langMode, pairing,
+    bgKey, bgImageDataUri, photoEffect, themeKey, layout, langMode, pairing,
     styleRecord: `fb|${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}`
   };
 }
 
-function selectIgVisualLook(igTemplate, igCustomBgs, usedBgKeys7d, usedGradesToday) {
+async function selectIgVisualLook(igTemplate, usedBgKeys7d, usedGradesToday) {
   const grade = pickUnused(IG_FILM_GRADES, usedGradesToday, (g) => g.id);
   usedGradesToday.add(grade.id);
 
   const langMode = Math.random() < 0.75 ? 'th' : 'mix';
 
+  // เลือกโทนวิวเดียวกันให้ภาพทุกช่องใน 1 โพสต์คุมโทนสวยเข้ากัน
+  const moodKey = igTemplate.preferredMoods[Math.floor(Math.random() * igTemplate.preferredMoods.length)];
+  const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
+  const imgHeight = igTemplate.photoCount >= 3 ? 640 : 1350;
+
   const photos = [];
   const bgKeys = [];
 
-  const freshCustom = shuffle(igCustomBgs.filter((b) => !usedBgKeys7d.has(b.key)));
   for (let i = 0; i < igTemplate.photoCount; i++) {
-    if (freshCustom.length > 0) {
-      const pick = freshCustom.pop();
-      photos.push(pick.imageUrl);
-      bgKeys.push(pick.key);
-      usedBgKeys7d.add(pick.key);
-    } else {
-      const photoId = pickUnused(CURATED_PHOTO_IDS, usedBgKeys7d, (id) => `photo:${id}`);
-      const key = `photo:${photoId}`;
-      const w = 1080;
-      const h = igTemplate.photoCount >= 3 ? 640 : 1350;
-      photos.push(`https://picsum.photos/id/${photoId}/${w}/${h}`);
-      bgKeys.push(key);
-      usedBgKeys7d.add(key);
-    }
+    const resolved = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, imgHeight);
+    photos.push(resolved.dataUri);
+    bgKeys.push(resolved.key);
   }
 
   const igFonts = ['Prompt', 'Noto Serif Thai', 'Sarabun', 'Anuphan', 'IBM Plex Sans Thai', 'Mitr'];
@@ -426,10 +463,11 @@ async function callGeminiRaw(prompt) {
   const tried = new Set();
   const baseModels = [...new Set([
     GEMINI_MODEL,
-    'gemini-flash-latest',
+    'gemini-3.6-flash',
     'gemini-flash-lite-latest',
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite'
+    'gemini-flash-latest',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite'
   ])];
 
   const invokeModel = async (modelName) => {
@@ -447,7 +485,6 @@ async function callGeminiRaw(prompt) {
         if (!res.ok) {
           const errBody = (await res.text()).slice(0, 180);
           const err = new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
-          // 404 (ไม่พบรุ่น) หรือ 429 (โควต้ารุ่นนี้เต็ม/ไม่เปิดให้แพ็กเกจฟรี) ข้ามไปรุ่นถัดไปทันทีไม่ต้องเสียเวลารอ
           if (res.status === 404 || res.status === 429) {
             throw Object.assign(err, { skipRetry: true });
           }
@@ -654,7 +691,7 @@ function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri
   const safeBrand = escapeHtml(brandName);
 
   const t = THEMES[visual.themeKey] || THEMES['dark-luxury'];
-  const hasPhoto = Boolean(visual.bgImageUrl);
+  const hasPhoto = Boolean(visual.bgImageDataUri);
   const isLeft = visual.layout === 'editorial-left';
   const isMinimal = visual.layout === 'minimal-film';
 
@@ -750,7 +787,7 @@ function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri
   </style>
 </head>
 <body>
-  ${hasPhoto ? `<img class="bg-photo" src="${escapeHtml(visual.bgImageUrl)}" onerror="this.style.opacity='0'" alt="" /><div class="photo-overlay"></div>` : ''}
+  ${hasPhoto ? `<img class="bg-photo" src="${visual.bgImageDataUri}" alt="" /><div class="photo-overlay"></div>` : ''}
   <div class="grain"></div>
   <div class="frame">
     <div class="top-bar">
@@ -774,6 +811,8 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
   const fmtLine = (s = '') => escapeHtml(s).replace(/\n/g, '<br>');
   const fontStack = `'${fontFamily}', 'Prompt', 'Plus Jakarta Sans', sans-serif`;
+  const photoTag = (idx, cls = '') =>
+    photos[idx] ? `<img class="${cls}" src="${photos[idx]}" alt="" />` : '';
 
   const commonHead = `<!DOCTYPE html>
 <html lang="th">
@@ -814,14 +853,14 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   if (template.id === 'ig-film-3strip') {
     const panels = [0, 1, 2].map((i) => `
       <div class="strip">
-        <img src="${escapeHtml(photos[i] || photos[0])}" onerror="this.style.opacity='0'" alt="" />
+        ${photoTag(i)}
         <div class="strip-shade"></div>
         <div class="strip-sub">${fmtLine(lines[i] || '')}</div>
       </div>`).join('');
     return `${commonHead}
     <style>
       .strip-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; background: #0a0a0c; gap: 3px; }
-      .strip { position: relative; flex: 1; overflow: hidden; background: #1a1917; }
+      .strip { position: relative; flex: 1; overflow: hidden; background: ${grade.fallbackBg}; }
       .strip img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
       .strip-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.58) 100%); }
       .strip-sub {
@@ -845,7 +884,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   if (template.id === 'ig-4cards-dark') {
     const cards = [0, 1, 2, 3].map((i) => `
       <div class="card">
-        <img src="${escapeHtml(photos[i] || photos[0])}" onerror="this.style.opacity='0'" alt="" />
+        ${photoTag(i)}
         <div class="card-shade"></div>
         <div class="card-sub">${fmtLine(lines[i] || '')}</div>
       </div>`).join('');
@@ -853,7 +892,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     <style>
       body { background: #0a0a0c; padding: 96px 46px 76px; display: flex; flex-direction: column; }
       .cards-wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; }
-      .card { position: relative; flex: 1; border-radius: 22px; overflow: hidden; background: #19191c; box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
+      .card { position: relative; flex: 1; border-radius: 22px; overflow: hidden; background: ${grade.fallbackBg}; box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
       .card img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
       .card-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0.66) 100%); }
       .card-sub {
@@ -876,6 +915,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   if (template.id === 'ig-moody-single') {
     return `${commonHead}
     <style>
+      body { background: ${grade.fallbackBg}; }
       .full-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.08) saturate(0.86) brightness(0.82); transform: scale(1.02); }
       .vignette { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.08) 42%, rgba(0,0,0,0.72) 100%); }
       .sub-bottom {
@@ -888,7 +928,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </style>
     </head>
     <body>
-      <img class="full-img" src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      ${photoTag(0, 'full-img')}
       <div class="vignette"></div>
       <div class="sub-bottom">${fmtLine(lines[0])}</div>
       <div class="film-grain"></div>
@@ -900,6 +940,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   if (template.id === 'ig-sky-minimal') {
     return `${commonHead}
     <style>
+      body { background: ${grade.fallbackBg}; }
       .full-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(0.98) saturate(1.08) brightness(0.96); transform: scale(1.02); }
       .soft-wash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.42) 100%); }
       .center-note {
@@ -913,7 +954,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </style>
     </head>
     <body>
-      <img class="full-img" src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      ${photoTag(0, 'full-img')}
       <div class="soft-wash"></div>
       <div class="center-note"><div>${fmtLine(lines[0])}</div></div>
       <div class="film-grain"></div>
@@ -925,6 +966,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   if (template.id === 'ig-polaroid-diary') {
     return `${commonHead}
     <style>
+      body { background: ${grade.fallbackBg}; }
       .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) brightness(0.45) saturate(0.9); transform: scale(1.12); }
       .stage { position: relative; z-index: 10; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 120px 84px 104px; }
       .polaroid {
@@ -932,7 +974,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
         box-shadow: 0 30px 80px rgba(0,0,0,0.58);
         display: flex; flex-direction: column; gap: 36px;
       }
-      .p-photo-box { width: 100%; height: 760px; overflow: hidden; border-radius: 4px; background: #1e1d1b; }
+      .p-photo-box { width: 100%; height: 760px; overflow: hidden; border-radius: 4px; background: ${grade.fallbackBg}; }
       .p-photo-box img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; }
       .p-note {
         text-align: center; color: #2b2723; padding: 4px 20px;
@@ -943,10 +985,10 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
     </style>
     </head>
     <body>
-      <img class="backdrop" src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      ${photoTag(0, 'backdrop')}
       <div class="stage">
         <div class="polaroid">
-          <div class="p-photo-box"><img src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" /></div>
+          <div class="p-photo-box">${photoTag(0)}</div>
           <div class="p-note">${fmtLine(lines[0])}</div>
         </div>
       </div>
@@ -959,7 +1001,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   return `${commonHead}
   <style>
     body { background: #070709; display: flex; flex-direction: column; justify-content: center; }
-    .cinema-frame { position: relative; width: 1080px; height: 760px; overflow: hidden; background: #141416; }
+    .cinema-frame { position: relative; width: 1080px; height: 760px; overflow: hidden; background: ${grade.fallbackBg}; }
     .cinema-frame img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
     .cinema-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.06) 55%, rgba(0,0,0,0.68) 100%); }
     .cinema-sub {
@@ -974,7 +1016,7 @@ function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
   </head>
   <body>
     <div class="cinema-frame">
-      <img src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      ${photoTag(0)}
       <div class="cinema-shade"></div>
       <div class="cinema-sub">${fmtLine(lines[0])}</div>
     </div>
@@ -992,7 +1034,7 @@ async function waitForPageAssets(page, fontList) {
       return new Promise((resolve) => {
         img.onload = resolve;
         img.onerror = resolve;
-        setTimeout(resolve, 8000);
+        setTimeout(resolve, 6000);
       });
     }));
     for (const f of fonts) {
@@ -1020,10 +1062,19 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio | Date=${today} | Brand=${brandName} | FB=${fbLimit} + IG=${Math.max(0, totalQuota - fbLimit)} (Total=${totalQuota}) | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio | Date=${today} | Model=${GEMINI_MODEL} | Brand=${brandName} | FB=${fbLimit} + IG=${Math.max(0, totalQuota - fbLimit)} (Total=${totalQuota}) | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
-    console.log(`🔄 Clearing existing drops for ${today}...`);
+    console.log(`🔄 Clearing existing drops & storage images for ${today}...`);
+    const { data: folderFiles } = await supabase.storage.from('quote-images').list(today, { limit: 100 });
+    const pathsToRemove = (folderFiles || [])
+      .filter((f) => f.name && !f.name.startsWith('.'))
+      .map((f) => `${today}/${f.name}`);
+    if (pathsToRemove.length > 0) {
+      const { error: rmErr } = await supabase.storage.from('quote-images').remove(pathsToRemove);
+      if (rmErr) console.warn('⚠️ Failed to remove today storage files:', rmErr.message);
+      else console.log(`🗑️ Removed ${pathsToRemove.length} old image(s) from storage for ${today}`);
+    }
     const { error: delErr } = await supabase.from('daily_drops').delete().eq('drop_date', today);
     if (delErr) console.warn('⚠️ Failed to clear existing drops:', delErr.message);
   }
@@ -1060,11 +1111,7 @@ async function main() {
     }
   }
 
-  const [fbCustomBgs, igCustomBgs] = await Promise.all([
-    listBucketFolderImages('backgrounds'),
-    listBucketFolderImages('backgrounds-ig')
-  ]);
-
+  const fbCustomBgs = await listCustomFbBackgrounds();
   const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(24);
   const recentSamples = (recentRows || []).map((r) => r.body);
 
@@ -1084,7 +1131,7 @@ async function main() {
 
       if (!isInstagram) {
         const blueprint = getFbBlueprintForSlot(slot);
-        const visual = selectFbVisualLook(
+        const visual = await selectFbVisualLook(
           blueprint, fbCustomBgs, usedBgKeys7d, usedFontsToday,
           usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
         );
@@ -1166,7 +1213,7 @@ async function main() {
         const igTemplate = pickUnused(IG_TEMPLATES, usedIgTemplatesToday, (t) => t.id);
         usedIgTemplatesToday.add(igTemplate.id);
 
-        const igVisual = selectIgVisualLook(igTemplate, igCustomBgs, usedBgKeys7d, usedIgGradesToday);
+        const igVisual = await selectIgVisualLook(igTemplate, usedBgKeys7d, usedIgGradesToday);
         console.log(`📸 Slot ${slot}/${totalQuota} [IG • ${igTemplate.label} / ${igVisual.grade.id}] -> ${igVisual.styleRecord}`);
 
         let generated = null;
