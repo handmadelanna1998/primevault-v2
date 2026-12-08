@@ -15,6 +15,10 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
+const FB_DEFAULT_QUOTA = 4;
+const IG_DEFAULT_QUOTA = 3;
+const TOTAL_DEFAULT_QUOTA = FB_DEFAULT_QUOTA + IG_DEFAULT_QUOTA; // 7 รูป/วัน
+
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.error('❌ Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
   process.exit(1);
@@ -31,6 +35,12 @@ const getBangkokDateString = (offsetDays = 0) =>
     new Date(Date.now() + offsetDays * 86400000)
   );
 
+const getDayOfYear = () => {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  return Math.floor((now - start) / 86400000);
+};
+
 const hashText = (text) =>
   crypto.createHash('sha256').update(text.trim().replace(/\s+/g, ' ')).digest('hex');
 
@@ -46,6 +56,15 @@ const pickUnused = (pool, usedSet, keyFn = (x) => x) => {
   const fresh = pool.filter((item) => !usedSet.has(keyFn(item)));
   const source = fresh.length > 0 ? fresh : pool;
   return source[Math.floor(Math.random() * source.length)];
+};
+
+const shuffle = (arr) => {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 };
 
 function getBrandLogoDataUri() {
@@ -125,13 +144,22 @@ const GOOGLE_FONTS_URL =
     'family=Sarabun:wght@400;600', 'family=Space+Grotesk:wght@400;600', 'family=Sriracha'
   ].join('&') + '&display=swap';
 
-const LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
-const PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
+const FB_LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
+const FB_PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
 
 const CURATED_PHOTO_IDS = [
   10, 11, 13, 14, 15, 16, 17, 18, 19, 28, 29, 37, 42, 48, 49, 54, 57, 65, 70, 74,
   76, 82, 88, 92, 96, 103, 110, 116, 120, 128, 136, 142, 149, 152, 160, 164, 171,
   175, 180, 184, 188, 192, 197, 201, 206, 211, 218, 225, 231, 238, 244, 250, 256
+];
+
+// โทนสีฟิล์มสำหรับ IG เพื่อให้ภาพในช่องย่อย (3 ช่อง / 4 การ์ด) คุมโทนเดียวกันเหมือนฟิล์มม้วนเดียว
+const IG_FILM_GRADES = [
+  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.92)', subtitleColor: '#fff3c4' },
+  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.82) brightness(0.86) hue-rotate(-6deg)', subtitleColor: '#f5f5f4' },
+  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(1.02)', subtitleColor: '#fff5b8' },
+  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.94)', subtitleColor: '#ffffff' },
+  { id: 'midnight-blue', filter: 'contrast(1.12) saturate(0.85) brightness(0.82) hue-rotate(8deg)', subtitleColor: '#f8fafc' }
 ];
 
 const THEMES = {
@@ -147,9 +175,9 @@ const THEMES = {
 const THEME_KEYS = Object.keys(THEMES);
 
 // =========================================================
-// กำหนดโจทย์รูป + โจทย์แคปชันสั้น-กลาง-ยาวสลับกันทั้ง 5 สล็อต
+// โจทย์ฝั่ง FACEBOOK (4 สล็อต: สไตล์เดิม + แคปชันสั้น-กลาง-ยาว)
 // =========================================================
-const SLOT_BLUEPRINTS = [
+const FB_BLUEPRINTS_BASE = [
   {
     type: 'quote',
     categoryId: 'encourage',
@@ -179,6 +207,74 @@ const SLOT_BLUEPRINTS = [
     categoryId: 'growth',
     promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและการค่อยๆ เติบโต',
     captionGuide: '【แคปชันจดหมายถึงชีวิตก่อนนอน 8-12 บรรทัด / 2-3 ย่อหน้า】เขียนในน้ำเสียงสงบ อ่อนโยน เหมือนบทความอ่านก่อนนอน ชวนผู้อ่านค่อย ๆ วางเรื่องหนักใจของวันนี้ลง ให้อภัยตัวเองในสิ่งที่ทำไม่ทันหรือพลาดไป และขอบคุณตัวเองที่อดทนมาได้จนจบวัน ปิดท้ายด้วยคำอวยพรสั้น ๆ ให้คืนนี้หลับสบาย (ใช้ \\n\\n คั่นย่อหน้า)'
+  }
+];
+
+function getFbBlueprintForSlot(slot) {
+  // สล็อต 1-3 คงที่ (สั้น/กลาง/กลอน), สล็อต 4 สลับระหว่างบทความยาว(teaching) กับจดหมายก่อนนอน(article) วันเว้นวัน
+  if (slot === 1) return FB_BLUEPRINTS_BASE[0];
+  if (slot === 2) return FB_BLUEPRINTS_BASE[1];
+  if (slot === 3) return FB_BLUEPRINTS_BASE[2];
+  return getDayOfYear() % 2 === 0 ? FB_BLUEPRINTS_BASE[3] : FB_BLUEPRINTS_BASE[4];
+}
+
+// =========================================================
+// โจทย์ฝั่ง INSTAGRAM (6 สไตล์หลากหลาย สุ่มวันละ 3 แบบไม่ซ้ำกัน)
+// =========================================================
+const IG_TEMPLATES = [
+  {
+    id: 'ig-film-3strip',
+    label: 'ฟิล์ม 3 ช่อง',
+    photoCount: 3,
+    lineCount: 3,
+    contentType: 'poem',
+    categoryId: 'poem',
+    promptGuide: 'เขียนประโยคซับไตเติลหนัง 3 ท่อนสั้น ๆ ที่ร้อยเรียงเป็นเรื่องเดียวกัน (ท่อนละ 5-12 คำ) โทนอบอุ่น เหงาเบา ๆ หรือปลอบใจ เช่น ท่อน 1 เกริ่นความรู้สึก, ท่อน 2 ขยายใจความ, ท่อน 3 ขมวดจบให้ซึ้งกินใจ'
+  },
+  {
+    id: 'ig-4cards-dark',
+    label: '4 การ์ดขอบมน',
+    photoCount: 4,
+    lineCount: 4,
+    contentType: 'poem',
+    categoryId: 'encourage',
+    promptGuide: 'เขียนข้อความเล่าเรื่อง 4 จังหวะสั้น ๆ (จังหวะละ 4-10 คำ) สไตล์ไดอารี่ภาพถ่าย IG ที่อ่านไล่ลงมาจากบนลงล่างแล้วรู้สึกอบอุ่นหัวใจหรือฉุกคิดเรื่องการเติบโตและรักตัวเอง'
+  },
+  {
+    id: 'ig-moody-single',
+    label: 'ฟิล์มหม่นซับล่าง',
+    photoCount: 1,
+    lineCount: 1,
+    contentType: 'quote',
+    categoryId: 'encourage',
+    promptGuide: 'เขียนประโยคสั้นสไตล์เพจนักเขียน IG (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 22 คำ) จริงใจ ตรงใจคนโตแล้ว เช่น การเซฟใจตัวเอง การอยู่คนเดียวให้สบายใจ หรือความเหนื่อยที่พูดออกมาไม่ได้'
+  },
+  {
+    id: 'ig-sky-minimal',
+    label: 'วิวโปร่งกลางภาพ',
+    photoCount: 1,
+    lineCount: 1,
+    contentType: 'quote',
+    categoryId: 'growth',
+    promptGuide: 'เขียนถ้อยคำสั้นละมุนใจ (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) โทนท้องฟ้า ทะเล ความหวัง และการยิ้มให้ตัวเองในวันธรรมดา อ่านแล้วรู้สึกเบาสบายใจ'
+  },
+  {
+    id: 'ig-polaroid-diary',
+    label: 'โพลารอยด์ไดอารี่',
+    photoCount: 1,
+    lineCount: 1,
+    contentType: 'article',
+    categoryId: 'growth',
+    promptGuide: 'เขียนบันทึกสั้นเหมือนจดไว้ใต้รูปโพลารอยด์ (2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 24 คำ) โทนบันทึกความทรงจำ คำขอบคุณตัวเอง หรือสิ่งที่ได้เรียนรู้จากช่วงเวลานี้'
+  },
+  {
+    id: 'ig-cinema-letterbox',
+    label: 'ซับหนังจอกว้าง',
+    photoCount: 1,
+    lineCount: 1,
+    contentType: 'philosopher',
+    categoryId: 'brainflow',
+    promptGuide: 'เขียนประโยคคมคายเหมือนซับไตเติลฉากจบของหนังดี ๆ สักเรื่อง (1-2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) อ่านแล้วเงียบคิดตามและอยากกดเซฟเก็บไว้'
   }
 ];
 
@@ -213,18 +309,18 @@ async function discoverFlashModels() {
   }
 }
 
-async function listCustomBackgrounds() {
-  const { data, error } = await supabase.storage.from('quote-images').list('backgrounds', { limit: 100 });
+async function listBucketFolderImages(folder) {
+  const { data, error } = await supabase.storage.from('quote-images').list(folder, { limit: 120 });
   if (error || !data) return [];
   return data
     .filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name))
     .map((f) => ({
-      key: `custom:${f.name}`,
-      imageUrl: supabase.storage.from('quote-images').getPublicUrl(`backgrounds/${f.name}`).data.publicUrl
+      key: `${folder}:${f.name}`,
+      imageUrl: supabase.storage.from('quote-images').getPublicUrl(`${folder}/${f.name}`).data.publicUrl
     }));
 }
 
-function selectVisualLook(
+function selectFbVisualLook(
   blueprint, customBgs, usedBgKeys7d, usedFontsToday,
   usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
 ) {
@@ -232,10 +328,10 @@ function selectVisualLook(
   const pairing = pickUnused(moodFonts.length ? moodFonts : FONT_PAIRINGS, usedFontsToday, (f) => f.id);
   usedFontsToday.add(pairing.id);
 
-  const layout = pickUnused(LAYOUTS, usedLayoutsToday);
+  const layout = pickUnused(FB_LAYOUTS, usedLayoutsToday);
   usedLayoutsToday.add(layout);
 
-  const photoEffect = pickUnused(PHOTO_EFFECTS, usedEffectsToday);
+  const photoEffect = pickUnused(FB_PHOTO_EFFECTS, usedEffectsToday);
   usedEffectsToday.add(photoEffect);
 
   const langMode = pickLangModeByRatio(langWeights, usedLangsToday);
@@ -260,11 +356,55 @@ function selectVisualLook(
 
   return {
     bgKey, bgImageUrl, photoEffect, themeKey, layout, langMode, pairing,
-    styleRecord: `${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}`
+    styleRecord: `fb|${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}`
   };
 }
 
-function buildLangInstruction(langMode) {
+function selectIgVisualLook(igTemplate, igCustomBgs, usedBgKeys7d, usedGradesToday) {
+  const grade = pickUnused(IG_FILM_GRADES, usedGradesToday, (g) => g.id);
+  usedGradesToday.add(grade.id);
+
+  // สุ่มภาษาสำหรับ IG: ไทย 75% / ผสมไทย-อังกฤษ 25% (เพื่อให้คนไทยอ่านอินและแชร์สตอรี่ง่าย)
+  const langMode = Math.random() < 0.75 ? 'th' : 'mix';
+
+  const photos = [];
+  const bgKeys = [];
+
+  // ถ้าผู้ใช้อัปโหลดภาพลงโฟลเดอร์ backgrounds-ig/ ใน Supabase จะดึงมาใช้ก่อน
+  const freshCustom = shuffle(igCustomBgs.filter((b) => !usedBgKeys7d.has(b.key)));
+  for (let i = 0; i < igTemplate.photoCount; i++) {
+    if (freshCustom.length > 0) {
+      const pick = freshCustom.pop();
+      photos.push(pick.imageUrl);
+      bgKeys.push(pick.key);
+      usedBgKeys7d.add(pick.key);
+    } else {
+      const photoId = pickUnused(CURATED_PHOTO_IDS, usedBgKeys7d, (id) => `photo:${id}`);
+      const key = `photo:${photoId}`;
+      const w = 1080;
+      const h = igTemplate.photoCount >= 3 ? 640 : 1350;
+      photos.push(`https://picsum.photos/id/${photoId}/${w}/${h}`);
+      bgKeys.push(key);
+      usedBgKeys7d.add(key);
+    }
+  }
+
+  const igFonts = ['Prompt', 'Noto Serif Thai', 'Sarabun', 'Anuphan', 'IBM Plex Sans Thai', 'Mitr'];
+  const fontFamily = igTemplate.id === 'ig-polaroid-diary'
+    ? 'Sriracha'
+    : igFonts[Math.floor(Math.random() * igFonts.length)];
+
+  return {
+    template: igTemplate,
+    grade,
+    langMode,
+    photos,
+    fontFamily,
+    styleRecord: `ig|${igTemplate.id}|${grade.id}|${bgKeys[0]}|${langMode}`
+  };
+}
+
+function buildFbLangInstruction(langMode) {
   if (langMode === 'en') {
     return 'ภาษาบนภาพ (title, body): เขียนเป็นภาษาอังกฤษล้วนที่สละสลวย ระดับนักเขียนสากล\nภาษาในแคปชัน (caption): เปิดประโยคแรกด้วยการแปล/ตีความข้อความบนภาพเป็นภาษาไทยอย่างสละสลวย แล้วเขียนขยายความต่อเป็นภาษาไทยตามโจทย์แคปชันด้านล่างเพื่อให้คนอ่านชาวไทยเข้าถึงและอินได้ลึกซึ้ง';
   }
@@ -274,57 +414,70 @@ function buildLangInstruction(langMode) {
   return 'ภาษาบนภาพและแคปชัน: เขียนเป็นภาษาไทยที่สละสลวย ลึกซึ้ง สะกดถูกต้อง 100% เป็นธรรมชาติเหมือนนักเขียนมืออาชีพ';
 }
 
-async function callSingleGeminiModel(modelName, prompt, defaultCredit) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.9, responseMimeType: 'application/json' }
-        })
-      });
+async function callGeminiRaw(prompt) {
+  if (!GEMINI_API_KEY) return null;
+  const tried = new Set();
+  const baseModels = [...new Set([
+    GEMINI_MODEL,
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash'
+  ])];
 
-      if (!res.ok) {
-        const errBody = (await res.text()).slice(0, 180);
-        const err = new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
-        if (res.status === 404) throw Object.assign(err, { skipRetry: true });
-        throw err;
+  const invokeModel = async (modelName) => {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.92, responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) {
+          const errBody = (await res.text()).slice(0, 180);
+          const err = new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
+          if (res.status === 404) throw Object.assign(err, { skipRetry: true });
+          throw err;
+        }
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
+      } catch (err) {
+        if (err.skipRetry) throw err;
+        console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message}`);
+        if (attempt < 2) await sleep(attempt * 3000);
+        else throw err;
       }
-
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
-      if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid JSON payload');
-
-      return {
-        title: (parsed.title || '').trim(),
-        body: parsed.body.trim(),
-        caption: (parsed.caption || parsed.body).trim(),
-        hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ').trim(),
-        author_credit: defaultCredit
-      };
-    } catch (err) {
-      if (err.skipRetry) throw err;
-      console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message}`);
-      if (attempt < 2) await sleep(attempt * 3000);
-      else throw err;
     }
+    return null;
+  };
+
+  let lastError = null;
+  for (const modelName of baseModels) {
+    tried.add(modelName);
+    try { return await invokeModel(modelName); } catch (err) { lastError = err; }
   }
-  return null;
+
+  const discovered = await discoverFlashModels();
+  for (const modelName of discovered) {
+    if (tried.has(modelName)) continue;
+    tried.add(modelName);
+    try { return await invokeModel(modelName); } catch (err) { lastError = err; }
+  }
+
+  throw lastError || new Error('All Gemini models failed');
 }
 
-async function generateWithGemini(blueprint, langMode, recentSamples, defaultCredit) {
-  if (!GEMINI_API_KEY) return null;
+async function generateFbWithGemini(blueprint, langMode, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
-
   const prompt = `คุณคือนักเขียนความเรียงและเจ้าของเพจ Facebook ชื่อดังระดับหลายแสนผู้ติดตาม ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE." (โทนอบอุ่น ลึกซึ้ง จริงใจ ไม่ประดิษฐ์ ไม่สั่งสอนเหมือนตำรา)
 
 โจทย์ข้อความบนภาพ (body): ${blueprint.promptGuide}
 โจทย์แคปชันโพสต์ Facebook (caption): ${blueprint.captionGuide}
-${buildLangInstruction(langMode)}
+${buildFbLangInstruction(langMode)}
 
 กฎสำคัญที่ต้องทำตามอย่างเคร่งครัด:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
@@ -340,39 +493,73 @@ ${avoidList || '(ยังไม่มี)'}
   "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็กที่ตรงกับเนื้อหาอีก 2 คำ (รวมทั้งหมด 4 คำ)"
 }`;
 
-  const tried = new Set();
-  const baseModels = [...new Set([
-    GEMINI_MODEL,
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
-    'gemini-2.0-flash'
-  ])];
-
-  let lastError = null;
-  for (const modelName of baseModels) {
-    tried.add(modelName);
-    try {
-      return await callSingleGeminiModel(modelName, prompt, defaultCredit);
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  const discovered = await discoverFlashModels();
-  for (const modelName of discovered) {
-    if (tried.has(modelName)) continue;
-    tried.add(modelName);
-    try {
-      return await callSingleGeminiModel(modelName, prompt, defaultCredit);
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  throw lastError || new Error('All Gemini models failed');
+  const parsed = await callGeminiRaw(prompt);
+  if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid FB JSON payload');
+  return {
+    title: (parsed.title || '').trim(),
+    body: parsed.body.trim(),
+    caption: (parsed.caption || parsed.body).trim(),
+    hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ').trim(),
+    author_credit: defaultCredit
+  };
 }
 
-async function fallbackFromVault(defaultCredit) {
+async function generateIgWithGemini(igVisual, recentSamples, defaultCredit) {
+  const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
+  const { template, langMode } = igVisual;
+  const langRule = langMode === 'mix'
+    ? 'ภาษา: เขียนเป็นภาษาไทยละมุน ๆ ผสมวลีภาษาอังกฤษสั้น ๆ ที่ดูมินิมอลและอินดี้ลงตัว'
+    : 'ภาษา: เขียนเป็นภาษาไทยล้วน สั้น ละมุน จริงใจ เหมือนเพจบันทึกความรู้สึก/รูปถ่ายฟิล์มบน Instagram ที่วัยรุ่นและวัยทำงานชอบแชร์ลง Story';
+
+  const prompt = `คุณคือครีเอเตอร์สายถ่ายภาพและเขียนความรู้สึกบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
+โจทย์ข้อความบนภาพ (${template.label}): ${template.promptGuide}
+จำนวนท่อนข้อความที่ต้องส่งกลับมาใน lines: ต้องมีจำนวนตรงเป๊ะ ${template.lineCount} รายการ
+${langRule}
+
+กฎสำคัญ:
+1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
+${avoidList || '(ยังไม่มี)'}
+2. ข้อความบนภาพ (lines) ต้องสั้น กระชับ อ่านจบในพริบตา เหมือนซับไตเติลหนังหรือไดอารี่ภาพถ่าย ห้ามใส่เครดิตหรืออีโมจิใน lines
+3. แคปชัน Instagram (caption) ให้เขียนสั้น ๆ ละมุน ๆ 2-4 บรรทัด (ไม่ยาวเกินไป) ให้เข้ากับฟีลของภาพ ใส่อีโมจิแนวมินิมอลได้ 1 ตัว (เช่น 🎞️ ☁️ 🤍 🌙)
+4. ตอบกลับเป็น JSON เท่านั้น:
+{
+  "title": "ชื่อธีมสั้น ๆ 2-4 คำสำหรับเก็บในคลัง",
+  "lines": [${Array.from({ length: template.lineCount }, (_, i) => `"ข้อความท่อนที่ ${i + 1}"`).join(', ')}],
+  "caption": "แคปชันสั้นละมุนสำหรับโพสต์ลง Instagram (2-4 บรรทัด)",
+  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็ก IG ที่คนค้นหาบ่อยอีก 4 คำ (เช่น #ความรู้สึก #ท้องฟ้า #คำคมชีวิต #บันทึกความรู้สึก)"
+}`;
+
+  const parsed = await callGeminiRaw(prompt);
+  let lines = Array.isArray(parsed?.lines)
+    ? parsed.lines.map((s) => String(s || '').trim()).filter(Boolean)
+    : [];
+
+  if (lines.length === 0 && typeof parsed?.body === 'string') {
+    lines = parsed.body.split('\n').map((s) => s.trim()).filter(Boolean);
+  }
+  if (lines.length === 0) throw new Error('Invalid IG JSON payload');
+
+  // ปรับจำนวนท่อนให้ตรงกับจำนวนช่องภาพของเทมเพลตเสมอ
+  if (template.lineCount === 1) {
+    lines = [lines.join('\n')];
+  } else {
+    while (lines.length < template.lineCount) {
+      lines.push(lines[lines.length - 1]);
+    }
+    lines = lines.slice(0, template.lineCount);
+  }
+
+  return {
+    title: (parsed.title || template.label).trim(),
+    lines,
+    body: lines.join('\n'),
+    caption: (parsed.caption || lines[0]).trim(),
+    hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #ความรู้สึก #คำคมชีวิต #บันทึกความรู้สึก #ฮีลใจ').trim(),
+    author_credit: defaultCredit
+  };
+}
+
+async function fallbackFromVault(defaultCredit, lineCount = 1) {
   let { data } = await supabase
     .from('contents')
     .select('id, title, body, author_credit')
@@ -391,11 +578,24 @@ async function fallbackFromVault(defaultCredit) {
 
   if (!data || data.length === 0) return null;
   const pick = data[Math.floor(Math.random() * data.length)];
+
+  let lines = [pick.body];
+  if (lineCount > 1) {
+    const rawParts = pick.body.split(/[\n ]+/).filter(Boolean);
+    const chunkSize = Math.max(1, Math.ceil(rawParts.length / lineCount));
+    lines = [];
+    for (let i = 0; i < lineCount; i++) {
+      const seg = rawParts.slice(i * chunkSize, (i + 1) * chunkSize).join(' ').trim();
+      lines.push(seg || pick.body);
+    }
+  }
+
   return {
     existingContentId: pick.id,
     title: pick.title || '',
+    lines,
     body: pick.body,
-    caption: `${pick.body}\n\nขอให้วันนี้เป็นวันที่ใจดีกับคุณนะครับ ค่อย ๆ เดิน ค่อย ๆ เติบโตไปในจังหวะของตัวเอง 🤍`,
+    caption: `${pick.body}\n\nขอให้วันนี้เป็นวันที่ใจดีกับคุณนะครับ 🤍`,
     hashtags: '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ',
     author_credit: pick.author_credit || defaultCredit
   };
@@ -431,7 +631,10 @@ function formatSignatureCredit(credit) {
   return `Cr.${raw}`;
 }
 
-function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
+// =========================================================
+// ตัววาดภาพ FACEBOOK (แนวเดิม 100%)
+// =========================================================
+function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
   const formattedBody = escapeHtml(body).replace(/\n/g, '<br>');
   const safeTitle = escapeHtml(title);
   const safeCredit = escapeHtml(formatSignatureCredit(credit));
@@ -534,7 +737,7 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
   </style>
 </head>
 <body>
-  ${hasPhoto ? `<img id="bgPhoto" class="bg-photo" src="${escapeHtml(visual.bgImageUrl)}" alt="" /><div class="photo-overlay"></div>` : ''}
+  ${hasPhoto ? `<img class="bg-photo" src="${escapeHtml(visual.bgImageUrl)}" onerror="this.style.opacity='0'" alt="" /><div class="photo-overlay"></div>` : ''}
   <div class="grain"></div>
   <div class="frame">
     <div class="top-bar">
@@ -553,19 +756,267 @@ function buildPosterHtml({ visual, title, body, credit, brandName, logoDataUri }
 </html>`;
 }
 
+// =========================================================
+// ตัววาดภาพ INSTAGRAM (6 สไตล์ + โลโก้ด้านบน + ชื่อเพจจางล่างกลาง)
+// =========================================================
+function buildIgPosterHtml({ igVisual, lines, brandName, logoDataUri }) {
+  const { template, grade, photos, fontFamily } = igVisual;
+  const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
+  const fmtLine = (s = '') => escapeHtml(s).replace(/\n/g, '<br>');
+  const fontStack = `'${fontFamily}', 'Prompt', 'Plus Jakarta Sans', sans-serif`;
+
+  const commonHead = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="${GOOGLE_FONTS_URL}" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1080px; height: 1350px; background: #0d0d0f; color: #ffffff;
+      font-family: ${fontStack}; position: relative; overflow: hidden;
+    }
+    .film-grain {
+      position: absolute; inset: 0; z-index: 40; pointer-events: none; opacity: 0.045;
+      background-image: radial-gradient(#ffffff 1px, transparent 0);
+      background-size: 5px 5px;
+    }
+    .ig-top-logo {
+      position: absolute; z-index: 50; width: 58px; height: 58px; border-radius: 16px;
+      overflow: hidden; background: #f5f0e6;
+      border: 1.5px solid rgba(255,255,255,0.42);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.42);
+      opacity: 0.90;
+    }
+    .ig-top-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ig-bottom-brand {
+      position: absolute; left: 0; right: 0; bottom: 22px; z-index: 50;
+      text-align: center; font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
+      font-size: 20px; font-weight: 400; letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.48);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+    }
+  </style>`;
+
+  // 1) ฟิล์ม 3 ช่องแนวนอน (สไตล์ eeemalida / khunkhao.o.o)
+  if (template.id === 'ig-film-3strip') {
+    const panels = [0, 1, 2].map((i) => `
+      <div class="strip">
+        <img src="${escapeHtml(photos[i] || photos[0])}" onerror="this.style.opacity='0'" alt="" />
+        <div class="strip-shade"></div>
+        <div class="strip-sub">${fmtLine(lines[i] || '')}</div>
+      </div>`).join('');
+    return `${commonHead}
+    <style>
+      .strip-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; background: #0a0a0c; gap: 3px; }
+      .strip { position: relative; flex: 1; overflow: hidden; background: #1a1917; }
+      .strip img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
+      .strip-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.58) 100%); }
+      .strip-sub {
+        position: absolute; left: 56px; right: 56px; bottom: 48px; z-index: 10;
+        text-align: center; font-size: 27px; font-weight: 500; line-height: 1.55;
+        color: ${grade.subtitleColor};
+        text-shadow: 0 2px 10px rgba(0,0,0,0.92), 0 0 22px rgba(0,0,0,0.65);
+      }
+      .strip:last-child .strip-sub { bottom: 68px; }
+      .ig-top-logo { top: 26px; left: 28px; }
+    </style>
+    </head>
+    <body>
+      <div class="strip-wrap">${panels}</div>
+      <div class="film-grain"></div>
+      <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+      <div class="ig-bottom-brand">${safeBrandFooter}</div>
+    </body></html>`;
+  }
+
+  // 2) 4 การ์ดขอบมนพื้นดำ (สไตล์ eeemalida มุมซ้ายล่าง)
+  if (template.id === 'ig-4cards-dark') {
+    const cards = [0, 1, 2, 3].map((i) => `
+      <div class="card">
+        <img src="${escapeHtml(photos[i] || photos[0])}" onerror="this.style.opacity='0'" alt="" />
+        <div class="card-shade"></div>
+        <div class="card-sub">${fmtLine(lines[i] || '')}</div>
+      </div>`).join('');
+    return `${commonHead}
+    <style>
+      body { background: #0a0a0c; padding: 96px 46px 76px; display: flex; flex-direction: column; }
+      .cards-wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+      .card { position: relative; flex: 1; border-radius: 22px; overflow: hidden; background: #19191c; box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
+      .card img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
+      .card-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0.66) 100%); }
+      .card-sub {
+        position: absolute; left: 36px; right: 36px; bottom: 26px; z-index: 10;
+        text-align: center; font-size: 25px; font-weight: 500; line-height: 1.48;
+        color: ${grade.subtitleColor};
+        text-shadow: 0 2px 10px rgba(0,0,0,0.92);
+      }
+      .ig-top-logo { top: 22px; left: 50%; transform: translateX(-50%); width: 54px; height: 54px; border-radius: 15px; }
+    </style>
+    </head>
+    <body>
+      <div class="cards-wrap">${cards}</div>
+      <div class="film-grain"></div>
+      <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+      <div class="ig-bottom-brand">${safeBrandFooter}</div>
+    </body></html>`;
+  }
+
+  // 3) ภาพเดี่ยวฟิล์มหม่น + ซับไตเติลชิดล่าง (สไตล์ is.storyyyyy)
+  if (template.id === 'ig-moody-single') {
+    return `${commonHead}
+    <style>
+      .full-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.08) saturate(0.86) brightness(0.82); transform: scale(1.02); }
+      .vignette { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.08) 42%, rgba(0,0,0,0.72) 100%); }
+      .sub-bottom {
+        position: absolute; left: 76px; right: 76px; bottom: 118px; z-index: 15;
+        text-align: center; font-size: 30px; font-weight: 400; line-height: 1.7;
+        color: #f6e7ad;
+        text-shadow: 0 2px 12px rgba(0,0,0,0.95), 0 0 24px rgba(0,0,0,0.7);
+      }
+      .ig-top-logo { top: 34px; right: 34px; }
+    </style>
+    </head>
+    <body>
+      <img class="full-img" src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      <div class="vignette"></div>
+      <div class="sub-bottom">${fmtLine(lines[0])}</div>
+      <div class="film-grain"></div>
+      <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+      <div class="ig-bottom-brand">${safeBrandFooter}</div>
+    </body></html>`;
+  }
+
+  // 4) วิวโปร่งสบายตา + ข้อความลอยกลางภาพ (สไตล์ _2003sky)
+  if (template.id === 'ig-sky-minimal') {
+    return `${commonHead}
+    <style>
+      .full-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(0.98) saturate(1.08) brightness(0.96); transform: scale(1.02); }
+      .soft-wash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.42) 100%); }
+      .center-note {
+        position: absolute; inset: 0; z-index: 15;
+        display: flex; align-items: center; justify-content: center; padding: 120px 90px;
+        text-align: center; font-size: 31px; font-weight: 500; line-height: 1.75;
+        color: #fff3b0;
+        text-shadow: 0 2px 14px rgba(0,0,0,0.72), 0 0 28px rgba(0,0,0,0.45);
+      }
+      .ig-top-logo { top: 34px; left: 50%; transform: translateX(-50%); }
+    </style>
+    </head>
+    <body>
+      <img class="full-img" src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      <div class="soft-wash"></div>
+      <div class="center-note"><div>${fmtLine(lines[0])}</div></div>
+      <div class="film-grain"></div>
+      <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+      <div class="ig-bottom-brand">${safeBrandFooter}</div>
+    </body></html>`;
+  }
+
+  // 5) โพลารอยด์ไดอารี่ (สไตล์เสริมแนว IG อบอุ่น/มินิมอล)
+  if (template.id === 'ig-polaroid-diary') {
+    return `${commonHead}
+    <style>
+      .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) brightness(0.45) saturate(0.9); transform: scale(1.12); }
+      .stage { position: relative; z-index: 10; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 120px 84px 104px; }
+      .polaroid {
+        width: 100%; background: #faf6ef; padding: 34px 34px 48px; border-radius: 10px;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.58);
+        display: flex; flex-direction: column; gap: 36px;
+      }
+      .p-photo-box { width: 100%; height: 760px; overflow: hidden; border-radius: 4px; background: #1e1d1b; }
+      .p-photo-box img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; }
+      .p-note {
+        text-align: center; color: #2b2723; padding: 4px 20px;
+        font-family: 'Sriracha', 'Noto Serif Thai', sans-serif;
+        font-size: 32px; line-height: 1.65;
+      }
+      .ig-top-logo { top: 32px; left: 36px; }
+    </style>
+    </head>
+    <body>
+      <img class="backdrop" src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      <div class="stage">
+        <div class="polaroid">
+          <div class="p-photo-box"><img src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" /></div>
+          <div class="p-note">${fmtLine(lines[0])}</div>
+        </div>
+      </div>
+      <div class="film-grain"></div>
+      <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+      <div class="ig-bottom-brand">${safeBrandFooter}</div>
+    </body></html>`;
+  }
+
+  // 6) จอกว้างภาพยนตร์ 2.39:1 + ซับไตเติลเหลืองคลาสสิก
+  return `${commonHead}
+  <style>
+    body { background: #070709; display: flex; flex-direction: column; justify-content: center; }
+    .cinema-frame { position: relative; width: 1080px; height: 760px; overflow: hidden; background: #141416; }
+    .cinema-frame img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
+    .cinema-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.06) 55%, rgba(0,0,0,0.68) 100%); }
+    .cinema-sub {
+      position: absolute; left: 72px; right: 72px; bottom: 42px; z-index: 15;
+      text-align: center; font-size: 29px; font-weight: 500; line-height: 1.62;
+      color: #ffe885; letter-spacing: 0.01em;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.98), 0 0 18px rgba(0,0,0,0.85);
+    }
+    .ig-top-logo { top: 48px; left: 50%; transform: translateX(-50%); }
+    .ig-bottom-brand { bottom: 44px; color: rgba(255,255,255,0.42); }
+  </style>
+  </head>
+  <body>
+    <div class="cinema-frame">
+      <img src="${escapeHtml(photos[0])}" onerror="this.style.opacity='0'" alt="" />
+      <div class="cinema-shade"></div>
+      <div class="cinema-sub">${fmtLine(lines[0])}</div>
+    </div>
+    <div class="film-grain"></div>
+    <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+    <div class="ig-bottom-brand">${safeBrandFooter}</div>
+  </body></html>`;
+}
+
+async function waitForPageAssets(page, fontList) {
+  await page.evaluate(async (fonts) => {
+    const imgs = Array.from(document.querySelectorAll('img'));
+    await Promise.all(imgs.map((img) => {
+      if (img.complete) return Promise.resolve();
+      return new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+        setTimeout(resolve, 8000);
+      });
+    }));
+    for (const f of fonts) {
+      if (!f) continue;
+      try { await document.fonts.load(`400 36px "${f}"`); } catch {}
+      try { await document.fonts.load(`700 36px "${f}"`); } catch {}
+    }
+    await document.fonts.ready;
+  }, fontList);
+}
+
 async function main() {
   const today = getBangkokDateString(0);
   const sevenDaysAgo = getBangkokDateString(-7);
 
   const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
-  const targetQuota = Math.min(Math.max(FORCE_QUOTA || settings?.daily_quota || 5, 1), 5);
+  const totalQuota = FORCE_QUOTA
+    ? Math.min(Math.max(FORCE_QUOTA, 1), 10)
+    : TOTAL_DEFAULT_QUOTA;
+  const fbLimit = FORCE_QUOTA ? Math.min(FB_DEFAULT_QUOTA, totalQuota) : FB_DEFAULT_QUOTA;
+
   const brandName = settings?.brand_name || 'เขียนถึงชีวิต';
   const defaultCredit = settings?.default_credit || 'Cr.Songsak';
   const langMixRaw = settings?.lang_mix || process.env.LANG_MIX || 'th:60,en:20,mix:20';
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Auto Studio | Date=${today} | Brand=${brandName} | Quota=${targetQuota} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio | Date=${today} | Brand=${brandName} | FB=${fbLimit} + IG=${Math.max(0, totalQuota - fbLimit)} (Total=${totalQuota}) | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops for ${today}...`);
@@ -584,19 +1035,33 @@ async function main() {
   const usedLayoutsToday = new Set();
   const usedEffectsToday = new Set();
   const usedLangsToday = [];
+  const usedIgTemplatesToday = new Set();
+  const usedIgGradesToday = new Set();
 
   for (const row of recentDrops || []) {
     if (row.drop_date === today) doneSlots.add(row.slot_number);
     const parts = String(row.template_style || '').split('|');
-    if (parts[0]) usedBgKeys7d.add(parts[0]);
-    if (row.drop_date === today && parts[1]) usedLayoutsToday.add(parts[1]);
-    if (row.drop_date === today && parts[2]) usedFontsToday.add(parts[2]);
-    if (row.drop_date === today && parts[3]) usedLangsToday.push(parts[3]);
-    if (row.drop_date === today && parts[4]) usedEffectsToday.add(parts[4]);
+    if (parts[0] === 'fb') {
+      if (parts[1]) usedBgKeys7d.add(parts[1]);
+      if (row.drop_date === today && parts[2]) usedLayoutsToday.add(parts[2]);
+      if (row.drop_date === today && parts[3]) usedFontsToday.add(parts[3]);
+      if (row.drop_date === today && parts[4]) usedLangsToday.push(parts[4]);
+      if (row.drop_date === today && parts[5]) usedEffectsToday.add(parts[5]);
+    } else if (parts[0] === 'ig') {
+      if (parts[3]) usedBgKeys7d.add(parts[3]);
+      if (row.drop_date === today && parts[1]) usedIgTemplatesToday.add(parts[1]);
+      if (row.drop_date === today && parts[2]) usedIgGradesToday.add(parts[2]);
+    } else if (parts[0]) {
+      usedBgKeys7d.add(parts[0]);
+    }
   }
 
-  const customBgs = await listCustomBackgrounds();
-  const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(20);
+  const [fbCustomBgs, igCustomBgs] = await Promise.all([
+    listBucketFolderImages('backgrounds'),
+    listBucketFolderImages('backgrounds-ig')
+  ]);
+
+  const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(24);
   const recentSamples = (recentRows || []).map((r) => r.body);
 
   const browser = await chromium.launch({ headless: true });
@@ -605,99 +1070,177 @@ async function main() {
   let createdCount = 0;
 
   try {
-    for (let slot = 1; slot <= targetQuota; slot++) {
+    for (let slot = 1; slot <= totalQuota; slot++) {
       if (doneSlots.has(slot)) {
-        console.log(`⏭️ Slot ${slot}/${targetQuota} already exists for ${today}, skipping.`);
+        console.log(`⏭️ Slot ${slot}/${totalQuota} already exists for ${today}, skipping.`);
         continue;
       }
 
-      const blueprint = SLOT_BLUEPRINTS[(slot - 1) % SLOT_BLUEPRINTS.length];
-      const visual = selectVisualLook(
-        blueprint, customBgs, usedBgKeys7d, usedFontsToday,
-        usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
-      );
-      console.log(`✨ Slot ${slot}/${targetQuota} [${blueprint.type} / ${visual.langMode} / ${visual.photoEffect}] -> ${visual.styleRecord}`);
+      const isInstagram = slot > fbLimit;
 
-      let generated = null;
-      try {
-        generated = await generateWithGemini(blueprint, visual.langMode, recentSamples, defaultCredit);
-      } catch (err) {
-        console.warn(`⚠️ Gemini failed on slot ${slot}: ${err.message}. Falling back to vault.`);
-      }
+      if (!isInstagram) {
+        // ==========================================
+        // สล็อต 1-4: FACEBOOK (แนวเดิม + แคปชันสั้น-ยาว)
+        // ==========================================
+        const blueprint = getFbBlueprintForSlot(slot);
+        const visual = selectFbVisualLook(
+          blueprint, fbCustomBgs, usedBgKeys7d, usedFontsToday,
+          usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
+        );
+        console.log(`📘 Slot ${slot}/${totalQuota} [FB • ${blueprint.type} / ${visual.langMode}] -> ${visual.styleRecord}`);
 
-      if (!generated) generated = await fallbackFromVault(defaultCredit);
-      if (!generated) { console.warn(`⚠️ No content available for slot ${slot}.`); continue; }
-
-      let contentId = generated.existingContentId || null;
-      if (!contentId) {
-        const { data: inserted, error: insErr } = await supabase
-          .from('contents')
-          .upsert({
-            category_id: blueprint.categoryId,
-            content_type: blueprint.type,
-            title: generated.title,
-            body: generated.body,
-            author_credit: generated.author_credit,
-            status: 'queued',
-            source: 'ai_auto',
-            content_hash: hashText(generated.body)
-          }, { onConflict: 'content_hash' })
-          .select('id')
-          .single();
-
-        if (insErr) { console.error(`❌ Save content failed:`, insErr.message); continue; }
-        contentId = inserted.id;
-        recentSamples.unshift(generated.body);
-      }
-
-      const html = buildPosterHtml({ visual, title: generated.title, body: generated.body, credit: generated.author_credit, brandName, logoDataUri });
-      await page.setContent(html, { waitUntil: 'networkidle' });
-      await page.evaluate(async (pairing) => {
-        const img = document.getElementById('bgPhoto');
-        if (img && !img.complete) {
-          await new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; setTimeout(resolve, 7000); });
+        let generated = null;
+        try {
+          generated = await generateFbWithGemini(blueprint, visual.langMode, recentSamples, defaultCredit);
+        } catch (err) {
+          console.warn(`⚠️ Gemini failed on FB slot ${slot}: ${err.message}. Falling back to vault.`);
         }
-        for (const f of [pairing.thai, pairing.latin, 'Great Vibes']) {
-          try { await document.fonts.load(`400 44px "${f}"`); } catch {}
-          try { await document.fonts.load(`700 44px "${f}"`); } catch {}
+        if (!generated) generated = await fallbackFromVault(defaultCredit, 1);
+        if (!generated) { console.warn(`⚠️ No content available for slot ${slot}.`); continue; }
+
+        let contentId = generated.existingContentId || null;
+        if (!contentId) {
+          const { data: inserted, error: insErr } = await supabase
+            .from('contents')
+            .upsert({
+              category_id: blueprint.categoryId,
+              content_type: blueprint.type,
+              title: generated.title,
+              body: generated.body,
+              author_credit: generated.author_credit,
+              status: 'queued',
+              source: 'ai_auto',
+              content_hash: hashText(generated.body)
+            }, { onConflict: 'content_hash' })
+            .select('id')
+            .single();
+
+          if (insErr) { console.error(`❌ Save FB content failed:`, insErr.message); continue; }
+          contentId = inserted.id;
+          recentSamples.unshift(generated.body);
         }
-        await document.fonts.ready;
-      }, visual.pairing);
 
-      const imageBuffer = await page.screenshot({ type: 'png' });
-      const imagePath = `${today}/slot-${slot}-${blueprint.type}-${Date.now().toString().slice(-4)}.png`;
+        const html = buildFbPosterHtml({
+          visual, title: generated.title, body: generated.body,
+          credit: generated.author_credit, brandName, logoDataUri
+        });
+        await page.setContent(html, { waitUntil: 'networkidle' });
+        await waitForPageAssets(page, [visual.pairing.thai, visual.pairing.latin, 'Great Vibes']);
 
-      const { error: uploadErr } = await supabase.storage
-        .from('quote-images')
-        .upload(imagePath, imageBuffer, { contentType: 'image/png', upsert: true });
+        const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
+        const imagePath = `${today}/fb-slot-${slot}-${blueprint.type}-${Date.now().toString().slice(-4)}.jpg`;
 
-      if (uploadErr) { console.error(`❌ Upload failed:`, uploadErr.message); continue; }
+        const { error: uploadErr } = await supabase.storage
+          .from('quote-images')
+          .upload(imagePath, imageBuffer, { contentType: 'image/jpeg', upsert: true });
+        if (uploadErr) { console.error(`❌ Upload FB failed:`, uploadErr.message); continue; }
 
-      const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
-      const captionReady = [generated.caption, formatSignatureCredit(generated.author_credit), generated.hashtags]
-        .filter((s) => Boolean(s && String(s).trim()))
-        .join('\n\n')
-        .trim();
+        const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
+        const captionReady = [generated.caption, formatSignatureCredit(generated.author_credit), generated.hashtags]
+          .filter((s) => Boolean(s && String(s).trim()))
+          .join('\n\n')
+          .trim();
 
-      const { error: dropErr } = await supabase.from('daily_drops').insert({
-        drop_date: today,
-        slot_number: slot,
-        content_id: contentId,
-        content_type: blueprint.type,
-        category_id: blueprint.categoryId,
-        title: generated.title,
-        body: generated.body,
-        caption_ready: captionReady,
-        hashtags: generated.hashtags,
-        template_style: visual.styleRecord,
-        image_path: imagePath,
-        image_url: pub.publicUrl,
-        status: 'ready'
-      });
+        const displayTitle = generated.title ? `[FB] ${generated.title}` : `[FB] โพสต์ที่ ${slot}`;
+        const { error: dropErr } = await supabase.from('daily_drops').insert({
+          drop_date: today,
+          slot_number: slot,
+          content_id: contentId,
+          content_type: blueprint.type,
+          category_id: blueprint.categoryId,
+          title: displayTitle,
+          body: generated.body,
+          caption_ready: captionReady,
+          hashtags: generated.hashtags,
+          template_style: visual.styleRecord,
+          image_path: imagePath,
+          image_url: pub.publicUrl,
+          status: 'ready'
+        });
+        if (dropErr) { console.error(`❌ Insert FB daily_drop failed:`, dropErr.message); continue; }
+        createdCount++;
+        console.log(`✅ FB Slot ${slot} ready: ${pub.publicUrl}`);
+      } else {
+        // ==========================================
+        // สล็อต 5-7: INSTAGRAM (สุ่ม 3 สไตล์ไม่ซ้ำกัน)
+        // ==========================================
+        const igTemplate = pickUnused(IG_TEMPLATES, usedIgTemplatesToday, (t) => t.id);
+        usedIgTemplatesToday.add(igTemplate.id);
 
-      if (dropErr) { console.error(`❌ Insert daily_drop failed:`, dropErr.message); continue; }
-      createdCount++;
-      console.log(`✅ Slot ${slot} ready: ${pub.publicUrl}`);
+        const igVisual = selectIgVisualLook(igTemplate, igCustomBgs, usedBgKeys7d, usedIgGradesToday);
+        console.log(`📸 Slot ${slot}/${totalQuota} [IG • ${igTemplate.label} / ${igVisual.grade.id}] -> ${igVisual.styleRecord}`);
+
+        let generated = null;
+        try {
+          generated = await generateIgWithGemini(igVisual, recentSamples, defaultCredit);
+        } catch (err) {
+          console.warn(`⚠️ Gemini failed on IG slot ${slot}: ${err.message}. Falling back to vault.`);
+        }
+        if (!generated) generated = await fallbackFromVault(defaultCredit, igTemplate.lineCount);
+        if (!generated) { console.warn(`⚠️ No content available for IG slot ${slot}.`); continue; }
+
+        let contentId = generated.existingContentId || null;
+        if (!contentId) {
+          const { data: inserted, error: insErr } = await supabase
+            .from('contents')
+            .upsert({
+              category_id: igTemplate.categoryId,
+              content_type: igTemplate.contentType,
+              title: `[IG] ${generated.title || igTemplate.label}`,
+              body: generated.body,
+              author_credit: generated.author_credit,
+              status: 'queued',
+              source: 'ai_auto',
+              content_hash: hashText(generated.body)
+            }, { onConflict: 'content_hash' })
+            .select('id')
+            .single();
+
+          if (insErr) { console.error(`❌ Save IG content failed:`, insErr.message); continue; }
+          contentId = inserted.id;
+          recentSamples.unshift(generated.body);
+        }
+
+        const html = buildIgPosterHtml({
+          igVisual, lines: generated.lines, brandName, logoDataUri
+        });
+        await page.setContent(html, { waitUntil: 'networkidle' });
+        await waitForPageAssets(page, [igVisual.fontFamily, 'Prompt', 'Sriracha']);
+
+        const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
+        const imagePath = `${today}/ig-slot-${slot}-${igTemplate.id}-${Date.now().toString().slice(-4)}.jpg`;
+
+        const { error: uploadErr } = await supabase.storage
+          .from('quote-images')
+          .upload(imagePath, imageBuffer, { contentType: 'image/jpeg', upsert: true });
+        if (uploadErr) { console.error(`❌ Upload IG failed:`, uploadErr.message); continue; }
+
+        const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
+        const captionReady = [generated.caption, generated.hashtags]
+          .filter((s) => Boolean(s && String(s).trim()))
+          .join('\n\n')
+          .trim();
+
+        const displayTitle = `[IG • ${igTemplate.label}] ${generated.title || ''}`.trim();
+        const { error: dropErr } = await supabase.from('daily_drops').insert({
+          drop_date: today,
+          slot_number: slot,
+          content_id: contentId,
+          content_type: igTemplate.contentType,
+          category_id: igTemplate.categoryId,
+          title: displayTitle,
+          body: generated.body,
+          caption_ready: captionReady,
+          hashtags: generated.hashtags,
+          template_style: igVisual.styleRecord,
+          image_path: imagePath,
+          image_url: pub.publicUrl,
+          status: 'ready'
+        });
+        if (dropErr) { console.error(`❌ Insert IG daily_drop failed:`, dropErr.message); continue; }
+        createdCount++;
+        console.log(`✅ IG Slot ${slot} ready: ${pub.publicUrl}`);
+      }
     }
   } finally {
     await browser.close();
