@@ -35,12 +35,6 @@ const getBangkokDateString = (offsetDays = 0) =>
     new Date(Date.now() + offsetDays * 86400000)
   );
 
-const getDayOfYear = () => {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 0);
-  return Math.floor((now - start) / 86400000);
-};
-
 const hashText = (text) =>
   crypto.createHash('sha256').update(text.trim().replace(/\s+/g, ' ')).digest('hex');
 
@@ -138,11 +132,11 @@ const GOOGLE_FONTS_URL =
 const FB_LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
 const FB_PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
 
-// คัดเฉพาะภาพวิวธรรมชาติ ท้องฟ้า ทะเล ภูเขา และบรรยากาศอบอุ่น (ตัดนาฬิกา จอยเกม โน้ตบุ๊ก กล้องออกทั้งหมด)
+// คัดเฉพาะภาพวิวธรรมชาติ ท้องฟ้า ทะเล ภูเขา และบรรยากาศอบอุ่น
 const SCENIC_POOLS = {
   nature:     [10, 11, 15, 17, 18, 19, 28, 29, 54, 70, 82, 83, 110, 116, 128, 152, 167, 190, 231, 256],
   sky_sea:    [12, 13, 14, 16, 37, 74, 92, 120, 136, 164, 171, 179, 184, 211, 218, 244],
-  quiet_mood: [43, 49, 57, 76, 88, 103, 142, 188, 197, 206, 238]
+  quiet_mood: [49, 57, 76, 88, 103, 142, 188, 197, 206, 238]
 };
 const ALL_SCENIC_IDS = [...SCENIC_POOLS.nature, ...SCENIC_POOLS.sky_sea, ...SCENIC_POOLS.quiet_mood];
 
@@ -167,55 +161,122 @@ const THEMES = {
 const THEME_KEYS = Object.keys(THEMES);
 
 // =========================================================
-// โจทย์ฝั่ง FACEBOOK (4 สล็อต: สั้น-กลาง-ยาว สลับคำสอน/เรื่องเล่า/บทความ)
+// คลัง 12 หมวดหมู่คอนเทนต์ (ตัดซ้ำแล้ว สุ่มไม่ซ้ำวันและเว้นเมื่อวาน)
 // =========================================================
-const FB_BLUEPRINTS_BASE = [
+const CONTENT_THEMES = [
   {
-    type: 'quote',
-    categoryId: 'encourage',
-    promptGuide: 'เขียนคำคมให้กำลังใจ/ฮีลใจคนเหนื่อยล้า 1-2 ประโยค สละสลวย อบอุ่น สไตล์สำนักพิมพ์ญี่ปุ่น ไม่ซ้ำซาก',
-    captionGuide: '【แคปชันแบบสั้น-กระชับ 4-6 บรรทัด / 2 ย่อหน้า】เขียนเป็นคำพูดทักทายอบอุ่นที่เชื่อมโยงและขยายความหมายข้อความบนภาพให้ชัดขึ้น เหมือนเพื่อนส่งกำลังใจให้กัน แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)'
+    id: 'healing',
+    label: 'ฮีลใจ & พักผ่อนใจ',
+    dbCategoryId: 'encourage',
+    contentType: 'poem',
+    moods: ['sky_sea', 'quiet_mood'],
+    fbPrompt: 'เขียนข้อความปลอบโยนและฮีลใจคนเหนื่อยล้า อนุญาตให้ตัวเองอ่อนแอ วันธรรมดาที่ไม่ต้องเก่ง หรือคำปลอบใจก่อนนอน (2-3 บรรทัด อบอุ่นละมุน)'
   },
   {
-    type: 'philosopher',
-    categoryId: 'brainflow',
-    promptGuide: 'เขียนข้อคิดเชิงปรัชญาหรือสัจธรรมชีวิตสไตล์นักปราชญ์ 2-3 ประโยค อ่านแล้วฉุกคิดลึกซึ้ง',
-    captionGuide: '【แคปชันคำสอนขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือมุมมองชีวิตเรื่องงาน ความสัมพันธ์ หรือการเติบโต ที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ให้ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)'
+    id: 'encourage',
+    label: 'ให้กำลังใจ & พลังบวก',
+    dbCategoryId: 'encourage',
+    contentType: 'quote',
+    moods: ['sky_sea', 'nature'],
+    fbPrompt: 'เขียนคำให้กำลังใจและมุมมองคิดบวกที่ไม่โลกสวยเกินจริง เติมพลังให้คนที่กำลังพยายามอย่างหนักและมองเห็นแสงเล็ก ๆ ในวันธรรมดา (1-2 ประโยค)'
   },
   {
-    type: 'poem',
-    categoryId: 'poem',
-    promptGuide: 'แต่งบทกวีหรือกลอนสั้น 3-4 บรรทัด (คั่นด้วย \\n) จังหวะนุ่มนวล ปลอบโยนหัวใจ',
-    captionGuide: '【แคปชันเรื่องเล่าสั้นปลอบใจ 7-10 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นหรือฉากความรู้สึกในชีวิตประจำวันที่เชื่อมโยงตรงกับบทกวีบนภาพ โทนละมุน นุ่มนวล เว้นจังหวะบรรทัดให้อ่านง่ายเหมือนหน้าหนังสือความเรียง ปิดท้ายด้วยประโยคโอบกอดใจผู้อ่าน (ใช้ \\n\\n คั่นย่อหน้า)'
+    id: 'love',
+    label: 'ความรัก & ความสัมพันธ์',
+    dbCategoryId: 'poem',
+    contentType: 'quote',
+    moods: ['sky_sea', 'quiet_mood'],
+    fbPrompt: 'เขียนถ้อยคำเรื่องความรักที่เติบโต โรแมนติกอย่างเรียบง่าย ความสัมพันธ์ที่ไม่ต้องฝืน หรือความสบายใจในการอยู่กับตัวเอง (1-3 ประโยค ละมุนไม่เลี่ยน)'
   },
   {
-    type: 'teaching',
-    categoryId: 'stoic',
-    promptGuide: 'เขียนคำสอนเตือนสติเรื่องการปล่อยวาง การเติบโต หรือความสงบในใจ ประมาณ 35-55 คำ',
-    captionGuide: '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่แทงใจดำหรือชวนหยุดอ่านให้คนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่สื่อถึงความหมายของข้อความบนภาพ (เช่น การกดดันตัวเอง ความคาดหวัง หรือการฝืนอยู่ในที่ที่ไม่ใช่) แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
+    id: 'moveon',
+    label: 'อกหัก มูฟออน & ความทรงจำ',
+    dbCategoryId: 'encourage',
+    contentType: 'quote',
+    moods: ['quiet_mood', 'sky_sea'],
+    fbPrompt: 'เขียนข้อความปลอบใจคนอกหัก การยอมรับการจากลา การเก็บอดีตและความทรงจำไว้เป็นบทเรียนแล้วเดินต่ออย่างสง่างาม (2-3 ประโยค)'
   },
   {
-    type: 'article',
-    categoryId: 'growth',
-    promptGuide: 'เขียนมินิบทความที่มีหัวข้อสั้น (title) และเนื้อหา 2 ย่อหน้าสั้น ๆ (รวมไม่เกิน 75 คำ) เรื่องการรักตัวเองและการค่อยๆ เติบโต',
-    captionGuide: '【แคปชันจดหมายถึงชีวิต/เรื่องเล่าก่อนนอน 10-14 บรรทัด / 3 ย่อหน้า】เขียนต่อยอดจากมินิบทความบนภาพในน้ำเสียงสงบ อ่อนโยน ชวนผู้อ่านค่อย ๆ วางเรื่องหนักใจของวันนี้ลง ให้อภัยตัวเองในสิ่งที่ทำไม่ทันหรือพลาดไป และขอบคุณตัวเองที่อดทนมาได้จนจบวัน ปิดท้ายด้วยคำอวยพรอบอุ่น (ใช้ \\n\\n คั่นย่อหน้า)'
+    id: 'relationship',
+    label: 'ครอบครัว & มิตรภาพ',
+    dbCategoryId: 'encourage',
+    contentType: 'quote',
+    moods: ['nature', 'quiet_mood'],
+    fbPrompt: 'เขียนข้อคิดเรื่องครอบครัวและมิตรภาพที่ดี การรักษาคนที่รักเราจริง และการยอมรับคนที่ค่อย ๆ เดินออกจากชีวิตเมื่อโตขึ้น (2 ประโยค)'
+  },
+  {
+    id: 'work',
+    label: 'การงาน & ชีวิตวัยทำงาน',
+    dbCategoryId: 'growth',
+    contentType: 'teaching',
+    moods: ['quiet_mood', 'sky_sea'],
+    fbPrompt: 'เขียนข้อความเข้าใจหัวอกคนวัยทำงาน คนสู้ชีวิต ภาวะหมดไฟ (Burnout) ความกดดันในที่ทำงาน และการไม่เปรียบเทียบชีวิตตัวเองกับใคร (2-3 ประโยค)'
+  },
+  {
+    id: 'mindset',
+    label: 'การเงิน ธุรกิจ & การเติบโต',
+    dbCategoryId: 'growth',
+    contentType: 'article',
+    moods: ['nature', 'quiet_mood'],
+    fbPrompt: 'เขียนข้อคิดเรื่องการเงิน วิธีคิดความสำเร็จ ธุรกิจ วินัยเงียบ ๆ การค่อย ๆ เติบโต และการใช้ชีวิตให้คุ้มค่า (25-50 คำ คมคาย)'
+  },
+  {
+    id: 'psychology',
+    label: 'จิตวิทยา ขอบเขต & กฎเหล็ก',
+    dbCategoryId: 'stoic',
+    contentType: 'teaching',
+    moods: ['quiet_mood', 'nature'],
+    fbPrompt: 'เขียนข้อคิดจิตวิทยาและกฎเหล็กการใช้ชีวิต เรื่องการตั้งขอบเขต การปฏิเสธคนให้เป็น การปกป้องพลังงานใจ และเลิกแคร์สายตาคนอื่น (2-3 ประโยค หนักแน่น)'
+  },
+  {
+    id: 'wisdom',
+    label: 'เตือนสติ สัจธรรม & คำสอนจากพ่อ',
+    dbCategoryId: 'stoic',
+    contentType: 'teaching',
+    moods: ['nature', 'quiet_mood'],
+    fbPrompt: 'เขียนคำเตือนสติเรื่องสัจธรรมชีวิต การปล่อยวาง ความอดทน ศักดิ์ศรี หรือน้ำเสียงอบอุ่นเปี่ยมปัญญาเหมือนคำสอนจากพ่อ (2-3 ประโยค)'
+  },
+  {
+    id: 'philosophy',
+    label: 'ปรัชญา & คำคมโดนๆ',
+    dbCategoryId: 'brainflow',
+    contentType: 'philosopher',
+    moods: ['quiet_mood', 'nature'],
+    fbPrompt: 'เขียนข้อคิดเชิงปรัชญาชีวิตหรือคำคมสั้นเฉียบคม สมองไหลชวนฉุกคิด แทงใจคนอ่านจนอยากหยุดนิ้วกดแชร์ (1-3 ประโยค)'
+  },
+  {
+    id: 'poetry',
+    label: 'บทกวี ธรรมชาติ & การเดินทาง',
+    dbCategoryId: 'poem',
+    contentType: 'poem',
+    moods: ['nature', 'sky_sea'],
+    fbPrompt: 'แต่งบทกวีหรือกลอนสั้น 3-4 บรรทัด (คั่นด้วย \\n) ที่เปรียบเทียบชีวิตกับธรรมชาติ ท้องฟ้า ฤดูกาล หรือการเดินทาง ชวนใช้ชีวิตช้าลง'
+  },
+  {
+    id: 'humor',
+    label: 'ตลก & แคปชั่นกวนๆ',
+    dbCategoryId: 'encourage',
+    contentType: 'quote',
+    moods: ['sky_sea', 'nature'],
+    fbPrompt: 'เขียนแคปชันกวน ๆ มีอารมณ์ขันแบบผู้ใหญ่ แซวชีวิตวัยทำงาน การนอน การเงิน หรือความรักแบบน่ารักมีคลาส อ่านแล้วยิ้มมุมปาก (1-2 ประโยค ไม่หยาบ)'
   }
 ];
 
-function getFbBlueprintForSlot(slot) {
-  if (slot === 1) return FB_BLUEPRINTS_BASE[0];
-  if (slot === 2) return FB_BLUEPRINTS_BASE[1];
-  if (slot === 3) return FB_BLUEPRINTS_BASE[2];
-  return getDayOfYear() % 2 === 0 ? FB_BLUEPRINTS_BASE[3] : FB_BLUEPRINTS_BASE[4];
-}
+const THEME_ID_SET = new Set(CONTENT_THEMES.map((t) => t.id));
 
-// =========================================================
-// โจทย์ฝั่ง INSTAGRAM (6 สไตล์ภาพ + แคปชันคำสอน/เรื่องเล่า/บทความ สลับสั้น-กลาง-ยาว)
-// =========================================================
+// โครงสร้างแคปชันฝั่ง Facebook สลับสั้น-กลาง-ยาวทั้ง 4 สล็อต
+const FB_CAPTION_GUIDES = [
+  '【แคปชันแบบสั้น-กระชับ 4-6 บรรทัด / 2 ย่อหน้า】เขียนเป็นคำพูดทักทายอบอุ่นที่เชื่อมโยงและขยายความหมายข้อความบนภาพให้ชัดขึ้น เหมือนเพื่อนส่งกำลังใจให้กัน แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันคำสอนขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือมุมมองชีวิตที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันเรื่องเล่าสั้น 7-10 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นหรือฉากชีวิตจริงในวันธรรมดาที่เชื่อมโยงตรงกับข้อความบนภาพ โทนละมุน จริงใจ เหมือนความเรียงในหนังสือ ปิดท้ายด้วยประโยคโอบกอดใจผู้อ่าน (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่ตรงใจชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่สื่อถึงความหมายของข้อความบนภาพ แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
+];
+
+// โครงสร้างแคปชันฝั่ง Instagram สลับสั้น-กลาง-ยาวทั้ง 3 สล็อต
 const IG_CAPTION_STYLES = [
   '【แคปชันคำสอนสั้น-กลาง 4-6 บรรทัด / 2 ย่อหน้า】เขียนคำสอนหรือข้อคิดกระชับที่อธิบายและขยายความหมายของข้อความบนภาพให้ลึกซึ้งขึ้น อ่านจบไว กระตุ้นให้คนรู้สึกตรงใจจนอยากกดเซฟหรือแชร์ลงสตอรี่ (ใช้ \\n\\n คั่นย่อหน้า)',
   '【แคปชันเรื่องเล่าสั้นขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นหรือฉากชีวิตจริงในวันธรรมดาที่สะท้อนความหมายของข้อความบนภาพอย่างเป็นธรรมชาติ โทนละมุน จริงใจ เหมือนความเรียงในหนังสือเล่มโปรด ปิดท้ายด้วยข้อคิดอุ่น ๆ ที่เชื่อมกลับมาหาประโยคบนภาพ (ใช้ \\n\\n คั่นย่อหน้า)',
-  '【แคปชันบทความยาวสไตล์เพจนักเขียน 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกเปิด Hook คม ๆ ชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางขยายความหมายเบื้องลึกของข้อความบนภาพให้เห็นภาพชัดในชีวิตจริง (เรื่องใจ การเติบโต ความสัมพันธ์ หรือการปล่อยวาง) แล้วขมวดจบเป็นคำปลอบใจหรือบทเรียนชีวิตที่อบอุ่น พร้อมประโยคชวนคุยท้ายโพสต์เบา ๆ (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
+  '【แคปชันบทความยาวสไตล์เพจนักเขียน 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกเปิด Hook คม ๆ ชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางขยายความหมายเบื้องลึกของข้อความบนภาพให้เห็นภาพชัดในชีวิตจริง แล้วขมวดจบเป็นคำปลอบใจหรือบทเรียนชีวิตที่อบอุ่น พร้อมประโยคชวนคุยท้ายโพสต์เบา ๆ (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
 ];
 
 const IG_TEMPLATES = [
@@ -225,9 +286,7 @@ const IG_TEMPLATES = [
     photoCount: 3,
     lineCount: 3,
     preferredMoods: ['sky_sea', 'nature'],
-    contentType: 'poem',
-    categoryId: 'poem',
-    promptGuide: 'เขียนประโยคซับไตเติลหนัง 3 ท่อนสั้น ๆ ที่ร้อยเรียงเป็นเรื่องเดียวกัน (ท่อนละ 5-12 คำ) โทนอบอุ่น เหงาเบา ๆ หรือปลอบใจ เช่น ท่อน 1 เกริ่นความรู้สึก, ท่อน 2 ขยายใจความ, ท่อน 3 ขมวดจบให้ซึ้งกินใจ'
+    formatGuide: 'เขียนประโยคซับไตเติลหนัง 3 ท่อนสั้น ๆ ที่ร้อยเรียงเป็นเรื่องเดียวกัน (ท่อนละ 5-12 คำ) ท่อน 1 เกริ่น, ท่อน 2 ขยายใจความ, ท่อน 3 ขมวดจบให้ซึ้งหรือโดนใจ'
   },
   {
     id: 'ig-4cards-dark',
@@ -235,9 +294,7 @@ const IG_TEMPLATES = [
     photoCount: 4,
     lineCount: 4,
     preferredMoods: ['sky_sea', 'nature'],
-    contentType: 'poem',
-    categoryId: 'encourage',
-    promptGuide: 'เขียนข้อความเล่าเรื่อง 4 จังหวะสั้น ๆ (จังหวะละ 4-10 คำ) สไตล์ไดอารี่ภาพถ่าย IG ที่อ่านไล่ลงมาจากบนลงล่างแล้วรู้สึกอบอุ่นหัวใจหรือฉุกคิดเรื่องการเติบโตและรักตัวเอง'
+    formatGuide: 'เขียนข้อความเล่าเรื่อง 4 จังหวะสั้น ๆ (จังหวะละ 4-10 คำ) สไตล์ไดอารี่ภาพถ่าย IG ที่อ่านไล่ลงมาจากบนลงล่างแล้วรู้สึกอินและอยากกดเซฟ'
   },
   {
     id: 'ig-moody-single',
@@ -245,9 +302,7 @@ const IG_TEMPLATES = [
     photoCount: 1,
     lineCount: 1,
     preferredMoods: ['nature', 'quiet_mood'],
-    contentType: 'quote',
-    categoryId: 'encourage',
-    promptGuide: 'เขียนประโยคสั้นสไตล์เพจนักเขียน IG (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 22 คำ) จริงใจ ตรงใจคนโตแล้ว เช่น การเซฟใจตัวเอง การอยู่คนเดียวให้สบายใจ หรือความเหนื่อยที่พูดออกมาไม่ได้'
+    formatGuide: 'เขียนประโยคสั้นสไตล์เพจนักเขียน IG (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 22 คำ) จริงใจ อ่านจบในพริบตา'
   },
   {
     id: 'ig-sky-minimal',
@@ -255,9 +310,7 @@ const IG_TEMPLATES = [
     photoCount: 1,
     lineCount: 1,
     preferredMoods: ['sky_sea'],
-    contentType: 'quote',
-    categoryId: 'growth',
-    promptGuide: 'เขียนถ้อยคำสั้นละมุนใจ (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) โทนท้องฟ้า ทะเล ความหวัง และการยิ้มให้ตัวเองในวันธรรมดา อ่านแล้วรู้สึกเบาสบายใจ'
+    formatGuide: 'เขียนถ้อยคำสั้นละมุนใจ (2-3 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) อ่านแล้วรู้สึกเบาสบายตาและตรงใจ'
   },
   {
     id: 'ig-polaroid-diary',
@@ -265,9 +318,7 @@ const IG_TEMPLATES = [
     photoCount: 1,
     lineCount: 1,
     preferredMoods: ['nature', 'sky_sea', 'quiet_mood'],
-    contentType: 'article',
-    categoryId: 'growth',
-    promptGuide: 'เขียนบันทึกสั้นเหมือนจดไว้ใต้รูปโพลารอยด์ (2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 24 คำ) โทนบันทึกความทรงจำ คำขอบคุณตัวเอง หรือสิ่งที่ได้เรียนรู้จากช่วงเวลานี้'
+    formatGuide: 'เขียนบันทึกสั้นเหมือนจดไว้ใต้รูปโพลารอยด์ (2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 24 คำ) อ่านแล้วอบอุ่นเหมือนไดอารี่'
   },
   {
     id: 'ig-cinema-letterbox',
@@ -275,11 +326,20 @@ const IG_TEMPLATES = [
     photoCount: 1,
     lineCount: 1,
     preferredMoods: ['sky_sea', 'nature', 'quiet_mood'],
-    contentType: 'philosopher',
-    categoryId: 'brainflow',
-    promptGuide: 'เขียนประโยคคมคายเหมือนซับไตเติลฉากจบของหนังดี ๆ สักเรื่อง (1-2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ) อ่านแล้วเงียบคิดตามและอยากกดเซฟเก็บไว้'
+    formatGuide: 'เขียนประโยคคมคายเหมือนซับไตเติลฉากจบของหนังดี ๆ สักเรื่อง (1-2 บรรทัดสั้น ๆ คั่นด้วย \\n รวมไม่เกิน 20 คำ)'
   }
 ];
+
+function pickDiverseTheme(usedThemesToday, usedThemesYesterday) {
+  const fresh = CONTENT_THEMES.filter((t) => !usedThemesYesterday.has(t.id) && !usedThemesToday.has(t.id));
+  const pool = fresh.length > 0
+    ? fresh
+    : CONTENT_THEMES.filter((t) => !usedThemesToday.has(t.id));
+  const finalPool = pool.length > 0 ? pool : CONTENT_THEMES;
+  const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
+  usedThemesToday.add(picked.id);
+  return picked;
+}
 
 let discoveredModelsCache = null;
 
@@ -328,7 +388,6 @@ async function listCustomFbBackgrounds() {
     }));
 }
 
-// ดาวน์โหลดและตรวจสอบรูปภาพก่อนวาด (แปลงเป็น Data URI เพื่อไม่ให้เกิดรูปเสียหรือช่องสีดำใน Playwright)
 async function fetchImageAsDataUri(url) {
   try {
     const res = await fetch(url, {
@@ -369,10 +428,10 @@ async function resolveVerifiedScenicPhoto(pool, usedBgKeys7d, width = 1080, heig
 }
 
 async function selectFbVisualLook(
-  blueprint, customBgs, usedBgKeys7d, usedFontsToday,
+  theme, customBgs, usedBgKeys7d, usedFontsToday,
   usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
 ) {
-  const moodFonts = FONT_PAIRINGS.filter((f) => f.moods.includes(blueprint.type));
+  const moodFonts = FONT_PAIRINGS.filter((f) => f.moods.includes(theme.contentType));
   const pairing = pickUnused(moodFonts.length ? moodFonts : FONT_PAIRINGS, usedFontsToday, (f) => f.id);
   usedFontsToday.add(pairing.id);
 
@@ -402,25 +461,27 @@ async function selectFbVisualLook(
   }
 
   if (!bgImageDataUri) {
-    const resolved = await resolveVerifiedScenicPhoto(ALL_SCENIC_IDS, usedBgKeys7d, 1080, 1350);
+    const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'nature';
+    const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
+    const resolved = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1350);
     bgKey = resolved.key;
     bgImageDataUri = resolved.dataUri;
   }
 
   return {
     bgKey, bgImageDataUri, photoEffect, themeKey, layout, langMode, pairing,
-    styleRecord: `fb|${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}`
+    styleRecord: `fb|${bgKey}|${layout}|${pairing.id}|${langMode}|${photoEffect}|${theme.id}`
   };
 }
 
-async function selectIgVisualLook(igTemplate, usedBgKeys7d, usedGradesToday) {
+async function selectIgVisualLook(igTemplate, theme, usedBgKeys7d, usedGradesToday) {
   const grade = pickUnused(IG_FILM_GRADES, usedGradesToday, (g) => g.id);
   usedGradesToday.add(grade.id);
 
-  const langMode = Math.random() < 0.75 ? 'th' : 'mix';
+  const langMode = Math.random() < 0.78 ? 'th' : 'mix';
 
-  // เลือกโทนวิวเดียวกันให้ภาพทุกช่องใน 1 โพสต์คุมโทนสวยเข้ากัน
-  const moodKey = igTemplate.preferredMoods[Math.floor(Math.random() * igTemplate.preferredMoods.length)];
+  const preferredMoods = theme.moods?.length ? theme.moods : igTemplate.preferredMoods;
+  const moodKey = preferredMoods[Math.floor(Math.random() * preferredMoods.length)];
   const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
   const imgHeight = igTemplate.photoCount >= 3 ? 640 : 1350;
 
@@ -444,7 +505,7 @@ async function selectIgVisualLook(igTemplate, usedBgKeys7d, usedGradesToday) {
     langMode,
     photos,
     fontFamily,
-    styleRecord: `ig|${igTemplate.id}|${grade.id}|${bgKeys[0]}|${langMode}`
+    styleRecord: `ig|${igTemplate.id}|${grade.id}|${bgKeys[0]}|${langMode}|${theme.id}`
   };
 }
 
@@ -479,7 +540,7 @@ async function callGeminiRaw(prompt) {
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.92, responseMimeType: 'application/json' }
+            generationConfig: { temperature: 0.94, responseMimeType: 'application/json' }
           })
         });
         if (!res.ok) {
@@ -522,12 +583,13 @@ async function callGeminiRaw(prompt) {
   throw lastError || new Error('All Gemini models failed');
 }
 
-async function generateFbWithGemini(blueprint, langMode, recentSamples, defaultCredit) {
+async function generateFbWithGemini(theme, captionGuide, langMode, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
-  const prompt = `คุณคือนักเขียนความเรียงและเจ้าของเพจ Facebook ชื่อดังระดับหลายแสนผู้ติดตาม ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE." (โทนอบอุ่น ลึกซึ้ง จริงใจ ไม่ประดิษฐ์ ไม่สั่งสอนเหมือนตำรา)
+  const prompt = `คุณคือนักเขียนความเรียงและเจ้าของเพจ Facebook ชื่อดังระดับหลายแสนผู้ติดตาม ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE." (โทนอบอุ่น จริงใจ ลึกซึ้ง เข้าถึงง่าย ไม่ประดิษฐ์)
 
-โจทย์ข้อความบนภาพ (body): ${blueprint.promptGuide}
-โจทย์แคปชันโพสต์ Facebook (caption): ${blueprint.captionGuide}
+หมวดหมู่ของโพสต์นี้: ${theme.label}
+โจทย์ข้อความบนภาพ (body): ${theme.fbPrompt}
+โจทย์แคปชันโพสต์ Facebook (caption): ${captionGuide}
 ${buildFbLangInstruction(langMode)}
 
 กฎสำคัญที่ต้องทำตามอย่างเคร่งครัด:
@@ -538,10 +600,10 @@ ${avoidList || '(ยังไม่มี)'}
 4. ในแคปชันให้เว้นย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัดเพื่อให้อ่านสบายตาบนจอมือถือ ใช้อีโมจิแบบเรียบง่ายได้ไม่เกิน 1-2 ตัว (เช่น 🤍 🌿 ☀️)
 5. ตอบกลับเป็น JSON เท่านั้น:
 {
-  "title": "หัวข้อสั้น 3-7 คำ (ถ้าเป็นคำคมสั้นให้เว้นว่างได้)",
+  "title": "หัวข้อสั้น 3-7 คำ (ถ้าเป็นคำคมสั้นมากสามารถเว้นว่างได้)",
   "body": "เนื้อหาหลักสำหรับวางบนภาพ (ใช้ \\n เพื่อขึ้นบรรทัดใหม่ให้จัดวางสวย)",
   "caption": "แคปชันโพสต์ Facebook ตามโจทย์ความยาวและสไตล์ที่กำหนดด้านบน (ใช้ \\n\\n เว้นย่อหน้าให้สวยงาม)",
-  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็กที่ตรงกับเนื้อหาอีก 2 คำ (รวมทั้งหมด 4 คำ)"
+  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็กที่ตรงกับหมวด ${theme.label} อีก 2 คำ (รวมทั้งหมด 4 คำ)"
 }`;
 
   const parsed = await callGeminiRaw(prompt);
@@ -555,7 +617,7 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-async function generateIgWithGemini(igVisual, igIndex, recentSamples, defaultCredit) {
+async function generateIgWithGemini(igVisual, theme, igIndex, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const { template, langMode } = igVisual;
   const captionGuide = IG_CAPTION_STYLES[igIndex % IG_CAPTION_STYLES.length];
@@ -564,7 +626,8 @@ async function generateIgWithGemini(igVisual, igIndex, recentSamples, defaultCre
     : 'ภาษาบนภาพและแคปชัน: เขียนเป็นภาษาไทยล้วน สละสลวย อบอุ่น จริงใจ เหมือนเพจนักเขียนความเรียงและบันทึกชีวิตบน Instagram';
 
   const prompt = `คุณคือครีเอเตอร์สายถ่ายภาพและนักเขียนความเรียงชื่อดังบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
-โจทย์ข้อความบนภาพ (${template.label}): ${template.promptGuide}
+หมวดหมู่ของโพสต์นี้: ${theme.label} (แนวเนื้อหา: ${theme.fbPrompt})
+รูปแบบภาพ (${template.label}): ${template.formatGuide}
 จำนวนท่อนข้อความที่ต้องส่งกลับมาใน lines: ต้องมีจำนวนตรงเป๊ะ ${template.lineCount} รายการ
 โจทย์แคปชันโพสต์ Instagram (caption): ${captionGuide}
 ${langRule}
@@ -572,7 +635,7 @@ ${langRule}
 กฎสำคัญที่ต้องทำตามอย่างเคร่งครัด:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
-2. ข้อความบนภาพ (lines) ต้องสั้น กระชับ อ่านจบในพริบตา เหมือนซับไตเติลหนังหรือไดอารี่ภาพถ่าย ห้ามใส่เครดิตหรืออีโมจิใน lines
+2. ข้อความบนภาพ (lines) ต้องสื่อถึงหมวดหมู่ "${theme.label}" อย่างชัดเจน สั้น กระชับ อ่านจบในพริบตา เหมือนซับไตเติลหนังหรือไดอารี่ภาพถ่าย ห้ามใส่เครดิตหรืออีโมจิใน lines
 3. แคปชัน Instagram (caption) ห้ามก๊อปข้อความใน lines มาวางซ้ำเฉย ๆ แต่ต้องเขียนเป็นคำสอน เรื่องเล่าสั้น หรือบทความที่ "ขยายความและสื่อสารถึงความหมายเดียวกับข้อความในภาพ" ให้ตรงความยาวตามโจทย์แคปชันด้านบน
 4. แบ่งย่อหน้าในแคปชันด้วย \\n\\n ทุก 2-3 บรรทัดให้อ่านสบายตาบนจอมือถือ ใช้อีโมจิเรียบง่ายได้ไม่เกิน 1-2 ตัว (เช่น 🎞️ ☁️ 🤍 🌙)
 5. ตอบกลับเป็น JSON เท่านั้น:
@@ -580,7 +643,7 @@ ${avoidList || '(ยังไม่มี)'}
   "title": "ชื่อธีมสั้น ๆ 2-4 คำสำหรับเก็บในคลัง",
   "lines": [${Array.from({ length: template.lineCount }, (_, i) => `"ข้อความท่อนที่ ${i + 1}"`).join(', ')}],
   "caption": "แคปชันโพสต์ Instagram ตามโจทย์ความยาวและสไตล์คำสอน/เรื่องเล่า/บทความที่กำหนดด้านบน (ใช้ \\n\\n คั่นย่อหน้า)",
-  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็ก IG ที่ตรงกับเนื้อหาอีก 4 คำ (เช่น #ความรู้สึก #คำคมชีวิต #บันทึกความรู้สึก #ฮีลใจ)"
+  "hashtags": "#เขียนถึงชีวิต #DearLife ตามด้วยแฮชแท็ก IG ที่ตรงกับหมวด ${theme.label} อีก 4 คำ"
 }`;
 
   const parsed = await callGeminiRaw(prompt);
@@ -1048,6 +1111,7 @@ async function waitForPageAssets(page, fontList) {
 
 async function main() {
   const today = getBangkokDateString(0);
+  const yesterday = getBangkokDateString(-1);
   const sevenDaysAgo = getBangkokDateString(-7);
 
   const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
@@ -1062,7 +1126,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio | Date=${today} | Model=${GEMINI_MODEL} | Brand=${brandName} | FB=${fbLimit} + IG=${Math.max(0, totalQuota - fbLimit)} (Total=${totalQuota}) | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio (12 Categories) | Date=${today} | Model=${GEMINI_MODEL} | FB=${fbLimit} + IG=${Math.max(0, totalQuota - fbLimit)} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage images for ${today}...`);
@@ -1092,10 +1156,17 @@ async function main() {
   const usedLangsToday = [];
   const usedIgTemplatesToday = new Set();
   const usedIgGradesToday = new Set();
+  const usedThemesToday = new Set();
+  const usedThemesYesterday = new Set();
 
   for (const row of recentDrops || []) {
     if (row.drop_date === today) doneSlots.add(row.slot_number);
     const parts = String(row.template_style || '').split('|');
+    const lastPart = parts[parts.length - 1];
+    if (THEME_ID_SET.has(lastPart)) {
+      if (row.drop_date === today) usedThemesToday.add(lastPart);
+      if (row.drop_date === yesterday) usedThemesYesterday.add(lastPart);
+    }
     if (parts[0] === 'fb') {
       if (parts[1]) usedBgKeys7d.add(parts[1]);
       if (row.drop_date === today && parts[2]) usedLayoutsToday.add(parts[2]);
@@ -1128,18 +1199,19 @@ async function main() {
       }
 
       const isInstagram = slot > fbLimit;
+      const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
 
       if (!isInstagram) {
-        const blueprint = getFbBlueprintForSlot(slot);
+        const captionGuide = FB_CAPTION_GUIDES[(slot - 1) % FB_CAPTION_GUIDES.length];
         const visual = await selectFbVisualLook(
-          blueprint, fbCustomBgs, usedBgKeys7d, usedFontsToday,
+          theme, fbCustomBgs, usedBgKeys7d, usedFontsToday,
           usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
         );
-        console.log(`📘 Slot ${slot}/${totalQuota} [FB • ${blueprint.type} / ${visual.langMode}] -> ${visual.styleRecord}`);
+        console.log(`📘 Slot ${slot}/${totalQuota} [FB • ${theme.label} / ${visual.langMode}] -> ${visual.styleRecord}`);
 
         let generated = null;
         try {
-          generated = await generateFbWithGemini(blueprint, visual.langMode, recentSamples, defaultCredit);
+          generated = await generateFbWithGemini(theme, captionGuide, visual.langMode, recentSamples, defaultCredit);
         } catch (err) {
           console.warn(`⚠️ Gemini failed on FB slot ${slot}: ${err.message}. Falling back to vault.`);
         }
@@ -1151,8 +1223,8 @@ async function main() {
           const { data: inserted, error: insErr } = await supabase
             .from('contents')
             .upsert({
-              category_id: blueprint.categoryId,
-              content_type: blueprint.type,
+              category_id: theme.dbCategoryId,
+              content_type: theme.contentType,
               title: generated.title,
               body: generated.body,
               author_credit: generated.author_credit,
@@ -1176,7 +1248,7 @@ async function main() {
         await waitForPageAssets(page, [visual.pairing.thai, visual.pairing.latin, 'Great Vibes']);
 
         const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
-        const imagePath = `${today}/fb-slot-${slot}-${blueprint.type}-${Date.now().toString().slice(-4)}.jpg`;
+        const imagePath = `${today}/fb-slot-${slot}-${theme.id}-${Date.now().toString().slice(-4)}.jpg`;
 
         const { error: uploadErr } = await supabase.storage
           .from('quote-images')
@@ -1189,13 +1261,13 @@ async function main() {
           .join('\n\n')
           .trim();
 
-        const displayTitle = generated.title ? `[FB] ${generated.title}` : `[FB] โพสต์ที่ ${slot}`;
+        const displayTitle = generated.title ? `[FB • ${theme.label}] ${generated.title}` : `[FB • ${theme.label}]`;
         const { error: dropErr } = await supabase.from('daily_drops').insert({
           drop_date: today,
           slot_number: slot,
           content_id: contentId,
-          content_type: blueprint.type,
-          category_id: blueprint.categoryId,
+          content_type: theme.contentType,
+          category_id: theme.dbCategoryId,
           title: displayTitle,
           body: generated.body,
           caption_ready: captionReady,
@@ -1213,12 +1285,12 @@ async function main() {
         const igTemplate = pickUnused(IG_TEMPLATES, usedIgTemplatesToday, (t) => t.id);
         usedIgTemplatesToday.add(igTemplate.id);
 
-        const igVisual = await selectIgVisualLook(igTemplate, usedBgKeys7d, usedIgGradesToday);
-        console.log(`📸 Slot ${slot}/${totalQuota} [IG • ${igTemplate.label} / ${igVisual.grade.id}] -> ${igVisual.styleRecord}`);
+        const igVisual = await selectIgVisualLook(igTemplate, theme, usedBgKeys7d, usedIgGradesToday);
+        console.log(`📸 Slot ${slot}/${totalQuota} [IG • ${theme.label} • ${igTemplate.label}] -> ${igVisual.styleRecord}`);
 
         let generated = null;
         try {
-          generated = await generateIgWithGemini(igVisual, igIndex, recentSamples, defaultCredit);
+          generated = await generateIgWithGemini(igVisual, theme, igIndex, recentSamples, defaultCredit);
         } catch (err) {
           console.warn(`⚠️ Gemini failed on IG slot ${slot}: ${err.message}. Falling back to vault.`);
         }
@@ -1230,9 +1302,9 @@ async function main() {
           const { data: inserted, error: insErr } = await supabase
             .from('contents')
             .upsert({
-              category_id: igTemplate.categoryId,
-              content_type: igTemplate.contentType,
-              title: `[IG] ${generated.title || igTemplate.label}`,
+              category_id: theme.dbCategoryId,
+              content_type: theme.contentType,
+              title: `[IG • ${theme.label}] ${generated.title || igTemplate.label}`,
               body: generated.body,
               author_credit: generated.author_credit,
               status: 'queued',
@@ -1267,13 +1339,13 @@ async function main() {
           .join('\n\n')
           .trim();
 
-        const displayTitle = `[IG • ${igTemplate.label}] ${generated.title || ''}`.trim();
+        const displayTitle = `[IG • ${igTemplate.label} • ${theme.label}] ${generated.title || ''}`.trim();
         const { error: dropErr } = await supabase.from('daily_drops').insert({
           drop_date: today,
           slot_number: slot,
           content_id: contentId,
-          content_type: igTemplate.contentType,
-          category_id: igTemplate.categoryId,
+          content_type: theme.contentType,
+          category_id: theme.dbCategoryId,
           title: displayTitle,
           body: generated.body,
           caption_ready: captionReady,
