@@ -15,19 +15,25 @@ const __dirname = path.dirname(__filename);
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const PEXELS_API_KEY = process.env.PEXELS_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
-// โควต้ามาตรฐาน: FB 4 รูป (สล็อต 1-4) + IG Carousel 3 สไลด์ (สล็อต 5-7) + IG Reels 2 คลิป (สล็อต 8-9)
-const FB_SLOTS = [1, 2, 3, 4];
-const IG_CAROUSEL_SLOTS = [5, 6, 7];
-const IG_REEL_SLOTS = [8, 9];
+// =========================================================
+// โครงสร้างรายวันใหม่ (รวม 9 สล็อต):
+// - Facebook: 3 รูป (สล็อต 1, 2, 3)
+// - Instagram รูป (Carousel ปัดซ้าย 3 สไลด์): 3 รูป (สล็อต 4, 5, 6)
+// - Instagram/FB Reels คลิป 15 วินาที (.mp4): 3 คลิป (สล็อต 7, 8, 9)
+// =========================================================
+const FB_SLOTS = [1, 2, 3];
+const IG_CAROUSEL_SLOTS = [4, 5, 6];
+const IG_REEL_SLOTS = [7, 8, 9];
 const DEFAULT_TOTAL_SLOTS = 9;
 
-// ตั้งค่า Reels (ปรับจูนความยาวและความเร็วซูมได้จาก 2 บรรทัดนี้)
-const REEL_DURATION_SEC = 15; // ความยาวคลิป Reels (วินาที)
-const REEL_MAX_ZOOM = 1.07;   // ซูมเข้าช้า ๆ สูงสุด 7% ตลอด 15 วินาที
+// ตั้งค่า Reels 15 วินาที
+const REEL_DURATION_SEC = 15;
+const REEL_FPS = 30;
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.error('❌ Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
@@ -150,12 +156,19 @@ const SCENIC_POOLS = {
 };
 const ALL_SCENIC_IDS = [...SCENIC_POOLS.nature, ...SCENIC_POOLS.sky_sea, ...SCENIC_POOLS.quiet_mood];
 
+// คำค้นวิดีโอเคลื่อนไหวธรรมชาติฟรีจาก Pexels (ใช้เมื่อตั้งค่า PEXELS_API_KEY)
+const PEXELS_MOOD_QUERIES = {
+  nature:     ['misty forest trees wind', 'mountain sunrise clouds', 'green nature leaves breeze', 'calm river forest'],
+  sky_sea:    ['ocean waves sunset beach', 'moving clouds blue sky', 'sea horizon golden hour', 'calm ocean twilight'],
+  quiet_mood: ['rain drops window night', 'cozy coffee morning light', 'city night lights bokeh', 'sunset road aesthetic']
+};
+
 const IG_FILM_GRADES = [
-  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.90)', subtitleColor: '#fff3c4', accent: '#f6d186', fallbackBg: 'linear-gradient(160deg, #3b2216 0%, #7c4427 55%, #1d120c 100%)' },
-  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.84) brightness(0.84) hue-rotate(-6deg)', subtitleColor: '#f5f5f4', accent: '#d6e3db', fallbackBg: 'linear-gradient(160deg, #10241d 0%, #244034 55%, #0c1713 100%)' },
-  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(0.95)', subtitleColor: '#fff5b8', accent: '#ffe699', fallbackBg: 'linear-gradient(160deg, #274868 0%, #5b86ad 55%, #1d3247 100%)' },
-  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.92)', subtitleColor: '#ffffff', accent: '#f3d98b', fallbackBg: 'linear-gradient(160deg, #2b221a 0%, #5c4632 55%, #191410 100%)' },
-  { id: 'midnight-blue', filter: 'contrast(1.10) saturate(0.88) brightness(0.82) hue-rotate(6deg)', subtitleColor: '#f8fafc', accent: '#cbd5e1', fallbackBg: 'linear-gradient(160deg, #0d1b2a 0%, #1b344d 55%, #09121c 100%)' }
+  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.90)', ffmpegEq: 'eq=brightness=-0.06:contrast=1.08:saturation=1.12,colorbalance=rs=0.06:gs=0.02:bs=-0.06', subtitleColor: '#fff3c4', accent: '#f6d186', fallbackBg: 'linear-gradient(160deg, #3b2216 0%, #7c4427 55%, #1d120c 100%)' },
+  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.84) brightness(0.84) hue-rotate(-6deg)', ffmpegEq: 'eq=brightness=-0.09:contrast=1.10:saturation=0.82,colorbalance=rs=-0.04:gs=0.04:bs=0.02', subtitleColor: '#f5f5f4', accent: '#d6e3db', fallbackBg: 'linear-gradient(160deg, #10241d 0%, #244034 55%, #0c1713 100%)' },
+  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(0.95)', ffmpegEq: 'eq=brightness=-0.04:contrast=1.02:saturation=1.06,colorbalance=rs=-0.02:gs=0.01:bs=0.05', subtitleColor: '#fff5b8', accent: '#ffe699', fallbackBg: 'linear-gradient(160deg, #274868 0%, #5b86ad 55%, #1d3247 100%)' },
+  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.92)', ffmpegEq: 'eq=brightness=-0.07:contrast=1.06:saturation=1.08,colorbalance=rs=0.05:gs=0.02:bs=-0.03', subtitleColor: '#ffffff', accent: '#f3d98b', fallbackBg: 'linear-gradient(160deg, #2b221a 0%, #5c4632 55%, #191410 100%)' },
+  { id: 'midnight-blue', filter: 'contrast(1.10) saturate(0.88) brightness(0.82) hue-rotate(6deg)', ffmpegEq: 'eq=brightness=-0.10:contrast=1.12:saturation=0.86,colorbalance=rs=-0.05:gs=-0.01:bs=0.08', subtitleColor: '#f8fafc', accent: '#cbd5e1', fallbackBg: 'linear-gradient(160deg, #0d1b2a 0%, #1b344d 55%, #09121c 100%)' }
 ];
 
 const THEMES = {
@@ -171,7 +184,7 @@ const THEMES = {
 const THEME_KEYS = Object.keys(THEMES);
 
 // =========================================================
-// คลัง 12 หมวดหมู่คอนเทนต์ (ตัดซ้ำแล้ว สุ่มไม่ซ้ำวันและเว้นเมื่อวาน)
+// คลัง 12 หมวดหมู่คอนเทนต์ (สุ่มไม่ซ้ำวันและเว้นเมื่อวาน)
 // =========================================================
 const CONTENT_THEMES = [
   { id: 'healing',      label: 'ฮีลใจ & พักผ่อนใจ',              dbCategoryId: 'encourage', contentType: 'poem',        moods: ['sky_sea', 'quiet_mood'], fbPrompt: 'เขียนข้อความปลอบโยนและฮีลใจคนเหนื่อยล้า อนุญาตให้ตัวเองอ่อนแอ วันธรรมดาที่ไม่ต้องเก่ง หรือคำปลอบใจก่อนนอน (2-3 บรรทัด อบอุ่นละมุน)' },
@@ -190,16 +203,18 @@ const CONTENT_THEMES = [
 
 const THEME_ID_SET = new Set(CONTENT_THEMES.map((t) => t.id));
 
+// แคปชันฝั่ง Facebook สลับสั้น-กลาง-ยาวครบทั้ง 3 โพสต์
 const FB_CAPTION_GUIDES = [
   '【แคปชันแบบสั้น-กระชับ 4-6 บรรทัด / 2 ย่อหน้า】เขียนเป็นคำพูดทักทายอบอุ่นที่เชื่อมโยงและขยายความหมายข้อความบนภาพให้ชัดขึ้น เหมือนเพื่อนส่งกำลังใจให้กัน แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)',
-  '【แคปชันคำสอนขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือมุมมองชีวิตที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)',
-  '【แคปชันเรื่องเล่าสั้น 7-10 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นหรือฉากชีวิตจริงในวันธรรมดาที่เชื่อมโยงตรงกับข้อความบนภาพ โทนละมุน จริงใจ เหมือนความเรียงในหนังสือ ปิดท้ายด้วยประโยคโอบกอดใจผู้อ่าน (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันคำสอน/เรื่องเล่าขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือเรื่องเล่าสั้นที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)',
   '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่ตรงใจชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่สื่อถึงความหมายของข้อความบนภาพ แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
 ];
 
+// 3 สไตล์ Reels + 3 รูปแบบการเคลื่อนไหวกล้องแบบธรรมชาติ (ไม่นิ่งแข็ง!)
 const IG_REEL_STYLES = [
-  { id: 'reel-cinema',     label: `ซับหนังจอกว้าง ${REEL_DURATION_SEC} วิ`, isLetterbox: true },
-  { id: 'reel-moody-full', label: `ฟิล์มเต็มจอ ${REEL_DURATION_SEC} วิ`,    isLetterbox: false }
+  { id: 'reel-cinema',       label: `ซับหนังจอกว้าง ${REEL_DURATION_SEC} วิ`,    mode: 'letterbox', motion: 'zoom-pan-right' },
+  { id: 'reel-moody-full',   label: `ฟิล์มเต็มจอกลาง ${REEL_DURATION_SEC} วิ`,   mode: 'center',    motion: 'zoom-out-pan-left' },
+  { id: 'reel-indie-bottom', label: `ฟิล์มซับล่างอินดี้ ${REEL_DURATION_SEC} วิ`, mode: 'bottom',    motion: 'handheld-drift' }
 ];
 
 // =========================================================
@@ -209,37 +224,37 @@ const AMBIENT_PROGRESSIONS = [
   {
     name: 'Warm Sunset Piano',
     chords: [
-      [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
-      [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
-      [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
-      [130.81, 196.00, 246.94, 293.66, 329.63]  // Cmaj9
+      [174.61, 220.00, 261.63, 329.63, 392.00],
+      [164.81, 196.00, 246.94, 293.66, 392.00],
+      [146.83, 174.61, 220.00, 261.63, 329.63],
+      [130.81, 196.00, 246.94, 293.66, 329.63]
     ]
   },
   {
     name: 'Midnight Healing Pad',
     chords: [
-      [110.00, 164.81, 196.00, 246.94, 261.63], // Am9
-      [174.61, 220.00, 261.63, 329.63, 349.23], // Fmaj7
-      [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
-      [196.00, 246.94, 293.66, 329.63, 392.00]  // G6
+      [110.00, 164.81, 196.00, 246.94, 261.63],
+      [174.61, 220.00, 261.63, 329.63, 349.23],
+      [130.81, 196.00, 246.94, 293.66, 329.63],
+      [196.00, 246.94, 293.66, 329.63, 392.00]
     ]
   },
   {
     name: 'Morning Breeze Keys',
     chords: [
-      [130.81, 164.81, 196.00, 246.94, 293.66], // Cmaj9
-      [110.00, 164.81, 196.00, 261.63, 329.63], // Am7
-      [146.83, 220.00, 261.63, 329.63, 349.23], // Dm9
-      [146.83, 196.00, 246.94, 329.63, 392.00]  // G13
+      [130.81, 164.81, 196.00, 246.94, 293.66],
+      [110.00, 164.81, 196.00, 261.63, 329.63],
+      [146.83, 220.00, 261.63, 329.63, 349.23],
+      [146.83, 196.00, 246.94, 329.63, 392.00]
     ]
   },
   {
     name: 'Gentle Nostalgia Lo-Fi',
     chords: [
-      [155.56, 196.00, 233.08, 293.66, 349.23], // Ebmaj9
-      [130.81, 196.00, 233.08, 293.66, 311.13], // Cm9
-      [103.83, 155.56, 196.00, 261.63, 311.13], // Abmaj7
-      [116.54, 174.61, 196.00, 293.66, 349.23]  // Bb6
+      [155.56, 196.00, 233.08, 293.66, 349.23],
+      [130.81, 196.00, 233.08, 293.66, 311.13],
+      [103.83, 155.56, 196.00, 261.63, 311.13],
+      [116.54, 174.61, 196.00, 293.66, 349.23]
     ]
   }
 ];
@@ -292,24 +307,20 @@ function generateCopyrightFreeAmbientWav(outPath, durationSec, seedIndex = 0) {
     const chord = prog.chords[b];
     const barStart = b * barDur;
 
-    // 1) พื้น Pad อุ่น ๆ หนุนด้านล่าง (Root + 5th)
     addTone(barStart, barDur + 0.9, chord[0], 0.14, 0.5, true);
     addTone(barStart + 0.1, barDur + 0.8, chord[1], 0.08, 0.5, true);
 
-    // 2) คอร์ดเปียโนไฟฟ้า Arpeggio กดไล่ทีละนิ้วนุ่ม ๆ
     for (let n = 0; n < chord.length; n++) {
       const pan = 0.22 + (n / Math.max(1, chord.length - 1)) * 0.56;
       addTone(barStart + n * 0.17, barDur + 0.85, chord[n], 0.135, pan, false);
     }
 
-    // 3) เมโลดี้โน้ตสูงแผ่ว ๆ 2 จังหวะต่อห้อง
     const hi1 = chord[chord.length - 1] * 2;
     const hi2 = chord[chord.length - 2] * 2;
     addTone(barStart + barDur * 0.42, 2.2, hi1, 0.055, 0.68, false);
     addTone(barStart + barDur * 0.72, 2.0, hi2, 0.048, 0.32, false);
   }
 
-  // 4) เสียงบรรยากาศ Lo-Fi อุ่น ๆ เบามาก ๆ + คุมความดังไม่ให้แตก
   const dataSize = numSamples * 4;
   const wav = Buffer.alloc(44 + dataSize);
   wav.write('RIFF', 0);
@@ -361,6 +372,89 @@ async function listCustomMusicTracks() {
       name: f.name,
       url: supabase.storage.from('quote-images').getPublicUrl(`music/${f.name}`).data.publicUrl
     }));
+}
+
+async function listCustomVideoLoops() {
+  const { data, error } = await supabase.storage.from('quote-images').list('videos', { limit: 60 });
+  if (error || !data) return [];
+  return data
+    .filter((f) => /\.(mp4|mov|webm)$/i.test(f.name))
+    .map((f) => ({
+      key: `video:${f.name}`,
+      name: f.name,
+      url: supabase.storage.from('quote-images').getPublicUrl(`videos/${f.name}`).data.publicUrl
+    }));
+}
+
+// ดึงวิดีโอเคลื่อนไหวธรรมชาติจริงฟรีจาก Pexels (เมื่อตั้งค่า PEXELS_API_KEY ใน GitHub Secrets)
+async function fetchPexelsVideoToFile(moodKey, tmpDir, usedBgKeys7d) {
+  if (!PEXELS_API_KEY) return null;
+  const queries = PEXELS_MOOD_QUERIES[moodKey] || PEXELS_MOOD_QUERIES.sky_sea;
+  const query = queries[Math.floor(Math.random() * queries.length)];
+
+  try {
+    const res = await fetch(
+      `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=portrait&size=medium&per_page=12`,
+      {
+        headers: { Authorization: PEXELS_API_KEY },
+        signal: AbortSignal.timeout(12000)
+      }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const videos = (data.videos || []).filter((v) => v.duration >= 5 && !usedBgKeys7d.has(`pexels:${v.id}`));
+    const pool = videos.length > 0 ? videos : (data.videos || []);
+    if (pool.length === 0) return null;
+
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    const files = (chosen.video_files || [])
+      .filter((f) => f.file_type === 'video/mp4' && f.width >= 720 && f.width <= 1440)
+      .sort((a, b) => Math.abs(a.width - 1080) - Math.abs(b.width - 1080));
+    const bestFile = files[0] || chosen.video_files?.[0];
+    if (!bestFile?.link) return null;
+
+    const vidRes = await fetch(bestFile.link, { signal: AbortSignal.timeout(25000) });
+    if (!vidRes.ok) return null;
+    const localPath = path.join(tmpDir, `pexels-${chosen.id}.mp4`);
+    fs.writeFileSync(localPath, Buffer.from(await vidRes.arrayBuffer()));
+
+    const key = `pexels:${chosen.id}`;
+    usedBgKeys7d.add(key);
+    console.log(`🎥 Downloaded real moving Pexels video (${query}): ${key}`);
+    return { videoPath: localPath, key, sourceLabel: `Pexels #${chosen.id}` };
+  } catch (err) {
+    console.warn(`⚠️ Pexels video fetch skipped: ${err.message}`);
+    return null;
+  }
+}
+
+async function resolveReelVideoSource(moodKey, tmpDir, customVideoLoops, usedBgKeys7d) {
+  // 1) ถ้าผู้ใช้อัปโหลดคลิปพื้นหลังลงโฟลเดอร์ videos/ ใน Supabase Storage -> ใช้ก่อนเลย
+  if (customVideoLoops.length > 0) {
+    const pick = pickUnused(customVideoLoops, usedBgKeys7d, (v) => v.key);
+    try {
+      const res = await fetch(pick.url, { signal: AbortSignal.timeout(25000) });
+      if (res.ok) {
+        const ext = path.extname(pick.name) || '.mp4';
+        const localPath = path.join(tmpDir, `custom-bg${ext}`);
+        fs.writeFileSync(localPath, Buffer.from(await res.arrayBuffer()));
+        usedBgKeys7d.add(pick.key);
+        console.log(`🎥 Using custom Supabase background video: ${pick.name}`);
+        return { videoPath: localPath, key: pick.key, sourceLabel: pick.name };
+      }
+    } catch (err) {
+      console.warn(`⚠️ Custom video download failed (${pick.name}): ${err.message}`);
+    }
+  }
+
+  // 2) ถ้ามี PEXELS_API_KEY -> ดึงวิดีโอธรรมชาติเคลื่อนไหวจริงจาก Pexels ฟรี
+  if (PEXELS_API_KEY) {
+    const pexels = await fetchPexelsVideoToFile(moodKey, tmpDir, usedBgKeys7d);
+    if (pexels) return pexels;
+  }
+
+  // 3) ไม่มีทั้งสองอย่าง -> คืน null เพื่อให้ใช้โหมดภาพวิว + กล้องเคลื่อนไหวธรรมชาติ (Pan + Zoom + Handheld Drift)
+  return null;
 }
 
 async function resolveReelAudioTrack(tmpDir, customTracks, reelIndex) {
@@ -682,19 +776,22 @@ ${avoidList || '(ยังไม่มี)'}
 
 async function generateIgReelWithGemini(reelStyle, theme, reelIndex, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
-  const captionStyle = reelIndex === 0
-    ? '【แคปชันคำสอนสั้น-กลาง 5-8 บรรทัด / 2 ย่อหน้า】ขยายความหมายของประโยคในคลิป Reels ให้ตรงใจคนวัยทำงานหรือคนที่กำลังท้อ ปิดท้ายชวนพิมพ์อีโมจิหรือคอมเมนต์สั้น ๆ'
-    : '【แคปชันบทความฮีลใจ 10-14 บรรทัด / 3 ย่อหน้า】เปิดประโยคแรกชวนกดดูเพิ่มเติม เล่าเหตุการณ์จริงที่เชื่อมโยงตรงกับประโยคในคลิป Reels แล้วขมวดจบเป็นคำปลอบใจที่อบอุ่น';
+  const captionStyles = [
+    '【แคปชันคำสอนสั้น-กลาง 5-8 บรรทัด / 2 ย่อหน้า】ขยายความหมายของประโยคในคลิป Reels ให้ตรงใจคนวัยทำงานหรือคนที่กำลังท้อ ปิดท้ายชวนพิมพ์อีโมจิหรือคอมเมนต์สั้น ๆ',
+    '【แคปชันเรื่องเล่าสั้น 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าฉากความรู้สึกในชีวิตประจำวันที่เชื่อมโยงตรงกับประโยคในคลิป โทนละมุนเหมือนบันทึกไดอารี่',
+    '【แคปชันบทความฮีลใจยาว 11-15 บรรทัด / 3 ย่อหน้า】เปิดประโยคแรกชวนกดดูเพิ่มเติม เล่าเหตุการณ์จริงที่เชื่อมโยงตรงกับประโยคในคลิป Reels แล้วขมวดจบเป็นคำปลอบใจที่อบอุ่น'
+  ];
+  const captionStyle = captionStyles[reelIndex % captionStyles.length];
 
-  const prompt = `คุณคือครีเอเตอร์สายทำคลิปสั้น Instagram Reels แนวภาพยนตร์/คำคมฮีลใจ ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
+  const prompt = `คุณคือครีเอเตอร์สายทำคลิปสั้น Instagram Reels / Facebook Reels แนวภาพยนตร์/คำคมฮีลใจ ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
 หมวดหมู่ของคลิปนี้: ${theme.label} (${theme.fbPrompt})
-สไตล์คลิป: ${reelStyle.label} (ความยาว ${REEL_DURATION_SEC} วินาที พร้อมดนตรีบรรเลงช้า ๆ)
+สไตล์คลิป: ${reelStyle.label} (ความยาว ${REEL_DURATION_SEC} วินาที พร้อมดนตรีบรรเลงและภาพเคลื่อนไหว)
 
 กฎสำคัญ:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 2. ข้อความหลักบนคลิป (hook): คม กินใจ ความยาว 2-4 บรรทัด (คั่นด้วย \\n รวมประมาณ 18-32 คำ) อ่านละเลียดคู่กับดนตรีบรรเลงได้พอดีใน ${REEL_DURATION_SEC} วินาที ห้ามใส่เครดิตหรืออีโมจิ
-3. ข้อความรองสั้น ๆ ด้านล่าง (subline): ภาษาอังกฤษสั้น ๆ 4-8 คำ หรือวลีไทยสั้น ๆ (เว้นว่างได้)
+3. ข้อความรองสั้น ๆ ด้านล่าง (subline): ภาษาอังกฤษสั้น ๆ 4-8 คำ หรือวลีไทยสั้น ๆ เสริมอารมณ์
 4. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ใช้ \\n\\n คั่นย่อหน้า)
 5. ตอบกลับเป็น JSON เท่านั้น:
 {
@@ -755,7 +852,7 @@ async function fallbackFromVault(defaultCredit) {
   };
 }
 
-async function cleanupOldDrops(retainDays = 60) {
+async function cleanupOldDrops(retainDays = 45) {
   const cutoffDate = getBangkokDateString(-retainDays);
   const { data: oldDrops, error } = await supabase
     .from('daily_drops')
@@ -1030,8 +1127,8 @@ function buildReelBgHtml({ photoDataUri, grade }) {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { width: 1080px; height: 1920px; background: ${grade.fallbackBg}; position: relative; overflow: hidden; }
-    .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.03); }
-    .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.36) 50%, rgba(0,0,0,0.68) 100%); }
+    .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.02); }
+    .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.34) 48%, rgba(0,0,0,0.72) 100%); }
   </style>
 </head>
 <body>
@@ -1041,12 +1138,23 @@ function buildReelBgHtml({ photoDataUri, grade }) {
 </html>`;
 }
 
-function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover = false, photoDataUri = null }) {
+function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover = false, photoDataUri = null, layer = 'all' }) {
   const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
   const fmtHook = escapeHtml(hook).replace(/\n/g, '<br>');
   const fmtSub = escapeHtml(subline || '').replace(/\n/g, '<br>');
   const fontStack = `'${fontFamily}', 'Prompt', 'Plus Jakarta Sans', sans-serif`;
-  const isLetterbox = reelStyle.isLetterbox;
+  const isLetterbox = reelStyle.mode === 'letterbox';
+  const isBottom = reelStyle.mode === 'bottom';
+
+  const showBrand = layer === 'all' || layer === 'chrome';
+  const showHook = layer === 'all' || layer === 'hook';
+  const showSub = layer === 'all' || layer === 'sub';
+
+  const zoneCss = isLetterbox
+    ? 'top: 390px; height: 1140px; justify-content: flex-end; padding-bottom: 92px;'
+    : isBottom
+      ? 'top: 340px; bottom: 320px; justify-content: flex-end; padding-bottom: 60px;'
+      : 'top: 360px; bottom: 380px; justify-content: center;';
 
   return `<!DOCTYPE html>
 <html lang="th">
@@ -1063,49 +1171,50 @@ function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, bra
       color: #ffffff; font-family: ${fontStack}; position: relative; overflow: hidden;
     }
     .cover-bg {
-      position: absolute;
-      left: 0; right: 0;
+      position: absolute; left: 0; right: 0;
       top: ${isLetterbox ? '390px' : '0px'};
       height: ${isLetterbox ? '1140px' : '1920px'};
       overflow: hidden;
     }
     .cover-bg img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.03); }
-    .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.36) 50%, rgba(0,0,0,0.68) 100%); }
+    .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.36) 50%, rgba(0,0,0,0.72) 100%); }
     .ig-top-logo {
       position: absolute; top: ${isLetterbox ? '260px' : '210px'}; left: 50%; transform: translateX(-50%);
       z-index: 30; width: 68px; height: 68px; border-radius: 18px; overflow: hidden;
       background: #f5f0e6; border: 1.5px solid rgba(255,255,255,0.45);
       box-shadow: 0 10px 26px rgba(0,0,0,0.45); opacity: 0.92;
+      visibility: ${showBrand ? 'visible' : 'hidden'};
     }
     .ig-top-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .text-safe-zone {
       position: absolute; left: 96px; right: 96px;
-      ${isLetterbox
-        ? 'top: 390px; height: 1140px; justify-content: flex-end; padding-bottom: 92px;'
-        : 'top: 360px; bottom: 380px; justify-content: center;'}
+      ${zoneCss}
       z-index: 25; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px;
     }
     .hook {
-      font-size: ${isLetterbox ? '42px' : '46px'}; font-weight: 500; line-height: 1.66;
+      font-size: ${isLetterbox ? '42px' : isBottom ? '40px' : '46px'}; font-weight: 500; line-height: 1.66;
       color: ${isLetterbox ? '#ffe885' : grade.subtitleColor};
       text-shadow: 0 3px 16px rgba(0,0,0,0.96), 0 0 28px rgba(0,0,0,0.72);
+      visibility: ${showHook ? 'visible' : 'hidden'};
     }
     .subline {
       font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
       font-size: 25px; font-weight: 400; letter-spacing: 0.04em;
-      color: rgba(255,255,255,0.82);
-      text-shadow: 0 2px 12px rgba(0,0,0,0.9);
+      color: rgba(255,255,255,0.84);
+      text-shadow: 0 2px 12px rgba(0,0,0,0.92);
+      visibility: ${showSub ? 'visible' : 'hidden'};
     }
     .ig-bottom-brand {
       position: absolute; left: 0; right: 0; bottom: ${isLetterbox ? '275px' : '240px'}; z-index: 30;
       text-align: center; font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 400;
       letter-spacing: 0.16em; color: rgba(255,255,255,0.48);
       text-shadow: 0 2px 10px rgba(0,0,0,0.78);
+      visibility: ${showBrand ? 'visible' : 'hidden'};
     }
     .reel-badge {
       position: absolute; top: 44px; right: 44px; z-index: 40;
       font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 600;
-      color: #ffffff; background: rgba(200,90,50,0.88);
+      color: #ffffff; background: rgba(200,90,50,0.9);
       padding: 8px 18px; border-radius: 999px; letter-spacing: 0.06em;
     }
   </style>
@@ -1123,67 +1232,130 @@ function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, bra
 </html>`;
 }
 
+// สร้างสูตรการเคลื่อนไหวกล้องแบบธรรมชาติ (Zoom + Pan + Handheld Drift)
+function buildCameraMotionFilter(motionType, totalFrames, fps) {
+  const N = totalFrames;
+  if (motionType === 'zoom-out-pan-left') {
+    // ซูมออกช้า ๆ (1.22 -> 1.06) พร้อมแพลนกล้องจากขวาไปซ้าย
+    return `scale=1920:3414,zoompan=z='1.22-0.16*on/${N}':x='(iw-iw/zoom)*(0.85-0.70*on/${N})':y='(ih-ih/zoom)*(0.45+0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+  }
+  if (motionType === 'handheld-drift') {
+    // ซูมเข้า (1.06 -> 1.20) พร้อมขยับลอยนุ่ม ๆ เหมือนกล้อง Handheld/Gimbal
+    return `scale=1920:3414,zoompan=z='1.06+0.14*on/${N}':x='(iw-iw/zoom)*(0.50+0.30*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.24*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
+  }
+  // Default: zoom-pan-right — ซูมเข้า (1.05 -> 1.20) พร้อมแพลนกล้องซ้ายไปขวา
+  return `scale=1920:3414,zoompan=z='1.05+0.15*on/${N}':x='(iw-iw/zoom)*(0.15+0.70*on/${N})':y='(ih-ih/zoom)*(0.55-0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+}
+
 // =========================================================
-// FFmpeg เรนเดอร์วิดีโอ Reels 15 วินาที พร้อมดนตรีฟรีไม่ติดลิขสิทธิ์
+// FFmpeg เรนเดอร์วิดีโอ Reels 15 วินาที (รองรับทั้งวิดีโอพื้นหลังเคลื่อนไหวจริง & กล้อง Pan/Zoom ธรรมชาติ)
 // =========================================================
 async function renderReelMp4WithFfmpeg({
-  page, reelStyle, photoDataUri, grade, hook, subline, fontFamily, brandName, logoDataUri, customMusicTracks, reelIndex
+  page, reelStyle, moodKey, photoDataUri, grade, hook, subline, fontFamily, brandName, logoDataUri,
+  customMusicTracks, customVideoLoops, usedBgKeys7d, reelIndex
 }) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-reel-'));
   const bgPath = path.join(tmpDir, 'bg.jpg');
-  const ovPath = path.join(tmpDir, 'overlay.png');
+  const chromePath = path.join(tmpDir, 'chrome.png');
+  const hookPath = path.join(tmpDir, 'hook.png');
+  const subPath = path.join(tmpDir, 'sub.png');
   const outPath = path.join(tmpDir, 'reel.mp4');
 
-  const fps = 30;
+  const fps = REEL_FPS;
   const totalFrames = REEL_DURATION_SEC * fps;
-  const zoomDelta = (REEL_MAX_ZOOM - 1).toFixed(4);
-  const fadeOutStart = Math.max(1, REEL_DURATION_SEC - 0.8).toFixed(2);
+  const fadeOutStart = Math.max(1, REEL_DURATION_SEC - 0.85).toFixed(2);
   const audioFadeOutStart = Math.max(1, REEL_DURATION_SEC - 2.0).toFixed(2);
   const durationStr = String(REEL_DURATION_SEC);
 
   try {
     await page.setViewportSize({ width: 1080, height: 1920 });
 
-    // 1) พื้นหลังวิว 9:16
-    await page.setContent(buildReelBgHtml({ photoDataUri, grade }), { waitUntil: 'networkidle' });
-    await waitForPageAssets(page, []);
-    await page.screenshot({ path: bgPath, type: 'jpeg', quality: 92 });
+    // 1) ตรวจสอบว่ามีวิดีโอพื้นหลังเคลื่อนไหวจริง (จากโฟลเดอร์ videos/ หรือ Pexels API) หรือไม่
+    const realVideo = await resolveReelVideoSource(moodKey, tmpDir, customVideoLoops, usedBgKeys7d);
 
-    // 2) เลเยอร์ข้อความ+โลโก้แบบพื้นโปร่งใส
+    let coverPhotoDataUri = photoDataUri;
+    if (realVideo) {
+      // แคปเฟรมจากวิดีโอจริงมาทำภาพหน้าปกบนเว็บ Netlify
+      const thumbPath = path.join(tmpDir, 'video-thumb.jpg');
+      try {
+        await execFileAsync('ffmpeg', [
+          '-y', '-ss', '1', '-i', realVideo.videoPath,
+          '-vframes', '1',
+          '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920',
+          thumbPath
+        ], { timeout: 30000 });
+        if (fs.existsSync(thumbPath)) {
+          coverPhotoDataUri = `data:image/jpeg;base64,${fs.readFileSync(thumbPath).toString('base64')}`;
+        }
+      } catch {}
+    } else {
+      // ไม่มีวิดีโอพื้นหลัง -> เรนเดอร์ภาพวิวความละเอียดสูงไว้ทำ Pan/Zoom/Handheld Drift
+      await page.setContent(buildReelBgHtml({ photoDataUri, grade }), { waitUntil: 'networkidle' });
+      await waitForPageAssets(page, []);
+      await page.screenshot({ path: bgPath, type: 'jpeg', quality: 92 });
+    }
+
+    // 2) แยกเรนเดอร์เลเยอร์โลโก้ + ข้อความหลัก + ข้อความรอง เพื่อให้ค่อย ๆ ปรากฏเป็น 2 จังหวะดูมีชีวิต
     await page.setContent(
-      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover: false }),
+      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, layer: 'chrome' }),
+      { waitUntil: 'networkidle' }
+    );
+    await waitForPageAssets(page, ['Prompt']);
+    await page.screenshot({ path: chromePath, type: 'png', omitBackground: true });
+
+    await page.setContent(
+      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, layer: 'hook' }),
       { waitUntil: 'networkidle' }
     );
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
-    await page.screenshot({ path: ovPath, type: 'png', omitBackground: true });
+    await page.screenshot({ path: hookPath, type: 'png', omitBackground: true });
 
-    // 3) ภาพหน้าปกสำหรับแสดงบนหน้าเว็บ Netlify
     await page.setContent(
-      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover: true, photoDataUri }),
+      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, layer: 'sub' }),
+      { waitUntil: 'networkidle' }
+    );
+    await waitForPageAssets(page, [fontFamily, 'Prompt']);
+    await page.screenshot({ path: subPath, type: 'png', omitBackground: true });
+
+    // 3) ภาพหน้าปกสำหรับแสดงบนเว็บ Netlify
+    await page.setContent(
+      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover: true, photoDataUri: coverPhotoDataUri, layer: 'all' }),
       { waitUntil: 'networkidle' }
     );
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
     const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
 
-    // 4) เตรียมเสียงดนตรีบรรเลงฟรีไม่ติดลิขสิทธิ์ (หรือเพลงจากโฟลเดอร์ music/ ถ้าผู้ใช้เพิ่มเอง)
+    // 4) เสียงดนตรีบรรเลงฟรีไม่ติดลิขสิทธิ์
     const { audioPath, isCustom, trackLabel } = await resolveReelAudioTrack(tmpDir, customMusicTracks, reelIndex);
-    console.log(`🎵 Audio track ready (${isCustom ? 'Custom' : 'Built-in Copyright-Free'}): ${trackLabel}`);
+    console.log(`🎵 Audio ready (${isCustom ? 'Custom' : 'Copyright-Free'}): ${trackLabel} | Bg=${realVideo ? realVideo.sourceLabel : reelStyle.motion}`);
 
-    // 5) ประกอบวิดีโอ 15 วินาที + ซูมช้าเนียน + ดนตรีบรรเลงด้วย FFmpeg
-    const letterboxFilter = reelStyle.isLetterbox
+    // 5) ประกอบวิดีโอ 15 วินาทีด้วย FFmpeg (ภาพเคลื่อนไหว + เกรนฟิล์มบาง ๆ + ข้อความ 2 จังหวะ + ดนตรี)
+    const letterboxFilter = reelStyle.mode === 'letterbox'
       ? ',drawbox=x=0:y=0:w=iw:h=390:color=black:t=fill,drawbox=x=0:y=1530:w=iw:h=390:color=black:t=fill'
       : '';
 
+    const bgFilterChain = realVideo
+      ? `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=${fps},${grade.ffmpegEq},noise=alls=4:allf=t${letterboxFilter},format=rgba[bg]`
+      : `[0:v]${buildCameraMotionFilter(reelStyle.motion, totalFrames, fps)},noise=alls=5:allf=t${letterboxFilter},format=rgba[bg]`;
+
     const audioFilter = isCustom
-      ? `[2:a]atrim=0:${durationStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=${audioFadeOutStart}:d=2.0,volume=0.72[a]`
-      : `[2:a]lowpass=f=2800,volume=0.92[a]`;
+      ? `[4:a]atrim=0:${durationStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=${audioFadeOutStart}:d=2.0,volume=0.72[a]`
+      : `[4:a]lowpass=f=2800,volume=0.92[a]`;
 
     const filterComplex = [
-      `[0:v]scale=1620:2880,zoompan=z='1+${zoomDelta}*on/${totalFrames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1080x1920:fps=${fps}${letterboxFilter},format=rgba[bg]`,
-      '[1:v]format=rgba,fade=t=in:st=0.4:d=1.0:alpha=1[ov]',
-      `[bg][ov]overlay=0:0:shortest=1,fade=t=in:st=0:d=0.5,fade=t=out:st=${fadeOutStart}:d=0.8,format=yuv420p[v]`,
+      bgFilterChain,
+      '[1:v]format=rgba,fade=t=in:st=0.2:d=0.6:alpha=1[ch]',
+      '[2:v]format=rgba,fade=t=in:st=0.55:d=1.0:alpha=1[hk]',
+      '[3:v]format=rgba,fade=t=in:st=2.0:d=1.1:alpha=1[sb]',
+      '[bg][ch]overlay=0:0:shortest=1[v1]',
+      '[v1][hk]overlay=0:0:shortest=1[v2]',
+      `[v2][sb]overlay=0:0:shortest=1,fade=t=in:st=0:d=0.45,fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[v]`,
       audioFilter
     ].join(';');
+
+    const bgInputArgs = realVideo
+      ? ['-stream_loop', '-1', '-t', durationStr, '-i', realVideo.videoPath]
+      : ['-i', bgPath];
 
     const audioInputArgs = isCustom
       ? ['-stream_loop', '-1', '-t', durationStr, '-i', audioPath]
@@ -1191,8 +1363,10 @@ async function renderReelMp4WithFfmpeg({
 
     await execFileAsync('ffmpeg', [
       '-y',
-      '-i', bgPath,
-      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', ovPath,
+      ...bgInputArgs,
+      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', chromePath,
+      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', hookPath,
+      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', subPath,
       ...audioInputArgs,
       '-filter_complex', filterComplex,
       '-map', '[v]',
@@ -1209,7 +1383,12 @@ async function renderReelMp4WithFfmpeg({
     ], { timeout: 240000 });
 
     const videoBuffer = fs.readFileSync(outPath);
-    return { videoBuffer, coverBuffer, trackLabel };
+    return {
+      videoBuffer,
+      coverBuffer,
+      trackLabel,
+      motionLabel: realVideo ? realVideo.sourceLabel : reelStyle.motion
+    };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -1251,7 +1430,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio (FB 4 + IG Carousel 3 + IG Reels ${REEL_DURATION_SEC}s x2 with Music) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio (FB 3 + IG 3 + Reels ${REEL_DURATION_SEC}s x3) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | Pexels=${Boolean(PEXELS_API_KEY)} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
@@ -1305,9 +1484,10 @@ async function main() {
     }
   }
 
-  const [fbCustomBgs, customMusicTracks] = await Promise.all([
+  const [fbCustomBgs, customMusicTracks, customVideoLoops] = await Promise.all([
     listCustomFbBackgrounds(),
-    listCustomMusicTracks()
+    listCustomMusicTracks(),
+    listCustomVideoLoops()
   ]);
 
   const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(24);
@@ -1320,7 +1500,7 @@ async function main() {
 
   try {
     // =========================================================
-    // 1) FACEBOOK: สล็อต 1-4 (4 รูป แนวเดิม 100%)
+    // 1) FACEBOOK: สล็อต 1-3 (3 รูป แนวเดิม 100%)
     // =========================================================
     await page.setViewportSize({ width: 1080, height: 1350 });
     for (const slot of FB_SLOTS.filter((s) => s <= maxSlot)) {
@@ -1411,7 +1591,7 @@ async function main() {
     }
 
     // =========================================================
-    // 2) IG CAROUSEL: สล็อต 5-7 (1 โพสต์ ปัดซ้าย 3 สไลด์ต่อเนื่อง)
+    // 2) IG CAROUSEL: สล็อต 4-6 (3 รูป ปัดซ้าย 3 สไลด์ต่อเนื่อง)
     // =========================================================
     const activeCarouselSlots = IG_CAROUSEL_SLOTS.filter((s) => s <= maxSlot);
     const missingCarouselSlots = activeCarouselSlots.filter((s) => !doneSlots.has(s));
@@ -1522,13 +1702,13 @@ async function main() {
     }
 
     // =========================================================
-    // 3) IG REELS: สล็อต 8-9 (2 คลิป .mp4 15 วินาที พร้อมดนตรีบรรเลงฟรี)
+    // 3) IG/FB REELS: สล็อต 7-9 (3 คลิป .mp4 15 วิ เคลื่อนไหวธรรมชาติ + ดนตรีฟรี)
     // =========================================================
     for (let rIdx = 0; rIdx < IG_REEL_SLOTS.length; rIdx++) {
       const slot = IG_REEL_SLOTS[rIdx];
       if (slot > maxSlot) break;
       if (doneSlots.has(slot)) {
-        console.log(`⏭️ IG Reel Slot ${slot} already exists for ${today}, skipping.`);
+        console.log(`⏭️ Reel Slot ${slot} already exists for ${today}, skipping.`);
         continue;
       }
 
@@ -1542,13 +1722,13 @@ async function main() {
       const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
       const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
 
-      console.log(`🎬 Slot ${slot}/${maxSlot} [IG Reel #${rIdx + 1} • ${reelStyle.label} • ${theme.label}]`);
+      console.log(`🎬 Slot ${slot}/${maxSlot} [Reel #${rIdx + 1} • ${reelStyle.label} • ${theme.label}]`);
 
       let reelData = null;
       try {
         reelData = await generateIgReelWithGemini(reelStyle, theme, rIdx, recentSamples, defaultCredit);
       } catch (err) {
-        console.warn(`⚠️ Gemini failed on IG Reel slot ${slot}: ${err.message}. Falling back to vault.`);
+        console.warn(`⚠️ Gemini failed on Reel slot ${slot}: ${err.message}. Falling back to vault.`);
       }
       if (!reelData) reelData = await fallbackFromVault(defaultCredit);
       if (!reelData) continue;
@@ -1560,7 +1740,7 @@ async function main() {
           .upsert({
             category_id: theme.dbCategoryId,
             content_type: 'quote',
-            title: `[IG Reel • ${theme.label}] ${reelData.title}`,
+            title: `[Reel • ${theme.label}] ${reelData.title}`,
             body: reelData.hook,
             author_credit: reelData.author_credit,
             status: 'queued',
@@ -1577,9 +1757,10 @@ async function main() {
       }
 
       const photo = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920);
-      const { videoBuffer, coverBuffer, trackLabel } = await renderReelMp4WithFfmpeg({
+      const { videoBuffer, coverBuffer, trackLabel, motionLabel } = await renderReelMp4WithFfmpeg({
         page,
         reelStyle,
+        moodKey,
         photoDataUri: photo.dataUri,
         grade,
         hook: reelData.hook,
@@ -1588,6 +1769,8 @@ async function main() {
         brandName,
         logoDataUri,
         customMusicTracks,
+        customVideoLoops,
+        usedBgKeys7d,
         reelIndex: rIdx
       });
 
@@ -1599,7 +1782,7 @@ async function main() {
         .from('quote-images')
         .upload(videoPath, videoBuffer, { contentType: 'video/mp4', upsert: true });
       if (vidUploadErr) {
-        console.error(`❌ Upload IG Reel MP4 failed:`, vidUploadErr.message);
+        console.error(`❌ Upload Reel MP4 failed:`, vidUploadErr.message);
         continue;
       }
 
@@ -1607,7 +1790,7 @@ async function main() {
         .from('quote-images')
         .upload(coverPath, coverBuffer, { contentType: 'image/jpeg', upsert: true });
       if (covUploadErr) {
-        console.error(`❌ Upload IG Reel Cover failed:`, covUploadErr.message);
+        console.error(`❌ Upload Reel Cover failed:`, covUploadErr.message);
         continue;
       }
 
@@ -1620,7 +1803,7 @@ async function main() {
         .trim();
 
       const styleRecord = `ig-reel|${reelStyle.id}|${grade.id}|${photo.key}|mp4|${theme.id}`;
-      const displayTitle = `[IG Reel #${rIdx + 1} (${REEL_DURATION_SEC} วิ ♫) • ${theme.label}] ${reelData.title}`;
+      const displayTitle = `[Reel #${rIdx + 1} (${REEL_DURATION_SEC} วิ ♫) • ${theme.label}] ${reelData.title}`;
 
       const { error: dropErr } = await supabase.from('daily_drops').insert({
         drop_date: today,
@@ -1637,15 +1820,15 @@ async function main() {
         image_url: pubCover.publicUrl,
         status: 'ready'
       });
-      if (dropErr) { console.error(`❌ Insert IG Reel daily_drop failed:`, dropErr.message); continue; }
+      if (dropErr) { console.error(`❌ Insert Reel daily_drop failed:`, dropErr.message); continue; }
       createdCount++;
-      console.log(`✅ IG Reel #${rIdx + 1} (Slot ${slot}, ${REEL_DURATION_SEC}s, ♫ ${trackLabel}) ready: ${pubVideo.publicUrl}`);
+      console.log(`✅ Reel #${rIdx + 1} (Slot ${slot}, ${REEL_DURATION_SEC}s, 🎥 ${motionLabel}, ♫ ${trackLabel}) ready: ${pubVideo.publicUrl}`);
     }
   } finally {
     await browser.close();
   }
 
-  await cleanupOldDrops(60);
+  await cleanupOldDrops(45);
 
   console.log(`🎉 Completed! Created ${createdCount} new item(s) for ${today}.`);
 }
