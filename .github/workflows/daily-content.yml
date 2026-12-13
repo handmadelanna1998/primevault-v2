@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนรูปที่ต้องการสร้าง (เว้นว่างเพื่อใช้ค่าเริ่มต้น 7 รูป: FB 4 + IG 3)'
+        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 9 สล็อต: FB 4 + IG Carousel 3 สไลด์ + IG Reels 2 คลิป)'
         required: false
         default: ''
       force_regenerate:
-        description: 'สร้างรูปใหม่ทับของวันนี้ (ติ๊กถูกเพื่อล้างรูปเก่าของวันนี้แล้วสร้างใหม่)'
+        description: 'สร้างใหม่ทับของวันนี้ (ติ๊กถูกเพื่อล้างรูปและคลิปเก่าของวันนี้แล้วสร้างใหม่)'
         type: boolean
         required: false
         default: false
@@ -19,7 +19,7 @@ on:
 jobs:
   generate-daily-drops:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: write
 
@@ -32,6 +32,14 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Ensure FFmpeg is installed for Reels rendering
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Install dependencies
         working-directory: automation
         run: npm install
@@ -40,7 +48,7 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate Daily Content & Images
+      - name: Generate Daily Content, Carousels & Reels
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
