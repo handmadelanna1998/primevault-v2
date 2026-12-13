@@ -303,7 +303,7 @@
       <div class="brand-icon"><img src="./icon-512.png" alt="Logo" onerror="this.style.display='none'" /></div>
       <div>
         <div class="brand-title">🎬 สตูดิโอ Reels &amp; คลังวิดีโอพื้นหลัง</div>
-        <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. VIDEO STUDIO (9:16)</div>
+        <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. PRO CINEMA STUDIO V5 (9:16)</div>
       </div>
     </div>
     <a class="btn-back" href="./index.html">← กลับหน้าคิวอัตโนมัติ</a>
@@ -386,6 +386,22 @@
           <span>ใส่เกรนฟิล์มเคลื่อนไหว</span>
         </label>
       </div>
+      <div class="row-2" style="margin-top: 8px;">
+        <select id="vfxSelect">
+          <option value="bokeh" selected>✨ ละอองโบเก้สีทอง + แสงฟิล์ม</option>
+          <option value="rain">🌧️ สายฝนตกพรำ ๆ + แสงฟิล์ม</option>
+          <option value="lightleak">🎞️ แสงฟิล์ม Film Burn อย่างเดียว</option>
+          <option value="none">ปิดเอฟเฟกต์ละออง</option>
+        </select>
+        <select id="ambienceSelect">
+          <option value="rain" selected>🌧️ เสียงฝนตกพรำ ๆ</option>
+          <option value="ocean">🌊 เสียงคลื่นทะเลซัดฝั่ง</option>
+          <option value="vinyl">📀 เสียงแผ่นเสียงไวนิล Lo-Fi</option>
+          <option value="forest">🍃 เสียงลมพัดยอดไม้</option>
+          <option value="fireplace">🔥 เสียงกองไฟอุ่นยามค่ำ</option>
+          <option value="none">ปิดเสียงบรรยากาศ</option>
+        </select>
+      </div>
 
       <div class="sec-label"><span>4. ใส่ข้อความบนคลิป</span></div>
       <textarea id="hookInput" placeholder="พิมพ์ข้อความหลักที่จะโชว์บนคลิป...">บางวันเราไม่จำเป็นต้องเก่งกว่าใคร
@@ -414,6 +430,7 @@
           <option value="#e2e8f0">ขาวหม่น</option>
         </select>
         <select id="textAnimSelect">
+          <option value="blur-sharp" selected>เบลอ → คมชัด (Blur-to-Sharp)</option>
           <option value="fade-rise">ค่อย ๆ ลอยขึ้น</option>
           <option value="fade">ค่อย ๆ ปรากฏ</option>
           <option value="none">แสดงทันที</option>
@@ -603,6 +620,8 @@
     const shadeRange = document.getElementById('shadeRange');
     const shadeVal = document.getElementById('shadeVal');
     const grainToggle = document.getElementById('grainToggle');
+    const vfxSelect = document.getElementById('vfxSelect');
+    const ambienceSelect = document.getElementById('ambienceSelect');
     const hookInput = document.getElementById('hookInput');
     const sublineInput = document.getElementById('sublineInput');
     const brandInput = document.getElementById('brandInput');
@@ -720,7 +739,133 @@
         left[i] = Math.tanh(left[i] * 1.1) * 0.72 * env;
         right[i] = Math.tanh(right[i] * 1.1) * 0.72 * env;
       }
+      mixAmbienceIntoBuffer(audioCtx, buffer, ambienceSelect.value, 0.52);
       return buffer;
+    }
+
+    // Pro Cinema VFX particles (golden bokeh orbs & rain streaks)
+    const BOKEH_ORBS = Array.from({ length: 28 }, (_, i) => ({
+      x: (i * 197 + 80) % 1080,
+      y: (i * 313 + 120) % 1920,
+      r: 18 + (i % 7) * 14,
+      vx: -14 - (i % 5) * 6,
+      vy: 16 + (i % 6) * 7,
+      a: 0.08 + (i % 4) * 0.045
+    }));
+    const RAIN_DROPS = Array.from({ length: 85 }, (_, i) => ({
+      x: (i * 131 + 20) % 1120,
+      y: (i * 257) % 1920,
+      len: 42 + (i % 5) * 18,
+      spd: 780 + (i % 4) * 180,
+      a: 0.10 + (i % 4) * 0.04
+    }));
+
+    function drawProCinemaVfx(elapsedSec, dur) {
+      const vfx = vfxSelect.value;
+      if (vfx === 'none') return;
+      const W = 1080, H = 1920;
+
+      if (vfx === 'bokeh') {
+        ctx.save();
+        for (const o of BOKEH_ORBS) {
+          const px = ((o.x + o.vx * elapsedSec) % (W + 160) + (W + 160)) % (W + 160) - 80;
+          const py = ((o.y + o.vy * elapsedSec) % (H + 160) + (H + 160)) % (H + 160) - 80;
+          const rg = ctx.createRadialGradient(px, py, 0, px, py, o.r);
+          rg.addColorStop(0, `rgba(255,224,158,${o.a})`);
+          rg.addColorStop(1, 'rgba(255,224,158,0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(px, py, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (vfx === 'rain') {
+        ctx.save();
+        ctx.lineWidth = 2;
+        for (const d of RAIN_DROPS) {
+          const py = (d.y + d.spd * elapsedSec) % (H + 120) - 60;
+          const px = (d.x - elapsedSec * 120 % W + W) % W;
+          ctx.strokeStyle = `rgba(220,236,255,${d.a})`;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - 10, py + d.len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Film Burn / Light Leak pulse at 1/3 and 2/3 of clip
+      const t1 = dur * 0.33, t2 = dur * 0.66;
+      const pulse = Math.max(
+        Math.max(0, 1 - Math.abs(elapsedSec - t1) / 0.55),
+        Math.max(0, 1 - Math.abs(elapsedSec - t2) / 0.55)
+      );
+      if (pulse > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const lg = ctx.createRadialGradient(W * 0.82, H * 0.28, 10, W * 0.82, H * 0.28, 760);
+        lg.addColorStop(0, `rgba(255,152,68,${(pulse * 0.58).toFixed(2)})`);
+        lg.addColorStop(0.5, `rgba(255,108,42,${(pulse * 0.24).toFixed(2)})`);
+        lg.addColorStop(1, 'rgba(255,108,42,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+
+    function mixAmbienceIntoBuffer(audioCtx, buffer, ambienceId, gainScale = 0.45) {
+      if (!ambienceId || ambienceId === 'none') return;
+      const sr = audioCtx.sampleRate;
+      const n = buffer.length;
+      const L = buffer.getChannelData(0);
+      const R = buffer.getChannelData(1);
+      const twoPi = 2 * Math.PI;
+      let b0L = 0, b1L = 0, b2L = 0, b0R = 0, b1R = 0, b2R = 0;
+      let lpL = 0, lpR = 0, brownL = 0, brownR = 0, crL = 0, crR = 0;
+      const fadeIn = Math.floor(sr * 1.0), fadeOut = Math.floor(sr * 1.6);
+
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const wL = Math.random() * 2 - 1, wR = Math.random() * 2 - 1;
+        b0L = 0.99765 * b0L + wL * 0.099046; b1L = 0.963 * b1L + wL * 0.296516; b2L = 0.57 * b2L + wL * 1.05269;
+        const pL = (b0L + b1L + b2L + wL * 0.1848) * 0.14;
+        b0R = 0.99765 * b0R + wR * 0.099046; b1R = 0.963 * b1R + wR * 0.296516; b2R = 0.57 * b2R + wR * 1.05269;
+        const pR = (b0R + b1R + b2R + wR * 0.1848) * 0.14;
+        brownL = (brownL + wL * 0.025) * 0.992; brownR = (brownR + wR * 0.025) * 0.992;
+
+        let aL = 0, aR = 0;
+        if (ambienceId === 'rain') {
+          lpL = lpL * 0.85 + pL * 0.15; lpR = lpR * 0.85 + pR * 0.15;
+          aL = lpL * 0.58 + brownL * 0.2; aR = lpR * 0.58 + brownR * 0.2;
+        } else if (ambienceId === 'ocean') {
+          lpL = lpL * 0.92 + pL * 0.08; lpR = lpR * 0.92 + pR * 0.08;
+          const w1 = Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 6.6), 2.0);
+          const w2 = Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 6.6 - 0.5), 2.0);
+          aL = lpL * (0.2 + 0.85 * w1); aR = lpR * (0.2 + 0.85 * w2);
+        } else if (ambienceId === 'vinyl') {
+          lpL = lpL * 0.94 + pL * 0.06; lpR = lpR * 0.94 + pR * 0.06;
+          if (Math.random() < 0.00025) crL = (Math.random() * 0.12 - 0.06);
+          if (Math.random() < 0.00025) crR = (Math.random() * 0.12 - 0.06);
+          crL *= 0.72; crR *= 0.72;
+          aL = lpL * 0.22 + crL; aR = lpR * 0.22 + crR;
+        } else if (ambienceId === 'fireplace') {
+          lpL = lpL * 0.96 + brownL * 0.04; lpR = lpR * 0.96 + brownR * 0.04;
+          if (Math.random() < 0.00022) crL = (Math.random() * 0.14 - 0.07);
+          if (Math.random() < 0.00022) crR = (Math.random() * 0.14 - 0.07);
+          crL *= 0.82; crR *= 0.82;
+          aL = lpL * 0.75 + crL; aR = lpR * 0.75 + crR;
+        } else {
+          lpL = lpL * 0.90 + pL * 0.10; lpR = lpR * 0.90 + pR * 0.10;
+          const g = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 5.5), 1.5);
+          aL = lpL * 0.45 * g; aR = lpR * 0.45 * g;
+        }
+
+        let env = 1;
+        if (i < fadeIn) env = i / fadeIn;
+        else if (i > n - fadeOut) env = (n - i) / fadeOut;
+        L[i] = Math.tanh(L[i] + aL * gainScale * env);
+        R[i] = Math.tanh(R[i] + aR * gainScale * env);
+      }
     }
 
     function roundedRectPath(x, y, w, h, r) {
@@ -954,13 +1099,16 @@
           ctx.restore();
         }
 
+        drawProCinemaVfx(elapsedSec, dur);
         drawLogo(W / 2 - 34, layout === 'letterbox' ? 255 : 205, 68);
 
         const hookAlpha = textAnim === 'none' ? 1 : Math.min(1, Math.max(0, (elapsedSec - 0.35) / 0.95));
-        const hookShift = textAnim === 'fade-rise' ? (1 - hookAlpha) * 32 : 0;
+        const hookShift = (textAnim === 'fade-rise' || textAnim === 'blur-sharp') ? (1 - hookAlpha) * 28 : 0;
+        const hookBlur = textAnim === 'blur-sharp' ? Math.max(0, (1 - hookAlpha) * 14) : 0;
 
         ctx.save();
         ctx.globalAlpha = hookAlpha;
+        if (hookBlur > 0.4) ctx.filter = `blur(${hookBlur.toFixed(1)}px)`;
         ctx.font = `500 ${fontSize}px "${font}", "Prompt", sans-serif`;
         ctx.fillStyle = textColor;
         ctx.textAlign = 'center';
@@ -1290,7 +1438,7 @@
     document.getElementById('rerollScenicBtn').addEventListener('click', loadRandomScenic);
     scenicMood.addEventListener('change', loadRandomScenic);
 
-    [layoutSelect, motionSelect, grainToggle, hookInput, sublineInput, brandInput, fontSelect, textColorSelect, textAnimSelect, durationSelect].forEach((el) => {
+    [layoutSelect, motionSelect, grainToggle, vfxSelect, ambienceSelect, hookInput, sublineInput, brandInput, fontSelect, textColorSelect, textAnimSelect, durationSelect].forEach((el) => {
       el.addEventListener('input', () => drawFrame(state.isPlaying ? state.elapsed : 2.5));
       el.addEventListener('change', () => drawFrame(state.isPlaying ? state.elapsed : 2.5));
     });

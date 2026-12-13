@@ -21,19 +21,30 @@ const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
 // =========================================================
-// โครงสร้างรายวันใหม่ (รวม 9 สล็อต):
+// โครงสร้างรายวัน V5 PRO MOTION CINEMA (รวม 9 สล็อต):
 // - Facebook: 3 รูป (สล็อต 1, 2, 3)
-// - Instagram รูป (Carousel ปัดซ้าย 3 สไลด์): 3 รูป (สล็อต 4, 5, 6)
-// - Instagram/FB Reels คลิป 15 วินาที (.mp4): 3 คลิป (สล็อต 7, 8, 9)
+// - Instagram Carousel ปัดซ้าย: 3 สไลด์ (สล็อต 4, 5, 6)
+// - Pro Cinema Reels 15 วิ 3 ซีน (.mp4): 3 คลิป (สล็อต 7, 8, 9)
+//   * คลิปที่ 1 (สล็อต 7): เสียงพากย์ไทยธรรมชาติ + ดนตรี + เสียงบรรยากาศ
+//   * คลิปที่ 2 (สล็อต 8): เน้นดนตรี + เสียงบรรยากาศล้วน (ไม่มีคนพูด)
+//   * คลิปที่ 3 (สล็อต 9): เน้นดนตรี + เสียงบรรยากาศล้วน (ไม่มีคนพูด)
 // =========================================================
 const FB_SLOTS = [1, 2, 3];
 const IG_CAROUSEL_SLOTS = [4, 5, 6];
 const IG_REEL_SLOTS = [7, 8, 9];
 const DEFAULT_TOTAL_SLOTS = 9;
 
-// ตั้งค่า Reels 15 วินาที
+// ตั้งค่าโหมดเสียงของคลิป Reels ทั้ง 3 คลิปต่อวัน ('voiceover' หรือ 'ambient-only')
+const REEL_AUDIO_PLAN = ['voiceover', 'ambient-only', 'ambient-only'];
+
 const REEL_DURATION_SEC = 15;
 const REEL_FPS = 30;
+
+// ไทม์ไลน์ 3 ซีนใน 15 วินาที (ซ้อนละลาย xfade 0.6 วิ ที่ 4.8s และ 9.8s -> รวมพอดี 15.0s)
+const SCENE_DURATIONS = [5.4, 5.6, 5.2];
+const XFADE_DURATION = 0.6;
+const XFADE_OFFSET_1 = 4.8; // 5.4 - 0.6
+const XFADE_OFFSET_2 = 9.8; // 4.8 + 5.6 - 0.6
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.error('❌ Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
@@ -50,6 +61,12 @@ const getBangkokDateString = (offsetDays = 0) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(
     new Date(Date.now() + offsetDays * 86400000)
   );
+
+const getDayOfYear = () => {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  return Math.floor((now - start) / 86400000);
+};
 
 const hashText = (text) =>
   crypto.createHash('sha256').update(text.trim().replace(/\s+/g, ' ')).digest('hex');
@@ -148,7 +165,7 @@ const GOOGLE_FONTS_URL =
 const FB_LAYOUTS = ['classic-frame', 'editorial-left', 'minimal-film'];
 const FB_PHOTO_EFFECTS = ['crisp', 'soft-blur', 'faded-mist'];
 
-// คัดเฉพาะภาพวิวธรรมชาติ ท้องฟ้า ทะเล ภูเขา และบรรยากาศอบอุ่น
+// ภาพวิวธรรมชาติ ท้องฟ้า ทะเล ภูเขา และบรรยากาศอบอุ่นที่ผ่านการคัดกรอง
 const SCENIC_POOLS = {
   nature:     [10, 11, 15, 17, 18, 19, 28, 29, 54, 70, 82, 83, 110, 116, 128, 152, 167, 190, 231, 256],
   sky_sea:    [12, 13, 14, 16, 37, 74, 92, 120, 136, 164, 171, 179, 184, 211, 218, 244],
@@ -156,19 +173,12 @@ const SCENIC_POOLS = {
 };
 const ALL_SCENIC_IDS = [...SCENIC_POOLS.nature, ...SCENIC_POOLS.sky_sea, ...SCENIC_POOLS.quiet_mood];
 
-// คำค้นวิดีโอเคลื่อนไหวธรรมชาติฟรีจาก Pexels (ใช้เมื่อตั้งค่า PEXELS_API_KEY)
-const PEXELS_MOOD_QUERIES = {
-  nature:     ['misty forest trees wind', 'mountain sunrise clouds', 'green nature leaves breeze', 'calm river forest'],
-  sky_sea:    ['ocean waves sunset beach', 'moving clouds blue sky', 'sea horizon golden hour', 'calm ocean twilight'],
-  quiet_mood: ['rain drops window night', 'cozy coffee morning light', 'city night lights bokeh', 'sunset road aesthetic']
-};
-
 const IG_FILM_GRADES = [
-  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.90)', ffmpegEq: 'eq=brightness=-0.06:contrast=1.08:saturation=1.12,colorbalance=rs=0.06:gs=0.02:bs=-0.06', subtitleColor: '#fff3c4', accent: '#f6d186', fallbackBg: 'linear-gradient(160deg, #3b2216 0%, #7c4427 55%, #1d120c 100%)' },
-  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.84) brightness(0.84) hue-rotate(-6deg)', ffmpegEq: 'eq=brightness=-0.09:contrast=1.10:saturation=0.82,colorbalance=rs=-0.04:gs=0.04:bs=0.02', subtitleColor: '#f5f5f4', accent: '#d6e3db', fallbackBg: 'linear-gradient(160deg, #10241d 0%, #244034 55%, #0c1713 100%)' },
-  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(0.95)', ffmpegEq: 'eq=brightness=-0.04:contrast=1.02:saturation=1.06,colorbalance=rs=-0.02:gs=0.01:bs=0.05', subtitleColor: '#fff5b8', accent: '#ffe699', fallbackBg: 'linear-gradient(160deg, #274868 0%, #5b86ad 55%, #1d3247 100%)' },
-  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.92)', ffmpegEq: 'eq=brightness=-0.07:contrast=1.06:saturation=1.08,colorbalance=rs=0.05:gs=0.02:bs=-0.03', subtitleColor: '#ffffff', accent: '#f3d98b', fallbackBg: 'linear-gradient(160deg, #2b221a 0%, #5c4632 55%, #191410 100%)' },
-  { id: 'midnight-blue', filter: 'contrast(1.10) saturate(0.88) brightness(0.82) hue-rotate(6deg)', ffmpegEq: 'eq=brightness=-0.10:contrast=1.12:saturation=0.86,colorbalance=rs=-0.05:gs=-0.01:bs=0.08', subtitleColor: '#f8fafc', accent: '#cbd5e1', fallbackBg: 'linear-gradient(160deg, #0d1b2a 0%, #1b344d 55%, #09121c 100%)' }
+  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.88)', ffmpegEq: 'eq=brightness=-0.06:contrast=1.08:saturation=1.12,colorbalance=rs=0.06:gs=0.02:bs=-0.06', subtitleColor: '#fff3c4', accent: '#f6d186', bokehColor: '255,212,138', leakColor: '255,148,66', fallbackBg: 'linear-gradient(160deg, #3b2216 0%, #7c4427 55%, #1d120c 100%)' },
+  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.84) brightness(0.84) hue-rotate(-6deg)', ffmpegEq: 'eq=brightness=-0.09:contrast=1.10:saturation=0.82,colorbalance=rs=-0.04:gs=0.04:bs=0.02', subtitleColor: '#f5f5f4', accent: '#d6e3db', bokehColor: '220,245,230', leakColor: '245,175,92', fallbackBg: 'linear-gradient(160deg, #10241d 0%, #244034 55%, #0c1713 100%)' },
+  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(0.92)', ffmpegEq: 'eq=brightness=-0.04:contrast=1.02:saturation=1.06,colorbalance=rs=-0.02:gs=0.01:bs=0.05', subtitleColor: '#fff5b8', accent: '#ffe699', bokehColor: '255,244,205', leakColor: '255,186,120', fallbackBg: 'linear-gradient(160deg, #274868 0%, #5b86ad 55%, #1d3247 100%)' },
+  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.90)', ffmpegEq: 'eq=brightness=-0.07:contrast=1.06:saturation=1.08,colorbalance=rs=0.05:gs=0.02:bs=-0.03', subtitleColor: '#ffffff', accent: '#f3d98b', bokehColor: '255,226,168', leakColor: '255,132,58', fallbackBg: 'linear-gradient(160deg, #2b221a 0%, #5c4632 55%, #191410 100%)' },
+  { id: 'midnight-blue', filter: 'contrast(1.10) saturate(0.88) brightness(0.80) hue-rotate(6deg)', ffmpegEq: 'eq=brightness=-0.10:contrast=1.12:saturation=0.86,colorbalance=rs=-0.05:gs=-0.01:bs=0.08', subtitleColor: '#f8fafc', accent: '#cbd5e1', bokehColor: '198,224,255', leakColor: '242,158,96', fallbackBg: 'linear-gradient(160deg, #0d1b2a 0%, #1b344d 55%, #09121c 100%)' }
 ];
 
 const THEMES = {
@@ -203,124 +213,86 @@ const CONTENT_THEMES = [
 
 const THEME_ID_SET = new Set(CONTENT_THEMES.map((t) => t.id));
 
-// แคปชันฝั่ง Facebook สลับสั้น-กลาง-ยาวครบทั้ง 3 โพสต์
 const FB_CAPTION_GUIDES = [
   '【แคปชันแบบสั้น-กระชับ 4-6 บรรทัด / 2 ย่อหน้า】เขียนเป็นคำพูดทักทายอบอุ่นที่เชื่อมโยงและขยายความหมายข้อความบนภาพให้ชัดขึ้น เหมือนเพื่อนส่งกำลังใจให้กัน แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)',
   '【แคปชันคำสอน/เรื่องเล่าขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือเรื่องเล่าสั้นที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)',
   '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่ตรงใจชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่สื่อถึงความหมายของข้อความบนภาพ แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
 ];
 
-// 3 สไตล์ Reels + 3 รูปแบบการเคลื่อนไหวกล้องแบบธรรมชาติ (ไม่นิ่งแข็ง!)
-const IG_REEL_STYLES = [
-  { id: 'reel-cinema',       label: `ซับหนังจอกว้าง ${REEL_DURATION_SEC} วิ`,    mode: 'letterbox', motion: 'zoom-pan-right' },
-  { id: 'reel-moody-full',   label: `ฟิล์มเต็มจอกลาง ${REEL_DURATION_SEC} วิ`,   mode: 'center',    motion: 'zoom-out-pan-left' },
-  { id: 'reel-indie-bottom', label: `ฟิล์มซับล่างอินดี้ ${REEL_DURATION_SEC} วิ`, mode: 'bottom',    motion: 'handheld-drift' }
+// 3 สไตล์ Pro Motion Cinema (ตัดสลับ 3 ซีน + 3 มุมกล้องต่อ 1 คลิป)
+const PRO_CINEMA_STYLES = [
+  { id: 'cinema-letterbox', label: 'Pro Cinema จอกว้าง 3 ซีน',   mode: 'letterbox', motions: ['zoom-pan-right', 'zoom-out-pan-left', 'handheld-drift'] },
+  { id: 'cinema-full',      label: 'Pro Cinema เต็มจอ 3 ซีน',    mode: 'center',    motions: ['handheld-drift', 'zoom-pan-right', 'zoom-out-pan-left'] },
+  { id: 'cinema-indie',     label: 'Pro Cinema ซับอินดี้ 3 ซีน', mode: 'bottom',    motions: ['zoom-out-pan-left', 'handheld-drift', 'zoom-pan-right'] }
+];
+
+// เสียงบรรยากาศ 5 แบบ (สุ่มไม่ซ้ำกันในแต่ละวัน)
+const AMBIENCE_PRESETS = [
+  { id: 'rain',      label: 'ฝนตกพรำๆ บนหน้าต่าง', visualFx: 'rain' },
+  { id: 'ocean',     label: 'คลื่นทะเลซัดฝั่ง',     visualFx: 'bokeh' },
+  { id: 'vinyl',     label: 'แผ่นเสียงไวนิล Lo-Fi',  visualFx: 'bokeh' },
+  { id: 'forest',    label: 'สายลมพัดยอดไม้',       visualFx: 'bokeh' },
+  { id: 'fireplace', label: 'กองไฟอุ่นยามค่ำ',       visualFx: 'bokeh' }
 ];
 
 // =========================================================
-// ตัวสร้างดนตรี Ambient Piano / Lo-Fi ฟรี 100% ไม่ติดลิขสิทธิ์
+// ตัวสังเคราะห์ดนตรี + เสียงบรรยากาศ (ฝน/ทะเล/ไวนิล/ป่า/กองไฟ) ฟรี 100%
 // =========================================================
-const AMBIENT_PROGRESSIONS = [
+const MUSIC_PROGRESSIONS = [
   {
-    name: 'Warm Sunset Piano',
+    name: 'Felt Piano Sunset',
+    instrument: 'piano',
     chords: [
-      [174.61, 220.00, 261.63, 329.63, 392.00],
-      [164.81, 196.00, 246.94, 293.66, 392.00],
-      [146.83, 174.61, 220.00, 261.63, 329.63],
-      [130.81, 196.00, 246.94, 293.66, 329.63]
+      [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+      [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+      [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+      [130.81, 196.00, 246.94, 293.66, 329.63]  // Cmaj9
     ]
   },
   {
-    name: 'Midnight Healing Pad',
+    name: 'Acoustic Guitar Breeze',
+    instrument: 'guitar',
     chords: [
-      [110.00, 164.81, 196.00, 246.94, 261.63],
-      [174.61, 220.00, 261.63, 329.63, 349.23],
-      [130.81, 196.00, 246.94, 293.66, 329.63],
-      [196.00, 246.94, 293.66, 329.63, 392.00]
+      [110.00, 164.81, 196.00, 246.94, 261.63], // Am9
+      [174.61, 220.00, 261.63, 329.63, 349.23], // Fmaj7
+      [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
+      [196.00, 246.94, 293.66, 329.63, 392.00]  // G6
     ]
   },
   {
-    name: 'Morning Breeze Keys',
+    name: 'Midnight Warm Keys',
+    instrument: 'piano',
     chords: [
-      [130.81, 164.81, 196.00, 246.94, 293.66],
-      [110.00, 164.81, 196.00, 261.63, 329.63],
-      [146.83, 220.00, 261.63, 329.63, 349.23],
-      [146.83, 196.00, 246.94, 329.63, 392.00]
+      [130.81, 164.81, 196.00, 246.94, 293.66], // Cmaj9
+      [110.00, 164.81, 196.00, 261.63, 329.63], // Am7
+      [146.83, 220.00, 261.63, 329.63, 349.23], // Dm9
+      [146.83, 196.00, 246.94, 329.63, 392.00]  // G13
     ]
   },
   {
-    name: 'Gentle Nostalgia Lo-Fi',
+    name: 'Nostalgia Nylon Pluck',
+    instrument: 'guitar',
     chords: [
-      [155.56, 196.00, 233.08, 293.66, 349.23],
-      [130.81, 196.00, 233.08, 293.66, 311.13],
-      [103.83, 155.56, 196.00, 261.63, 311.13],
-      [116.54, 174.61, 196.00, 293.66, 349.23]
+      [155.56, 196.00, 233.08, 293.66, 349.23], // Ebmaj9
+      [130.81, 196.00, 233.08, 293.66, 311.13], // Cm9
+      [103.83, 155.56, 196.00, 261.63, 311.13], // Abmaj7
+      [116.54, 174.61, 196.00, 293.66, 349.23]  // Bb6
+    ]
+  },
+  {
+    name: 'Morning Dew Felt Piano',
+    instrument: 'piano',
+    chords: [
+      [146.83, 185.00, 220.00, 277.18, 329.63], // Dmaj9
+      [123.47, 185.00, 220.00, 293.66, 329.63], // Bm7
+      [196.00, 246.94, 293.66, 369.99, 440.00], // Gmaj9
+      [110.00, 164.81, 220.00, 277.18, 329.63]  // A6
     ]
   }
 ];
 
-function generateCopyrightFreeAmbientWav(outPath, durationSec, seedIndex = 0) {
-  const sampleRate = 44100;
-  const numSamples = Math.floor(sampleRate * durationSec);
-  const left = new Float32Array(numSamples);
-  const right = new Float32Array(numSamples);
-
-  const prog = AMBIENT_PROGRESSIONS[(seedIndex + Math.floor(Math.random() * AMBIENT_PROGRESSIONS.length)) % AMBIENT_PROGRESSIONS.length];
-  const barDur = durationSec / prog.chords.length;
-
-  const addTone = (startSec, durSec, freq, amp, pan, isPad) => {
-    const startIdx = Math.max(0, Math.floor(startSec * sampleRate));
-    const endIdx = Math.min(numSamples, Math.floor((startSec + durSec) * sampleRate));
-    const gainL = amp * (0.5 + (1 - pan) * 0.5);
-    const gainR = amp * (0.5 + pan * 0.5);
-    const twoPi = 2 * Math.PI;
-
-    for (let i = startIdx; i < endIdx; i++) {
-      const t = (i - startIdx) / sampleRate;
-      let env;
-      if (isPad) {
-        const atk = Math.min(1, t / 0.85);
-        const rel = Math.min(1, (durSec - t) / 1.15);
-        env = atk * rel * (0.85 + 0.15 * Math.sin(twoPi * 0.35 * t));
-      } else {
-        const atk = Math.min(1, t / 0.035);
-        const rel = Math.min(1, (durSec - t) / 0.45);
-        env = atk * rel * Math.exp(-t * 0.62);
-      }
-
-      if (isPad) {
-        const sL = Math.sin(twoPi * (freq + 0.3) * t) + 0.14 * Math.sin(twoPi * freq * 2 * t);
-        const sR = Math.sin(twoPi * (freq - 0.3) * t) + 0.14 * Math.sin(twoPi * freq * 2 * t);
-        left[i] += sL * env * gainL;
-        right[i] += sR * env * gainR;
-      } else {
-        const h2 = 0.22 * Math.exp(-t * 2.4);
-        const h3 = 0.05 * Math.exp(-t * 5.0);
-        const s = Math.sin(twoPi * freq * t) + h2 * Math.sin(twoPi * freq * 2 * t) + h3 * Math.sin(twoPi * freq * 3 * t);
-        left[i] += s * env * gainL;
-        right[i] += s * env * gainR;
-      }
-    }
-  };
-
-  for (let b = 0; b < prog.chords.length; b++) {
-    const chord = prog.chords[b];
-    const barStart = b * barDur;
-
-    addTone(barStart, barDur + 0.9, chord[0], 0.14, 0.5, true);
-    addTone(barStart + 0.1, barDur + 0.8, chord[1], 0.08, 0.5, true);
-
-    for (let n = 0; n < chord.length; n++) {
-      const pan = 0.22 + (n / Math.max(1, chord.length - 1)) * 0.56;
-      addTone(barStart + n * 0.17, barDur + 0.85, chord[n], 0.135, pan, false);
-    }
-
-    const hi1 = chord[chord.length - 1] * 2;
-    const hi2 = chord[chord.length - 2] * 2;
-    addTone(barStart + barDur * 0.42, 2.2, hi1, 0.055, 0.68, false);
-    addTone(barStart + barDur * 0.72, 2.0, hi2, 0.048, 0.32, false);
-  }
-
+function writeWavBuffer(left, right, sampleRate) {
+  const numSamples = left.length;
   const dataSize = numSamples * 4;
   const wav = Buffer.alloc(44 + dataSize);
   wav.write('RIFF', 0);
@@ -337,30 +309,242 @@ function generateCopyrightFreeAmbientWav(outPath, durationSec, seedIndex = 0) {
   wav.write('data', 36);
   wav.writeUInt32LE(dataSize, 40);
 
-  let lpL = 0;
-  let lpR = 0;
   let offset = 44;
-  const fadeInSamples = Math.floor(sampleRate * 1.2);
-  const fadeOutSamples = Math.floor(sampleRate * 2.2);
+  for (let i = 0; i < numSamples; i++) {
+    const sL = Math.max(-1, Math.min(1, left[i]));
+    const sR = Math.max(-1, Math.min(1, right[i]));
+    wav.writeInt16LE(Math.round(sL * 32767), offset);
+    wav.writeInt16LE(Math.round(sR * 32767), offset + 2);
+    offset += 4;
+  }
+  return wav;
+}
+
+// สังเคราะห์เสียงบรรยากาศสมจริง (ฝน / ทะเล / ไวนิล / ป่าลม / กองไฟ)
+function synthesizeAmbienceChannels(ambienceId, numSamples, sampleRate) {
+  const ambL = new Float32Array(numSamples);
+  const ambR = new Float32Array(numSamples);
+  const twoPi = 2 * Math.PI;
+
+  // Paul Kellet pink noise state (Left & Right independent for rich stereo width)
+  let b0L = 0, b1L = 0, b2L = 0, b0R = 0, b1R = 0, b2R = 0;
+  let lpL = 0, lpR = 0, hpL = 0, hpR = 0;
+  let brownL = 0, brownR = 0;
+  let dropPhase = 0, dropFreq = 1200, dropEnv = 0, dropPan = 0.5;
+  let crackleEnvL = 0, crackleEnvR = 0;
 
   for (let i = 0; i < numSamples; i++) {
-    lpL = lpL * 0.96 + (Math.random() * 2 - 1) * 0.04;
-    lpR = lpR * 0.96 + (Math.random() * 2 - 1) * 0.04;
+    const t = i / sampleRate;
+    const wL = Math.random() * 2 - 1;
+    const wR = Math.random() * 2 - 1;
 
+    // Pink noise approximation
+    b0L = 0.99765 * b0L + wL * 0.0990460;
+    b1L = 0.96300 * b1L + wL * 0.2965164;
+    b2L = 0.57000 * b2L + wL * 1.0526913;
+    const pinkL = (b0L + b1L + b2L + wL * 0.1848) * 0.14;
+
+    b0R = 0.99765 * b0R + wR * 0.0990460;
+    b1R = 0.96300 * b1R + wR * 0.2965164;
+    b2R = 0.57000 * b2R + wR * 1.0526913;
+    const pinkR = (b0R + b1R + b2R + wR * 0.1848) * 0.14;
+
+    brownL = (brownL + wL * 0.025) * 0.992;
+    brownR = (brownR + wR * 0.025) * 0.992;
+
+    if (ambienceId === 'rain') {
+      // ฝนตกพรำ ๆ บนหน้าต่าง + หยดน้ำสุ่มบาง ๆ
+      lpL = lpL * 0.84 + pinkL * 0.16;
+      lpR = lpR * 0.84 + pinkR * 0.16;
+      const rainSwell = 0.82 + 0.18 * Math.sin(twoPi * 0.14 * t);
+      if (dropEnv < 0.001 && Math.random() < 0.00018) {
+        dropEnv = 0.028 + Math.random() * 0.02;
+        dropFreq = 900 + Math.random() * 1400;
+        dropPan = 0.15 + Math.random() * 0.7;
+        dropPhase = 0;
+      }
+      let dropSample = 0;
+      if (dropEnv > 0.0005) {
+        dropPhase += twoPi * dropFreq / sampleRate;
+        dropSample = Math.sin(dropPhase) * dropEnv;
+        dropEnv *= 0.9965;
+      }
+      ambL[i] = lpL * 0.62 * rainSwell + brownL * 0.22 + dropSample * (1 - dropPan);
+      ambR[i] = lpR * 0.62 * rainSwell + brownR * 0.22 + dropSample * dropPan;
+    } else if (ambienceId === 'ocean') {
+      // คลื่นทะเลซัดฝั่งช้า ๆ สลับซ้ายขวา
+      lpL = lpL * 0.92 + pinkL * 0.08;
+      lpR = lpR * 0.92 + pinkR * 0.08;
+      const waveL = Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 6.6 - 0.5), 2.1);
+      const waveR = Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 6.6 - 0.95), 2.1);
+      ambL[i] = (lpL * (0.22 + 0.85 * waveL) + brownL * (0.18 + 0.4 * waveL)) * 0.75;
+      ambR[i] = (lpR * (0.22 + 0.85 * waveR) + brownR * (0.18 + 0.4 * waveR)) * 0.75;
+    } else if (ambienceId === 'vinyl') {
+      // แผ่นเสียงไวนิล Lo-Fi อุ่น ๆ + เสียงแคร็กเบา ๆ
+      lpL = lpL * 0.94 + pinkL * 0.06;
+      lpR = lpR * 0.94 + pinkR * 0.06;
+      if (Math.random() < 0.00028) crackleEnvL = (0.04 + Math.random() * 0.07) * (Math.random() < 0.5 ? 1 : -1);
+      if (Math.random() < 0.00028) crackleEnvR = (0.04 + Math.random() * 0.07) * (Math.random() < 0.5 ? 1 : -1);
+      crackleEnvL *= 0.72;
+      crackleEnvR *= 0.72;
+      ambL[i] = lpL * 0.24 + crackleEnvL;
+      ambR[i] = lpR * 0.24 + crackleEnvR;
+    } else if (ambienceId === 'fireplace') {
+      // กองไฟอุ่น ๆ + เสียงไม้ลั่นเปรี๊ยะเบา ๆ
+      lpL = lpL * 0.96 + brownL * 0.04;
+      lpR = lpR * 0.96 + brownR * 0.04;
+      if (Math.random() < 0.00022) crackleEnvL = (0.06 + Math.random() * 0.09) * (Math.random() < 0.5 ? 1 : -1);
+      if (Math.random() < 0.00022) crackleEnvR = (0.06 + Math.random() * 0.09) * (Math.random() < 0.5 ? 1 : -1);
+      crackleEnvL *= 0.82;
+      crackleEnvR *= 0.82;
+      ambL[i] = lpL * 0.78 + crackleEnvL * 0.9;
+      ambR[i] = lpR * 0.78 + crackleEnvR * 0.9;
+    } else {
+      // forest: สายลมพัดผ่านยอดไม้ยามเย็น
+      lpL = lpL * 0.90 + pinkL * 0.10;
+      lpR = lpR * 0.90 + pinkR * 0.10;
+      hpL = lpL - (hpL * 0.985 + lpL * 0.015);
+      hpR = lpR - (hpR * 0.985 + lpR * 0.015);
+      const gustL = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 5.4), 1.6);
+      const gustR = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(twoPi * t / 6.2 + 1.1), 1.6);
+      ambL[i] = hpL * 0.65 * gustL + brownL * 0.16;
+      ambR[i] = hpR * 0.65 * gustR + brownR * 0.16;
+    }
+  }
+  return { ambL, ambR };
+}
+
+function generateCinemaSoundtrackWav(outPath, durationSec, ambienceId, seedIndex = 0, includeMusic = true) {
+  const sampleRate = 44100;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const left = new Float32Array(numSamples);
+  const right = new Float32Array(numSamples);
+
+  const prog = MUSIC_PROGRESSIONS[(seedIndex + Math.floor(Math.random() * MUSIC_PROGRESSIONS.length)) % MUSIC_PROGRESSIONS.length];
+
+  if (includeMusic) {
+    const barDur = durationSec / prog.chords.length;
+    const isGuitar = prog.instrument === 'guitar';
+    const twoPi = 2 * Math.PI;
+
+    const addTone = (startSec, durSec, freq, amp, pan, isPad) => {
+      const startIdx = Math.max(0, Math.floor(startSec * sampleRate));
+      const endIdx = Math.min(numSamples, Math.floor((startSec + durSec) * sampleRate));
+      const gainL = amp * (0.5 + (1 - pan) * 0.5);
+      const gainR = amp * (0.5 + pan * 0.5);
+
+      for (let i = startIdx; i < endIdx; i++) {
+        const t = (i - startIdx) / sampleRate;
+        let env;
+        if (isPad) {
+          env = Math.min(1, t / 0.9) * Math.min(1, (durSec - t) / 1.2) * (0.86 + 0.14 * Math.sin(twoPi * 0.32 * t));
+        } else if (isGuitar) {
+          env = Math.min(1, t / 0.012) * Math.min(1, (durSec - t) / 0.35) * Math.exp(-t * 1.15);
+        } else {
+          env = Math.min(1, t / 0.04) * Math.min(1, (durSec - t) / 0.45) * Math.exp(-t * 0.62);
+        }
+
+        let sL, sR;
+        if (isPad) {
+          sL = Math.sin(twoPi * (freq + 0.28) * t) + 0.12 * Math.sin(twoPi * freq * 2 * t);
+          sR = Math.sin(twoPi * (freq - 0.28) * t) + 0.12 * Math.sin(twoPi * freq * 2 * t);
+        } else if (isGuitar) {
+          const s = Math.sin(twoPi * freq * t)
+            + 0.32 * Math.exp(-t * 3.5) * Math.sin(twoPi * freq * 2 * t)
+            + 0.12 * Math.exp(-t * 6.5) * Math.sin(twoPi * freq * 3 * t);
+          sL = s; sR = s;
+        } else {
+          const s = Math.sin(twoPi * freq * t)
+            + 0.20 * Math.exp(-t * 2.5) * Math.sin(twoPi * freq * 2 * t)
+            + 0.04 * Math.exp(-t * 5.0) * Math.sin(twoPi * freq * 3 * t);
+          sL = s; sR = s;
+        }
+        left[i] += sL * env * gainL;
+        right[i] += sR * env * gainR;
+      }
+    };
+
+    for (let b = 0; b < prog.chords.length; b++) {
+      const chord = prog.chords[b];
+      const barStart = b * barDur;
+
+      addTone(barStart, barDur + 0.9, chord[0], 0.13, 0.5, true);
+      addTone(barStart + 0.12, barDur + 0.8, chord[1], 0.075, 0.5, true);
+
+      const stepGap = isGuitar ? 0.28 : 0.18;
+      for (let n = 0; n < chord.length; n++) {
+        const pan = 0.24 + (n / Math.max(1, chord.length - 1)) * 0.52;
+        addTone(barStart + n * stepGap, barDur + 0.85, chord[n], isGuitar ? 0.15 : 0.13, pan, false);
+      }
+
+      if (isGuitar) {
+        // เกาโน้ตกลับลงมาเบา ๆ กลางห้องเหมือนกีตาร์โปร่ง
+        addTone(barStart + barDur * 0.52, 1.8, chord[3], 0.10, 0.62, false);
+        addTone(barStart + barDur * 0.68, 1.8, chord[2], 0.09, 0.38, false);
+        addTone(barStart + barDur * 0.82, 1.6, chord[4] * 2, 0.055, 0.55, false);
+      } else {
+        addTone(barStart + barDur * 0.42, 2.2, chord[chord.length - 1] * 2, 0.052, 0.68, false);
+        addTone(barStart + barDur * 0.72, 2.0, chord[chord.length - 2] * 2, 0.045, 0.32, false);
+      }
+    }
+  }
+
+  // ผสมเสียงบรรยากาศ (ฝน/ทะเล/ไวนิล/ป่า/กองไฟ)
+  const { ambL, ambR } = synthesizeAmbienceChannels(ambienceId, numSamples, sampleRate);
+  const fadeInSamples = Math.floor(sampleRate * 1.1);
+  const fadeOutSamples = Math.floor(sampleRate * 2.0);
+  const ambGain = includeMusic ? 0.55 : 0.85;
+
+  for (let i = 0; i < numSamples; i++) {
     let masterEnv = 1;
     if (i < fadeInSamples) masterEnv = i / fadeInSamples;
     else if (i > numSamples - fadeOutSamples) masterEnv = (numSamples - i) / fadeOutSamples;
 
-    const sL = Math.tanh((left[i] + lpL * 0.035) * 1.15) * 0.78 * masterEnv;
-    const sR = Math.tanh((right[i] + lpR * 0.035) * 1.15) * 0.78 * masterEnv;
-
-    wav.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(sL * 32767))), offset);
-    wav.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(sR * 32767))), offset + 2);
-    offset += 4;
+    left[i] = Math.tanh((left[i] + ambL[i] * ambGain) * 1.12) * 0.80 * masterEnv;
+    right[i] = Math.tanh((right[i] + ambR[i] * ambGain) * 1.12) * 0.80 * masterEnv;
   }
 
-  fs.writeFileSync(outPath, wav);
+  fs.writeFileSync(outPath, writeWavBuffer(left, right, sampleRate));
   return prog.name;
+}
+
+// =========================================================
+// สร้างเสียงพากย์ภาษาไทยธรรมชาติ ฟรี 100% ด้วย Microsoft Edge-TTS
+// =========================================================
+async function synthesizeThaiVoiceoverScenes(scenes, tmpDir, daySeed = 0) {
+  // สลับเสียงพากย์หญิง (Premwadee) กับชาย (Niwat) ตามวัน เพื่อไม่ให้จำเจ
+  const voice = daySeed % 2 === 0 ? 'th-TH-PremwadeeNeural' : 'th-TH-NiwatNeural';
+  const voiceLabel = voice.includes('Premwadee') ? 'เสียงพากย์หญิง (Premwadee)' : 'เสียงพากย์ชาย (Niwat)';
+  const delaysMs = [500, 5350, 10300];
+  const voTracks = [];
+
+  for (let i = 0; i < Math.min(3, scenes.length); i++) {
+    const cleanText = String(scenes[i]?.headline || '')
+      .replace(/\n+/g, ' ')
+      .replace(/["'“”‘’]/g, '')
+      .trim();
+    if (!cleanText) continue;
+
+    const outMp3 = path.join(tmpDir, `vo_${i + 1}.mp3`);
+    try {
+      await execFileAsync('python3', [
+        '-m', 'edge_tts',
+        '--voice', voice,
+        '--rate=-8%',
+        '--pitch=-2Hz',
+        '--text', cleanText,
+        '--write-media', outMp3
+      ], { timeout: 30000 });
+
+      if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 800) {
+        voTracks.push({ path: outMp3, delayMs: delaysMs[i] });
+      }
+    } catch (err) {
+      console.warn(`⚠️ Edge-TTS scene ${i + 1} skipped: ${err.message.split('\n')[0]}`);
+    }
+  }
+
+  return { voTracks, voiceLabel };
 }
 
 async function listCustomMusicTracks() {
@@ -386,95 +570,34 @@ async function listCustomVideoLoops() {
     }));
 }
 
-// ดึงวิดีโอเคลื่อนไหวธรรมชาติจริงฟรีจาก Pexels (เมื่อตั้งค่า PEXELS_API_KEY ใน GitHub Secrets)
-async function fetchPexelsVideoToFile(moodKey, tmpDir, usedBgKeys7d) {
-  if (!PEXELS_API_KEY) return null;
-  const queries = PEXELS_MOOD_QUERIES[moodKey] || PEXELS_MOOD_QUERIES.sky_sea;
-  const query = queries[Math.floor(Math.random() * queries.length)];
-
-  try {
-    const res = await fetch(
-      `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=portrait&size=medium&per_page=12`,
-      {
-        headers: { Authorization: PEXELS_API_KEY },
-        signal: AbortSignal.timeout(12000)
-      }
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const videos = (data.videos || []).filter((v) => v.duration >= 5 && !usedBgKeys7d.has(`pexels:${v.id}`));
-    const pool = videos.length > 0 ? videos : (data.videos || []);
-    if (pool.length === 0) return null;
-
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
-    const files = (chosen.video_files || [])
-      .filter((f) => f.file_type === 'video/mp4' && f.width >= 720 && f.width <= 1440)
-      .sort((a, b) => Math.abs(a.width - 1080) - Math.abs(b.width - 1080));
-    const bestFile = files[0] || chosen.video_files?.[0];
-    if (!bestFile?.link) return null;
-
-    const vidRes = await fetch(bestFile.link, { signal: AbortSignal.timeout(25000) });
-    if (!vidRes.ok) return null;
-    const localPath = path.join(tmpDir, `pexels-${chosen.id}.mp4`);
-    fs.writeFileSync(localPath, Buffer.from(await vidRes.arrayBuffer()));
-
-    const key = `pexels:${chosen.id}`;
-    usedBgKeys7d.add(key);
-    console.log(`🎥 Downloaded real moving Pexels video (${query}): ${key}`);
-    return { videoPath: localPath, key, sourceLabel: `Pexels #${chosen.id}` };
-  } catch (err) {
-    console.warn(`⚠️ Pexels video fetch skipped: ${err.message}`);
-    return null;
-  }
-}
-
-async function resolveReelVideoSource(moodKey, tmpDir, customVideoLoops, usedBgKeys7d) {
-  // 1) ถ้าผู้ใช้อัปโหลดคลิปพื้นหลังลงโฟลเดอร์ videos/ ใน Supabase Storage -> ใช้ก่อนเลย
+async function resolveSceneVideoSources(moodKey, tmpDir, customVideoLoops, usedBgKeys7d) {
+  // ถ้าผู้ใช้อัปโหลดวิดีโอไว้ในคลัง (แท็บ คลังวิดีโอพื้นหลัง) จะหยิบมาใช้สลับซีน (สูงสุด 3 คลิป)
+  const pickedVideos = [];
   if (customVideoLoops.length > 0) {
-    const pick = pickUnused(customVideoLoops, usedBgKeys7d, (v) => v.key);
-    try {
-      const res = await fetch(pick.url, { signal: AbortSignal.timeout(25000) });
-      if (res.ok) {
-        const ext = path.extname(pick.name) || '.mp4';
-        const localPath = path.join(tmpDir, `custom-bg${ext}`);
-        fs.writeFileSync(localPath, Buffer.from(await res.arrayBuffer()));
-        usedBgKeys7d.add(pick.key);
-        console.log(`🎥 Using custom Supabase background video: ${pick.name}`);
-        return { videoPath: localPath, key: pick.key, sourceLabel: pick.name };
+    const localUsed = new Set();
+    for (let s = 0; s < 3; s++) {
+      const fresh = customVideoLoops.filter((v) => !usedBgKeys7d.has(v.key) && !localUsed.has(v.key));
+      const pool = fresh.length > 0 ? fresh : customVideoLoops.filter((v) => !localUsed.has(v.key));
+      const pick = pool.length > 0
+        ? pool[Math.floor(Math.random() * pool.length)]
+        : customVideoLoops[s % customVideoLoops.length];
+
+      try {
+        const res = await fetch(pick.url, { signal: AbortSignal.timeout(25000) });
+        if (res.ok) {
+          const ext = path.extname(pick.name) || '.mp4';
+          const localPath = path.join(tmpDir, `scene-vid-${s + 1}${ext}`);
+          fs.writeFileSync(localPath, Buffer.from(await res.arrayBuffer()));
+          localUsed.add(pick.key);
+          usedBgKeys7d.add(pick.key);
+          pickedVideos.push({ videoPath: localPath, key: pick.key, name: pick.name, startOffset: s * 3 });
+        }
+      } catch (err) {
+        console.warn(`⚠️ Custom video download failed (${pick.name}): ${err.message}`);
       }
-    } catch (err) {
-      console.warn(`⚠️ Custom video download failed (${pick.name}): ${err.message}`);
     }
   }
-
-  // 2) ถ้ามี PEXELS_API_KEY -> ดึงวิดีโอธรรมชาติเคลื่อนไหวจริงจาก Pexels ฟรี
-  if (PEXELS_API_KEY) {
-    const pexels = await fetchPexelsVideoToFile(moodKey, tmpDir, usedBgKeys7d);
-    if (pexels) return pexels;
-  }
-
-  // 3) ไม่มีทั้งสองอย่าง -> คืน null เพื่อให้ใช้โหมดภาพวิว + กล้องเคลื่อนไหวธรรมชาติ (Pan + Zoom + Handheld Drift)
-  return null;
-}
-
-async function resolveReelAudioTrack(tmpDir, customTracks, reelIndex) {
-  if (customTracks.length > 0) {
-    const pick = customTracks[Math.floor(Math.random() * customTracks.length)];
-    try {
-      const res = await fetch(pick.url, { signal: AbortSignal.timeout(15000) });
-      if (res.ok) {
-        const ext = path.extname(pick.name) || '.mp3';
-        const customPath = path.join(tmpDir, `bgm${ext}`);
-        fs.writeFileSync(customPath, Buffer.from(await res.arrayBuffer()));
-        return { audioPath: customPath, isCustom: true, trackLabel: pick.name };
-      }
-    } catch (err) {
-      console.warn(`⚠️ Failed to download custom music ${pick.name}, using built-in ambient track.`);
-    }
-  }
-  const wavPath = path.join(tmpDir, 'bgm.wav');
-  const trackLabel = generateCopyrightFreeAmbientWav(wavPath, REEL_DURATION_SEC, reelIndex);
-  return { audioPath: wavPath, isCustom: false, trackLabel };
+  return pickedVideos;
 }
 
 function pickDiverseTheme(usedThemesToday, usedThemesYesterday) {
@@ -774,43 +897,65 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-async function generateIgReelWithGemini(reelStyle, theme, reelIndex, recentSamples, defaultCredit) {
+// =========================================================
+// สร้างบทคลิป 3 ซีนสำหรับ Pro Motion Cinema Reels (ซีนละ ~5 วินาที)
+// =========================================================
+async function generateProCinemaReelWithGemini(reelStyle, theme, audioMode, ambience, reelIndex, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const captionStyles = [
-    '【แคปชันคำสอนสั้น-กลาง 5-8 บรรทัด / 2 ย่อหน้า】ขยายความหมายของประโยคในคลิป Reels ให้ตรงใจคนวัยทำงานหรือคนที่กำลังท้อ ปิดท้ายชวนพิมพ์อีโมจิหรือคอมเมนต์สั้น ๆ',
-    '【แคปชันเรื่องเล่าสั้น 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าฉากความรู้สึกในชีวิตประจำวันที่เชื่อมโยงตรงกับประโยคในคลิป โทนละมุนเหมือนบันทึกไดอารี่',
-    '【แคปชันบทความฮีลใจยาว 11-15 บรรทัด / 3 ย่อหน้า】เปิดประโยคแรกชวนกดดูเพิ่มเติม เล่าเหตุการณ์จริงที่เชื่อมโยงตรงกับประโยคในคลิป Reels แล้วขมวดจบเป็นคำปลอบใจที่อบอุ่น'
+    '【แคปชันคำสอนสั้น-กลาง 5-8 บรรทัด / 2 ย่อหน้า】ขยายความหมายของบทในคลิป Reels ให้ตรงใจคนวัยทำงานหรือคนที่กำลังท้อ ปิดท้ายชวนพิมพ์อีโมจิหรือคอมเมนต์สั้น ๆ',
+    '【แคปชันเรื่องเล่าสั้น 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าฉากความรู้สึกในชีวิตประจำวันที่เชื่อมโยงตรงกับทั้ง 3 ซีนในคลิป โทนละมุนเหมือนบันทึกไดอารี่',
+    '【แคปชันบทความฮีลใจยาว 11-15 บรรทัด / 3 ย่อหน้า】เปิดประโยคแรกชวนกดดูเพิ่มเติม เล่าเหตุการณ์จริงที่เชื่อมโยงตรงกับคลิป Reels แล้วขมวดจบเป็นคำปลอบใจที่อบอุ่น'
   ];
   const captionStyle = captionStyles[reelIndex % captionStyles.length];
+  const voiceHint = audioMode === 'voiceover'
+    ? 'คลิปนี้จะมีเสียงพากย์ภาษาไทยอ่านตามแต่ละซีน ดังนั้นข้อความในแต่ละซีนต้องเป็นภาษาไทยล้วน สั้นกระชับ จังหวะพูดลื่นหู อ่านจบภายใน 3.5-4 วินาที (ซีนละ 8-15 คำ)'
+    : `คลิปนี้เน้นดนตรีและเสียงบรรยากาศ "${ambience.label}" แบบไม่มีคนพูด ข้อความแต่ละซีนต้องสั้น คม กินใจเหมือนซับไตเติลหนังสั้นอินดี้ (ซีนละ 8-16 คำ)`;
 
-  const prompt = `คุณคือครีเอเตอร์สายทำคลิปสั้น Instagram Reels / Facebook Reels แนวภาพยนตร์/คำคมฮีลใจ ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
+  const prompt = `คุณคือผู้กำกับหนังสั้นและนักเขียนบท Reels สายฮีลใจ/ข้อคิดระดับมืออาชีพ ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
+สร้างบทคลิป **Pro Motion Cinema 3 ซีนต่อเนื่อง (ความยาวรวม 15 วินาที ซีนละ 5 วินาที)**
+
 หมวดหมู่ของคลิปนี้: ${theme.label} (${theme.fbPrompt})
-สไตล์คลิป: ${reelStyle.label} (ความยาว ${REEL_DURATION_SEC} วินาที พร้อมดนตรีบรรเลงและภาพเคลื่อนไหว)
+สไตล์ภาพ: ${reelStyle.label} | บรรยากาศเสียง: ${ambience.label}
+แนวทางจังหวะข้อความ: ${voiceHint}
+
+โครงสร้าง 3 ซีนต่อเนื่อง (ต้องร้อยเรียงเป็นเรื่องเดียวกัน):
+- ซีน 1 (วินาที 0-5 — Hook หยุดนิ้ว): ประโยคเปิดที่แทงใจหรือชวนหยุดดูทันที (1-2 บรรทัด ใช้ \\n)
+- ซีน 2 (วินาที 5-10 — ขยายความ/จุดเปลี่ยน): ประโยคกลางที่คลี่คลายอารมณ์หรือสะท้อนความจริงในใจ (1-2 บรรทัด ใช้ \\n)
+- ซีน 3 (วินาที 10-15 — บทสรุปตราตรึง): ประโยคจบที่อบอุ่น คมคาย ทำให้คนอยากกดเซฟหรือดูวนซ้ำ (1-2 บรรทัด ใช้ \\n)
 
 กฎสำคัญ:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
-2. ข้อความหลักบนคลิป (hook): คม กินใจ ความยาว 2-4 บรรทัด (คั่นด้วย \\n รวมประมาณ 18-32 คำ) อ่านละเลียดคู่กับดนตรีบรรเลงได้พอดีใน ${REEL_DURATION_SEC} วินาที ห้ามใส่เครดิตหรืออีโมจิ
-3. ข้อความรองสั้น ๆ ด้านล่าง (subline): ภาษาอังกฤษสั้น ๆ 4-8 คำ หรือวลีไทยสั้น ๆ เสริมอารมณ์
+2. ห้ามใส่เครดิตหรืออีโมจิใน headline ของทั้ง 3 ซีน
+3. แต่ละซีนสามารถมี subline สั้น ๆ ภาษาอังกฤษ 3-6 คำ (เฉพาะซีน 1 หรือ 3 เพื่อความเท่แบบซับหนัง หรือเว้นว่างได้)
 4. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ใช้ \\n\\n คั่นย่อหน้า)
 5. ตอบกลับเป็น JSON เท่านั้น:
 {
   "title": "ชื่อคลิปสั้น ๆ 2-5 คำ",
-  "hook": "ข้อความหลักบนคลิป 2-4 บรรทัด (ใช้ \\n ขึ้นบรรทัดใหม่)",
-  "subline": "วลีสั้น ๆ เสริมอารมณ์ด้านล่างข้อความหลัก",
+  "scenes": [
+    { "headline": "ข้อความซีนที่ 1 (1-2 บรรทัด)", "subline": "Short English mood phrase (หรือเว้นว่าง)" },
+    { "headline": "ข้อความซีนที่ 2 (1-2 บรรทัด)", "subline": "" },
+    { "headline": "ข้อความซีนที่ 3 (1-2 บรรทัด)", "subline": "Short closing phrase (หรือเว้นว่าง)" }
+  ],
   "caption": "แคปชันใต้คลิป Reels ตามโจทย์ด้านบน",
   "hashtags": "#เขียนถึงชีวิต #DearLife #Reelsไทย #คำคมชีวิต #ฮีลใจ #ความรู้สึก"
 }`;
 
   const parsed = await callGeminiRaw(prompt);
-  if (!parsed?.hook || typeof parsed.hook !== 'string') throw new Error('Invalid IG Reel JSON payload');
+  const rawScenes = Array.isArray(parsed?.scenes) ? parsed.scenes.slice(0, 3) : [];
+  if (rawScenes.length < 3) throw new Error('Invalid Pro Cinema Reel JSON payload');
+
+  const scenes = rawScenes.map((s, idx) => ({
+    headline: String(s?.headline || '').trim() || `ข้อความซีนที่ ${idx + 1}`,
+    subline: String(s?.subline || '').trim()
+  }));
 
   return {
     title: String(parsed.title || theme.label).trim(),
-    hook: parsed.hook.trim(),
-    subline: String(parsed.subline || '').trim(),
-    body: parsed.hook.trim(),
-    caption: String(parsed.caption || parsed.hook).trim(),
+    scenes,
+    body: scenes.map((s) => s.headline).join('\n'),
+    caption: String(parsed.caption || scenes.map((s) => s.headline).join('\n\n')).trim(),
     hashtags: String(parsed.hashtags || '#เขียนถึงชีวิต #DearLife #Reelsไทย #คำคมชีวิต #ฮีลใจ #ความรู้สึก').trim(),
     author_credit: defaultCredit
   };
@@ -839,12 +984,15 @@ async function fallbackFromVault(defaultCredit) {
     existingContentId: pick.id,
     title: pick.title || '',
     body: pick.body,
-    hook: pick.body,
-    subline: 'Take a breath, you are doing fine.',
     slides: [
       { headline: pick.title || 'ข้อความถึงหัวใจวันนี้', subtext: 'ค่อย ๆ อ่านทีละหน้า' },
       { headline: pick.body, subtext: '' },
       { headline: 'ขอให้วันนี้ใจดีกับคุณมากกว่าเมื่อวาน', subtext: 'เซฟเก็บไว้อ่านในวันที่เหนื่อย' }
+    ],
+    scenes: [
+      { headline: pick.title || 'บางวันไม่ต้องเก่งกว่าใคร', subline: 'Take a deep breath' },
+      { headline: pick.body.slice(0, 75), subline: '' },
+      { headline: 'ขอให้วันนี้ใจดีกับหัวใจของคุณนะ', subline: 'Dear Life.' }
     ],
     caption: `บางครั้งชีวิตไม่ได้ต้องการให้เราเก่งกว่าใครในทุกวัน แค่ขอให้เราใจดีกับตัวเองในวันที่เหนื่อยก็พอแล้ว\n\n${pick.body}\n\nขอให้วันนี้เป็นวันที่อ่อนโยนกับหัวใจของคุณนะครับ 🤍`,
     hashtags: '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ',
@@ -889,6 +1037,9 @@ function formatSignatureCredit(credit) {
   return `Cr.${raw}`;
 }
 
+// =========================================================
+// HTML Builders: Facebook + IG Carousel + Pro Cinema VFX/Typography
+// =========================================================
 function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
   const formattedBody = escapeHtml(body).replace(/\n/g, '<br>');
   const safeTitle = escapeHtml(title);
@@ -1119,7 +1270,7 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
 </html>`;
 }
 
-function buildReelBgHtml({ photoDataUri, grade }) {
+function buildReelSceneBgHtml({ photoDataUri, grade }) {
   return `<!DOCTYPE html>
 <html lang="th">
 <head>
@@ -1138,256 +1289,436 @@ function buildReelBgHtml({ photoDataUri, grade }) {
 </html>`;
 }
 
-function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover = false, photoDataUri = null, layer = 'all' }) {
+// เลเยอร์ละอองโบเก้สีทอง / ฝุ่นแสงฟุ้ง (1600x2600 เพื่อเลื่อนลอยได้ตลอด 15 วิ)
+function buildBokehLayerHtml({ bokehColor, density = 28, soft = true }) {
+  const orbs = [];
+  for (let i = 0; i < density; i++) {
+    const size = soft ? Math.round(28 + Math.random() * 110) : Math.round(6 + Math.random() * 18);
+    const x = Math.round(Math.random() * 1500);
+    const y = Math.round(Math.random() * 2480);
+    const alpha = soft ? (0.08 + Math.random() * 0.16).toFixed(2) : (0.18 + Math.random() * 0.34).toFixed(2);
+    const blur = soft ? Math.round(6 + Math.random() * 18) : Math.round(1 + Math.random() * 4);
+    orbs.push(`<div style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle, rgba(${bokehColor},${alpha}) 0%, rgba(${bokehColor},0) 72%);filter:blur(${blur}px);"></div>`);
+  }
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>*{margin:0;padding:0}html,body{width:1600px;height:2600px;background:transparent!important;overflow:hidden;position:relative;}</style></head><body>${orbs.join('')}</body></html>`;
+}
+
+// เลเยอร์สายฝนเฉียงบาง ๆ (1080x3840 ไร้รอยต่อ 2 รอบสำหรับเลื่อนตกต่อเนื่อง)
+function buildRainStreaksLayerHtml() {
+  const drops = [];
+  for (let i = 0; i < 110; i++) {
+    const x = Math.round(Math.random() * 1060);
+    const y = Math.round(Math.random() * 1860);
+    const h = Math.round(45 + Math.random() * 90);
+    const a = (0.09 + Math.random() * 0.16).toFixed(2);
+    const el = (yPos) => `<div style="position:absolute;left:${x}px;top:${yPos}px;width:2px;height:${h}px;background:linear-gradient(180deg, rgba(220,236,255,0) 0%, rgba(220,236,255,${a}) 100%);transform:rotate(8deg);"></div>`;
+    drops.push(el(y), el(y + 1920));
+  }
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>*{margin:0;padding:0}html,body{width:1080px;height:3840px;background:transparent!important;overflow:hidden;position:relative;}</style></head><body>${drops.join('')}</body></html>`;
+}
+
+// เลเยอร์แสงฟิล์ม Film Burn / Light Leak (1080x1920 สำหรับสว่างวาบตอนตัดเปลี่ยนซีน)
+function buildLightLeakLayerHtml({ leakColor }) {
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+    *{margin:0;padding:0}
+    html,body{width:1080px;height:1920px;background:transparent!important;overflow:hidden;position:relative;}
+    .leak-a{position:absolute;inset:-120px;background:radial-gradient(ellipse 68% 58% at 82% 28%, rgba(${leakColor},0.72) 0%, rgba(255,112,48,0.36) 42%, rgba(255,112,48,0) 76%);filter:blur(28px);}
+    .leak-b{position:absolute;inset:-120px;background:radial-gradient(ellipse 62% 50% at 18% 72%, rgba(255,214,132,0.52) 0%, rgba(${leakColor},0.22) 45%, rgba(255,180,90,0) 78%);filter:blur(34px);}
+  </style></head><body><div class="leak-a"></div><div class="leak-b"></div></body></html>`;
+}
+
+// เลเยอร์โลโก้ + ชื่อเพจ + มาร์กฟิล์มบาง ๆ (ไม่เบลอ)
+function buildReelChromeHtml({ reelStyle, brandName, logoDataUri }) {
   const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
-  const fmtHook = escapeHtml(hook).replace(/\n/g, '<br>');
-  const fmtSub = escapeHtml(subline || '').replace(/\n/g, '<br>');
+  const isLetterbox = reelStyle.mode === 'letterbox';
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" />
+  <link href="${GOOGLE_FONTS_URL}" rel="stylesheet" />
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{width:1080px;height:1920px;background:transparent!important;overflow:hidden;position:relative;font-family:'Prompt',sans-serif;}
+    .ig-top-logo{position:absolute;top:${isLetterbox ? '255px' : '205px'};left:50%;transform:translateX(-50%);width:68px;height:68px;border-radius:18px;overflow:hidden;background:#f5f0e6;border:1.5px solid rgba(255,255,255,0.45);box-shadow:0 10px 26px rgba(0,0,0,0.45);opacity:0.92;}
+    .ig-top-logo img{width:100%;height:100%;object-fit:cover;display:block;}
+    .ig-bottom-brand{position:absolute;left:0;right:0;bottom:${isLetterbox ? '275px' : '235px'};text-align:center;font-size:22px;font-weight:400;letter-spacing:0.16em;color:rgba(255,255,255,0.48);text-shadow:0 2px 10px rgba(0,0,0,0.78);}
+  </style></head><body>
+    <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
+    <div class="ig-bottom-brand">${safeBrandFooter}</div>
+  </body></html>`;
+}
+
+// เลเยอร์ข้อความแต่ละซีน (สร้างทั้งแบบ Blur 16px และ Sharp เพื่อทำ Focus Pull Blur-to-Sharp)
+function buildReelSceneTextHtml({ reelStyle, scene, grade, fontFamily, blurred = false, withCoverBg = null, brandName = '', logoDataUri = '', badgeText = '' }) {
+  const fmtHead = escapeHtml(scene.headline || '').replace(/\n/g, '<br>');
+  const fmtSub = escapeHtml(scene.subline || '').replace(/\n/g, '<br>');
+  const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
   const fontStack = `'${fontFamily}', 'Prompt', 'Plus Jakarta Sans', sans-serif`;
   const isLetterbox = reelStyle.mode === 'letterbox';
   const isBottom = reelStyle.mode === 'bottom';
 
-  const showBrand = layer === 'all' || layer === 'chrome';
-  const showHook = layer === 'all' || layer === 'hook';
-  const showSub = layer === 'all' || layer === 'sub';
-
   const zoneCss = isLetterbox
     ? 'top: 390px; height: 1140px; justify-content: flex-end; padding-bottom: 92px;'
     : isBottom
-      ? 'top: 340px; bottom: 320px; justify-content: flex-end; padding-bottom: 60px;'
+      ? 'top: 340px; bottom: 320px; justify-content: flex-end; padding-bottom: 64px;'
       : 'top: 360px; bottom: 380px; justify-content: center;';
 
-  return `<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" />
   <link href="${GOOGLE_FONTS_URL}" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 1080px; height: 1920px;
-      background: ${withSolidCover ? (isLetterbox ? '#070709' : grade.fallbackBg) : 'transparent'} !important;
-      color: #ffffff; font-family: ${fontStack}; position: relative; overflow: hidden;
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{
+      width:1080px;height:1920px;
+      background:${withCoverBg ? (isLetterbox ? '#070709' : grade.fallbackBg) : 'transparent'}!important;
+      color:#ffffff;font-family:${fontStack};overflow:hidden;position:relative;
     }
-    .cover-bg {
-      position: absolute; left: 0; right: 0;
-      top: ${isLetterbox ? '390px' : '0px'};
-      height: ${isLetterbox ? '1140px' : '1920px'};
-      overflow: hidden;
+    .cover-bg{position:absolute;left:0;right:0;top:${isLetterbox ? '390px' : '0px'};height:${isLetterbox ? '1140px' : '1920px'};overflow:hidden;}
+    .cover-bg img{width:100%;height:100%;object-fit:cover;filter:${grade.filter};transform:scale(1.03);}
+    .cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.28) 0%,rgba(0,0,0,0.36) 50%,rgba(0,0,0,0.72) 100%);}
+    .text-zone{
+      position:absolute;left:92px;right:92px;${zoneCss}
+      display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;
+      ${blurred ? 'filter:blur(16px);opacity:0.92;transform:scale(1.04);' : ''}
     }
-    .cover-bg img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter}; transform: scale(1.03); }
-    .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.36) 50%, rgba(0,0,0,0.72) 100%); }
-    .ig-top-logo {
-      position: absolute; top: ${isLetterbox ? '260px' : '210px'}; left: 50%; transform: translateX(-50%);
-      z-index: 30; width: 68px; height: 68px; border-radius: 18px; overflow: hidden;
-      background: #f5f0e6; border: 1.5px solid rgba(255,255,255,0.45);
-      box-shadow: 0 10px 26px rgba(0,0,0,0.45); opacity: 0.92;
-      visibility: ${showBrand ? 'visible' : 'hidden'};
+    .headline{
+      font-size:${isLetterbox ? '44px' : isBottom ? '42px' : '48px'};font-weight:500;line-height:1.66;
+      color:${isLetterbox ? '#ffe885' : grade.subtitleColor};
+      text-shadow:0 4px 18px rgba(0,0,0,0.96), 0 0 30px rgba(0,0,0,0.72);
     }
-    .ig-top-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .text-safe-zone {
-      position: absolute; left: 96px; right: 96px;
-      ${zoneCss}
-      z-index: 25; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px;
+    .subline{
+      font-family:'Prompt','Plus Jakarta Sans',sans-serif;font-size:25px;font-weight:400;
+      letter-spacing:0.05em;color:rgba(255,255,255,0.84);
+      text-shadow:0 2px 12px rgba(0,0,0,0.92);
     }
-    .hook {
-      font-size: ${isLetterbox ? '42px' : isBottom ? '40px' : '46px'}; font-weight: 500; line-height: 1.66;
-      color: ${isLetterbox ? '#ffe885' : grade.subtitleColor};
-      text-shadow: 0 3px 16px rgba(0,0,0,0.96), 0 0 28px rgba(0,0,0,0.72);
-      visibility: ${showHook ? 'visible' : 'hidden'};
-    }
-    .subline {
-      font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
-      font-size: 25px; font-weight: 400; letter-spacing: 0.04em;
-      color: rgba(255,255,255,0.84);
-      text-shadow: 0 2px 12px rgba(0,0,0,0.92);
-      visibility: ${showSub ? 'visible' : 'hidden'};
-    }
-    .ig-bottom-brand {
-      position: absolute; left: 0; right: 0; bottom: ${isLetterbox ? '275px' : '240px'}; z-index: 30;
-      text-align: center; font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 400;
-      letter-spacing: 0.16em; color: rgba(255,255,255,0.48);
-      text-shadow: 0 2px 10px rgba(0,0,0,0.78);
-      visibility: ${showBrand ? 'visible' : 'hidden'};
-    }
-    .reel-badge {
-      position: absolute; top: 44px; right: 44px; z-index: 40;
-      font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 600;
-      color: #ffffff; background: rgba(200,90,50,0.9);
-      padding: 8px 18px; border-radius: 999px; letter-spacing: 0.06em;
-    }
-  </style>
-</head>
-<body>
-  ${withSolidCover ? `<div class="cover-bg">${photoDataUri ? `<img src="${photoDataUri}" alt="" />` : ''}<div class="cover-shade"></div></div>` : ''}
-  ${withSolidCover ? `<div class="reel-badge">▶ REEL ${REEL_DURATION_SEC}s • ♫</div>` : ''}
-  <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
-  <div class="text-safe-zone">
-    <div class="hook">${fmtHook}</div>
-    ${fmtSub ? `<div class="subline">${fmtSub}</div>` : ''}
-  </div>
-  <div class="ig-bottom-brand">${safeBrandFooter}</div>
-</body>
-</html>`;
+    .ig-top-logo{position:absolute;top:${isLetterbox ? '255px' : '205px'};left:50%;transform:translateX(-50%);width:68px;height:68px;border-radius:18px;overflow:hidden;background:#f5f0e6;border:1.5px solid rgba(255,255,255,0.45);box-shadow:0 10px 26px rgba(0,0,0,0.45);opacity:0.92;}
+    .ig-top-logo img{width:100%;height:100%;object-fit:cover;display:block;}
+    .ig-bottom-brand{position:absolute;left:0;right:0;bottom:${isLetterbox ? '275px' : '235px'};text-align:center;font-family:'Prompt',sans-serif;font-size:22px;font-weight:400;letter-spacing:0.16em;color:rgba(255,255,255,0.48);text-shadow:0 2px 10px rgba(0,0,0,0.78);}
+    .reel-badge{position:absolute;top:44px;right:44px;font-family:'Prompt',sans-serif;font-size:21px;font-weight:600;color:#fff;background:rgba(200,90,50,0.92);padding:8px 18px;border-radius:999px;letter-spacing:0.05em;}
+  </style></head><body>
+    ${withCoverBg ? `<div class="cover-bg"><img src="${withCoverBg}" alt="" /><div class="cover-shade"></div></div>` : ''}
+    ${withCoverBg ? `<div class="reel-badge">${escapeHtml(badgeText)}</div><div class="ig-top-logo"><img src="${logoDataUri}" alt="" /></div><div class="ig-bottom-brand">${safeBrandFooter}</div>` : ''}
+    <div class="text-zone">
+      <div class="headline">${fmtHead}</div>
+      ${fmtSub ? `<div class="subline">${fmtSub}</div>` : ''}
+    </div>
+  </body></html>`;
 }
 
-// สร้างสูตรการเคลื่อนไหวกล้องแบบธรรมชาติ (Zoom + Pan + Handheld Drift)
-function buildCameraMotionFilter(motionType, totalFrames, fps) {
-  const N = totalFrames;
+function buildSceneCameraMotionFilter(motionType, durationSec, fps) {
+  const N = Math.round(durationSec * fps);
   if (motionType === 'zoom-out-pan-left') {
-    // ซูมออกช้า ๆ (1.22 -> 1.06) พร้อมแพลนกล้องจากขวาไปซ้าย
-    return `scale=1920:3414,zoompan=z='1.22-0.16*on/${N}':x='(iw-iw/zoom)*(0.85-0.70*on/${N})':y='(ih-ih/zoom)*(0.45+0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1920:3414,zoompan=z='1.20-0.14*on/${N}':x='(iw-iw/zoom)*(0.82-0.64*on/${N})':y='(ih-ih/zoom)*(0.45+0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
   }
   if (motionType === 'handheld-drift') {
-    // ซูมเข้า (1.06 -> 1.20) พร้อมขยับลอยนุ่ม ๆ เหมือนกล้อง Handheld/Gimbal
-    return `scale=1920:3414,zoompan=z='1.06+0.14*on/${N}':x='(iw-iw/zoom)*(0.50+0.30*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.24*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1920:3414,zoompan=z='1.06+0.12*on/${N}':x='(iw-iw/zoom)*(0.50+0.26*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.20*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
   }
-  // Default: zoom-pan-right — ซูมเข้า (1.05 -> 1.20) พร้อมแพลนกล้องซ้ายไปขวา
-  return `scale=1920:3414,zoompan=z='1.05+0.15*on/${N}':x='(iw-iw/zoom)*(0.15+0.70*on/${N})':y='(ih-ih/zoom)*(0.55-0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+  return `scale=1920:3414,zoompan=z='1.05+0.14*on/${N}':x='(iw-iw/zoom)*(0.18+0.64*on/${N})':y='(ih-ih/zoom)*(0.54-0.08*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
 }
 
 // =========================================================
-// FFmpeg เรนเดอร์วิดีโอ Reels 15 วินาที (รองรับทั้งวิดีโอพื้นหลังเคลื่อนไหวจริง & กล้อง Pan/Zoom ธรรมชาติ)
+// PRO MOTION CINEMA RENDERER (2-Stage FFmpeg Pipeline)
+// Stage 1: 3 ซีน + กล้องเคลื่อนไหว + ละลายเปลี่ยนซีน + โบเก้/ฝน + แสงฟิล์ม Film Burn
+// Stage 2: ตัวอักษร Blur-to-Sharp 3 ซีน + โลโก้ + เสียงพากย์ไทย + ดนตรี/บรรยากาศ
 // =========================================================
-async function renderReelMp4WithFfmpeg({
-  page, reelStyle, moodKey, photoDataUri, grade, hook, subline, fontFamily, brandName, logoDataUri,
-  customMusicTracks, customVideoLoops, usedBgKeys7d, reelIndex
+async function renderProCinemaReelMp4({
+  page, reelStyle, moodKey, scenePhotos, grade, scenes, fontFamily, brandName, logoDataUri,
+  audioMode, ambience, customMusicTracks, customVideoLoops, usedBgKeys7d, reelIndex, daySeed
 }) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-reel-'));
-  const bgPath = path.join(tmpDir, 'bg.jpg');
-  const chromePath = path.join(tmpDir, 'chrome.png');
-  const hookPath = path.join(tmpDir, 'hook.png');
-  const subPath = path.join(tmpDir, 'sub.png');
-  const outPath = path.join(tmpDir, 'reel.mp4');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-pro-reel-'));
+  const baseMp4 = path.join(tmpDir, 'base.mp4');
+  const outMp4 = path.join(tmpDir, 'reel.mp4');
 
   const fps = REEL_FPS;
-  const totalFrames = REEL_DURATION_SEC * fps;
-  const fadeOutStart = Math.max(1, REEL_DURATION_SEC - 0.85).toFixed(2);
-  const audioFadeOutStart = Math.max(1, REEL_DURATION_SEC - 2.0).toFixed(2);
-  const durationStr = String(REEL_DURATION_SEC);
+  const durStr = String(REEL_DURATION_SEC);
 
   try {
-    await page.setViewportSize({ width: 1080, height: 1920 });
+    // 1) เตรียมฟุตเทจพื้นหลัง 3 ซีน (วิดีโอจริงจากคลังผู้ใช้งาน หรือภาพวิว 3 ใบ + 3 มุมกล้อง)
+    const customVids = await resolveSceneVideoSources(moodKey, tmpDir, customVideoLoops, usedBgKeys7d);
+    const useRealVideos = customVids.length > 0;
+    const bgPaths = [];
 
-    // 1) ตรวจสอบว่ามีวิดีโอพื้นหลังเคลื่อนไหวจริง (จากโฟลเดอร์ videos/ หรือ Pexels API) หรือไม่
-    const realVideo = await resolveReelVideoSource(moodKey, tmpDir, customVideoLoops, usedBgKeys7d);
-
-    let coverPhotoDataUri = photoDataUri;
-    if (realVideo) {
-      // แคปเฟรมจากวิดีโอจริงมาทำภาพหน้าปกบนเว็บ Netlify
-      const thumbPath = path.join(tmpDir, 'video-thumb.jpg');
-      try {
-        await execFileAsync('ffmpeg', [
-          '-y', '-ss', '1', '-i', realVideo.videoPath,
-          '-vframes', '1',
-          '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920',
-          thumbPath
-        ], { timeout: 30000 });
-        if (fs.existsSync(thumbPath)) {
-          coverPhotoDataUri = `data:image/jpeg;base64,${fs.readFileSync(thumbPath).toString('base64')}`;
-        }
-      } catch {}
-    } else {
-      // ไม่มีวิดีโอพื้นหลัง -> เรนเดอร์ภาพวิวความละเอียดสูงไว้ทำ Pan/Zoom/Handheld Drift
-      await page.setContent(buildReelBgHtml({ photoDataUri, grade }), { waitUntil: 'networkidle' });
-      await waitForPageAssets(page, []);
-      await page.screenshot({ path: bgPath, type: 'jpeg', quality: 92 });
+    if (!useRealVideos) {
+      await page.setViewportSize({ width: 1080, height: 1920 });
+      for (let i = 0; i < 3; i++) {
+        const bgFile = path.join(tmpDir, `bg_${i + 1}.jpg`);
+        await page.setContent(buildReelSceneBgHtml({ photoDataUri: scenePhotos[i]?.dataUri, grade }), { waitUntil: 'networkidle' });
+        await waitForPageAssets(page, []);
+        await page.screenshot({ path: bgFile, type: 'jpeg', quality: 92 });
+        bgPaths.push(bgFile);
+      }
     }
 
-    // 2) แยกเรนเดอร์เลเยอร์โลโก้ + ข้อความหลัก + ข้อความรอง เพื่อให้ค่อย ๆ ปรากฏเป็น 2 จังหวะดูมีชีวิต
-    await page.setContent(
-      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, layer: 'chrome' }),
-      { waitUntil: 'networkidle' }
-    );
+    // 2) เรนเดอร์เลเยอร์ VFX (โบเก้สีทอง + สายฝน/ฝุ่นประกาย + แสงฟิล์ม Film Burn)
+    const bokehPath = path.join(tmpDir, 'bokeh.png');
+    await page.setViewportSize({ width: 1600, height: 2600 });
+    await page.setContent(buildBokehLayerHtml({ bokehColor: grade.bokehColor, density: 26, soft: true }));
+    await page.screenshot({ path: bokehPath, type: 'png', omitBackground: true });
+
+    const weatherPath = path.join(tmpDir, 'weather.png');
+    if (ambience.visualFx === 'rain') {
+      await page.setViewportSize({ width: 1080, height: 3840 });
+      await page.setContent(buildRainStreaksLayerHtml());
+      await page.screenshot({ path: weatherPath, type: 'png', omitBackground: true });
+    } else {
+      await page.setViewportSize({ width: 1600, height: 2600 });
+      await page.setContent(buildBokehLayerHtml({ bokehColor: grade.bokehColor, density: 34, soft: false }));
+      await page.screenshot({ path: weatherPath, type: 'png', omitBackground: true });
+    }
+
+    const leakPath = path.join(tmpDir, 'lightleak.png');
+    await page.setViewportSize({ width: 1080, height: 1920 });
+    await page.setContent(buildLightLeakLayerHtml({ leakColor: grade.leakColor }));
+    await page.screenshot({ path: leakPath, type: 'png', omitBackground: true });
+
+    // 3) เรนเดอร์เลเยอร์โลโก้ + ข้อความ 3 ซีน (ทั้งแบบ Blur 16px และ Sharp สำหรับ Focus Pull)
+    const chromePath = path.join(tmpDir, 'chrome.png');
+    await page.setContent(buildReelChromeHtml({ reelStyle, brandName, logoDataUri }), { waitUntil: 'networkidle' });
     await waitForPageAssets(page, ['Prompt']);
     await page.screenshot({ path: chromePath, type: 'png', omitBackground: true });
 
-    await page.setContent(
-      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, layer: 'hook' }),
-      { waitUntil: 'networkidle' }
-    );
-    await waitForPageAssets(page, [fontFamily, 'Prompt']);
-    await page.screenshot({ path: hookPath, type: 'png', omitBackground: true });
+    const textPairs = [];
+    for (let i = 0; i < 3; i++) {
+      const blurP = path.join(tmpDir, `s${i + 1}_blur.png`);
+      const sharpP = path.join(tmpDir, `s${i + 1}_sharp.png`);
 
-    await page.setContent(
-      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, layer: 'sub' }),
-      { waitUntil: 'networkidle' }
-    );
-    await waitForPageAssets(page, [fontFamily, 'Prompt']);
-    await page.screenshot({ path: subPath, type: 'png', omitBackground: true });
+      await page.setContent(buildReelSceneTextHtml({ reelStyle, scene: scenes[i], grade, fontFamily, blurred: true }), { waitUntil: 'networkidle' });
+      await waitForPageAssets(page, [fontFamily, 'Prompt']);
+      await page.screenshot({ path: blurP, type: 'png', omitBackground: true });
 
-    // 3) ภาพหน้าปกสำหรับแสดงบนเว็บ Netlify
-    await page.setContent(
-      buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover: true, photoDataUri: coverPhotoDataUri, layer: 'all' }),
-      { waitUntil: 'networkidle' }
-    );
+      await page.setContent(buildReelSceneTextHtml({ reelStyle, scene: scenes[i], grade, fontFamily, blurred: false }), { waitUntil: 'networkidle' });
+      await waitForPageAssets(page, [fontFamily, 'Prompt']);
+      await page.screenshot({ path: sharpP, type: 'png', omitBackground: true });
+
+      textPairs.push({ blurP, sharpP });
+    }
+
+    // 4) ภาพหน้าปกสำหรับแสดงบนเว็บ Netlify
+    let coverBgUri = scenePhotos[0]?.dataUri || null;
+    if (useRealVideos) {
+      const thumbPath = path.join(tmpDir, 'vid_cover.jpg');
+      try {
+        await execFileAsync('ffmpeg', [
+          '-y', '-ss', '1', '-i', customVids[0].videoPath, '-vframes', '1',
+          '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920', thumbPath
+        ], { timeout: 30000 });
+        if (fs.existsSync(thumbPath)) {
+          coverBgUri = `data:image/jpeg;base64,${fs.readFileSync(thumbPath).toString('base64')}`;
+        }
+      } catch {}
+    }
+
+    const badgeText = audioMode === 'voiceover'
+      ? `▶ PRO CINEMA ${REEL_DURATION_SEC}s • 🎙️ พากย์ไทย`
+      : `▶ PRO CINEMA ${REEL_DURATION_SEC}s • ♫ ${ambience.id.toUpperCase()}`;
+
+    await page.setContent(buildReelSceneTextHtml({
+      reelStyle, scene: scenes[0], grade, fontFamily, blurred: false,
+      withCoverBg: coverBgUri, brandName, logoDataUri, badgeText
+    }), { waitUntil: 'networkidle' });
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
     const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
 
-    // 4) เสียงดนตรีบรรเลงฟรีไม่ติดลิขสิทธิ์
-    const { audioPath, isCustom, trackLabel } = await resolveReelAudioTrack(tmpDir, customMusicTracks, reelIndex);
-    console.log(`🎵 Audio ready (${isCustom ? 'Custom' : 'Copyright-Free'}): ${trackLabel} | Bg=${realVideo ? realVideo.sourceLabel : reelStyle.motion}`);
+    // 5) STAGE 1 FFmpeg: รวม 3 ซีน + xfade + โบเก้ + ฝน/ฝุ่น + แสงฟิล์ม Film Burn
+    const stage1Inputs = [];
+    const sceneFilterLines = [];
 
-    // 5) ประกอบวิดีโอ 15 วินาทีด้วย FFmpeg (ภาพเคลื่อนไหว + เกรนฟิล์มบาง ๆ + ข้อความ 2 จังหวะ + ดนตรี)
-    const letterboxFilter = reelStyle.mode === 'letterbox'
+    for (let i = 0; i < 3; i++) {
+      const sDur = SCENE_DURATIONS[i];
+      if (useRealVideos) {
+        const cv = customVids[i % customVids.length];
+        stage1Inputs.push('-stream_loop', '-1', '-ss', String(cv.startOffset), '-t', String(sDur), '-i', cv.videoPath);
+        sceneFilterLines.push(
+          `[${i}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,${grade.ffmpegEq},fps=${fps},format=yuv420p,settb=1/${fps},setpts=PTS-STARTPTS[s${i}]`
+        );
+      } else {
+        stage1Inputs.push('-i', bgPaths[i]);
+        const camFilter = buildSceneCameraMotionFilter(reelStyle.motions[i], sDur, fps);
+        sceneFilterLines.push(
+          `[${i}:v]${camFilter},fps=${fps},format=yuv420p,settb=1/${fps},setpts=PTS-STARTPTS[s${i}]`
+        );
+      }
+    }
+
+    stage1Inputs.push(
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', bokehPath,   // input 3
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', leakPath,    // input 4
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', weatherPath  // input 5
+    );
+
+    const weatherOverlayExpr = ambience.visualFx === 'rain'
+      ? `overlay=x=0:y='-1920+mod(t*960,1920)':shortest=1`
+      : `overlay=x='-420+24*t':y='-80-30*t':shortest=1`;
+
+    const letterboxAfter = reelStyle.mode === 'letterbox'
       ? ',drawbox=x=0:y=0:w=iw:h=390:color=black:t=fill,drawbox=x=0:y=1530:w=iw:h=390:color=black:t=fill'
       : '';
 
-    const bgFilterChain = realVideo
-      ? `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=${fps},${grade.ffmpegEq},noise=alls=4:allf=t${letterboxFilter},format=rgba[bg]`
-      : `[0:v]${buildCameraMotionFilter(reelStyle.motion, totalFrames, fps)},noise=alls=5:allf=t${letterboxFilter},format=rgba[bg]`;
-
-    const audioFilter = isCustom
-      ? `[4:a]atrim=0:${durationStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=${audioFadeOutStart}:d=2.0,volume=0.72[a]`
-      : `[4:a]lowpass=f=2800,volume=0.92[a]`;
-
-    const filterComplex = [
-      bgFilterChain,
-      '[1:v]format=rgba,fade=t=in:st=0.2:d=0.6:alpha=1[ch]',
-      '[2:v]format=rgba,fade=t=in:st=0.55:d=1.0:alpha=1[hk]',
-      '[3:v]format=rgba,fade=t=in:st=2.0:d=1.1:alpha=1[sb]',
-      '[bg][ch]overlay=0:0:shortest=1[v1]',
-      '[v1][hk]overlay=0:0:shortest=1[v2]',
-      `[v2][sb]overlay=0:0:shortest=1,fade=t=in:st=0:d=0.45,fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[v]`,
-      audioFilter
+    const stage1Filter = [
+      ...sceneFilterLines,
+      `[s0][s1]xfade=transition=dissolve:duration=${XFADE_DURATION}:offset=${XFADE_OFFSET_1}[s01]`,
+      `[s01][s2]xfade=transition=dissolve:duration=${XFADE_DURATION}:offset=${XFADE_OFFSET_2},noise=alls=4:allf=t,format=rgba[base]`,
+      '[3:v]format=rgba[bk]',
+      `[base][bk]overlay=x='-100-22*t':y='-450+26*t':shortest=1[v_bk]`,
+      '[5:v]format=rgba[wx]',
+      `[v_bk][wx]${weatherOverlayExpr}[v_wx]`,
+      '[4:v]format=rgba,split=2[ll1a][ll2a]',
+      '[ll1a]fade=t=in:st=4.60:d=0.38:alpha=1,fade=t=out:st=5.05:d=0.48:alpha=1[ll1]',
+      '[ll2a]fade=t=in:st=9.60:d=0.38:alpha=1,fade=t=out:st=10.05:d=0.48:alpha=1[ll2]',
+      `[v_wx][ll1]overlay=x='(t-5.0)*140':y=0:shortest=1[v_l1]`,
+      `[v_l1][ll2]overlay=x='-(t-10.0)*140':y=0:shortest=1${letterboxAfter},format=yuv420p[vbase]`
     ].join(';');
-
-    const bgInputArgs = realVideo
-      ? ['-stream_loop', '-1', '-t', durationStr, '-i', realVideo.videoPath]
-      : ['-i', bgPath];
-
-    const audioInputArgs = isCustom
-      ? ['-stream_loop', '-1', '-t', durationStr, '-i', audioPath]
-      : ['-i', audioPath];
 
     await execFileAsync('ffmpeg', [
       '-y',
-      ...bgInputArgs,
-      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', chromePath,
-      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', hookPath,
-      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', subPath,
-      ...audioInputArgs,
-      '-filter_complex', filterComplex,
-      '-map', '[v]',
-      '-map', '[a]',
+      ...stage1Inputs,
+      '-filter_complex', stage1Filter,
+      '-map', '[vbase]',
+      '-an',
+      '-c:v', 'libx264',
+      '-preset', 'ultrafast',
+      '-crf', '18',
+      '-pix_fmt', 'yuv420p',
+      '-t', durStr,
+      baseMp4
+    ], { timeout: 240000 });
+
+    // 6) เตรียมเสียง: ดนตรี + บรรยากาศ (ฝน/ทะเล/ไวนิล/ป่า/กองไฟ) + เสียงพากย์ไทย (เฉพาะคลิปโหมด voiceover)
+    const soundtrackPath = path.join(tmpDir, 'soundtrack.wav');
+    let customMusicPath = null;
+    let musicLabel = '';
+
+    if (customMusicTracks.length > 0) {
+      const pick = customMusicTracks[Math.floor(Math.random() * customMusicTracks.length)];
+      try {
+        const res = await fetch(pick.url, { signal: AbortSignal.timeout(15000) });
+        if (res.ok) {
+          customMusicPath = path.join(tmpDir, `custom_bgm${path.extname(pick.name) || '.mp3'}`);
+          fs.writeFileSync(customMusicPath, Buffer.from(await res.arrayBuffer()));
+          musicLabel = pick.name;
+        }
+      } catch {}
+    }
+
+    if (customMusicPath) {
+      // สร้างเฉพาะเสียงบรรยากาศ (ฝน/ทะเล/ไวนิล) แล้วนำไปมิกซ์คู่กับเพลง MP3 ของผู้ใช้
+      generateCinemaSoundtrackWav(soundtrackPath, REEL_DURATION_SEC, ambience.id, reelIndex, false);
+    } else {
+      musicLabel = generateCinemaSoundtrackWav(soundtrackPath, REEL_DURATION_SEC, ambience.id, reelIndex, true);
+    }
+
+    let voTracks = [];
+    let voiceLabel = 'ไม่มีเสียงคนพูด (Music + Ambience)';
+    if (audioMode === 'voiceover') {
+      const voRes = await synthesizeThaiVoiceoverScenes(scenes, tmpDir, daySeed + reelIndex);
+      voTracks = voRes.voTracks;
+      if (voTracks.length > 0) voiceLabel = voRes.voiceLabel;
+      else console.warn('⚠️ Voiceover unavailable this run, falling back gracefully to Music + Ambience.');
+    }
+
+    console.log(`🎵 Pro Cinema Audio -> ${voiceLabel} | Music=${musicLabel} | Ambience=${ambience.label}`);
+
+    // 7) STAGE 2 FFmpeg: วางตัวอักษร Blur-to-Sharp Focus Pull ทั้ง 3 ซีน + โลโก้ + มิกซ์เสียงทั้งหมด
+    const stage2Inputs = [
+      '-i', baseMp4,                                                              // 0
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', chromePath,    // 1
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', textPairs[0].blurP,  // 2
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', textPairs[0].sharpP, // 3
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', textPairs[1].blurP,  // 4
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', textPairs[1].sharpP, // 5
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', textPairs[2].blurP,  // 6
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', textPairs[2].sharpP, // 7
+      '-i', soundtrackPath                                                        // 8
+    ];
+
+    let nextInputIdx = 9;
+    let customMusicIdx = null;
+    if (customMusicPath) {
+      stage2Inputs.push('-stream_loop', '-1', '-t', durStr, '-i', customMusicPath);
+      customMusicIdx = nextInputIdx++;
+    }
+
+    const voInputIndices = [];
+    for (const vo of voTracks) {
+      stage2Inputs.push('-i', vo.path);
+      voInputIndices.push({ idx: nextInputIdx++, delayMs: vo.delayMs });
+    }
+
+    const videoGraph = [
+      '[0:v]format=rgba[b0]',
+      '[1:v]format=rgba,fade=t=in:st=0.25:d=0.6:alpha=1[ch]',
+      '[b0][ch]overlay=0:0:shortest=1[v0]',
+
+      // ซีน 1 Blur-to-Sharp (0.40s -> 4.75s)
+      '[2:v]format=rgba,fade=t=in:st=0.40:d=0.45:alpha=1,fade=t=out:st=0.85:d=0.55:alpha=1[s1b]',
+      '[3:v]format=rgba,fade=t=in:st=0.65:d=0.65:alpha=1,fade=t=out:st=4.30:d=0.48:alpha=1[s1s]',
+      `[v0][s1b]overlay=x=0:y='26*(1-min(max(t-0.40,0)/0.95,1))':shortest=1[v1a]`,
+      `[v1a][s1s]overlay=x=0:y='26*(1-min(max(t-0.40,0)/0.95,1))':shortest=1[v1]`,
+
+      // ซีน 2 Blur-to-Sharp (5.25s -> 9.75s)
+      '[4:v]format=rgba,fade=t=in:st=5.25:d=0.45:alpha=1,fade=t=out:st=5.70:d=0.55:alpha=1[s2b]',
+      '[5:v]format=rgba,fade=t=in:st=5.50:d=0.65:alpha=1,fade=t=out:st=9.30:d=0.48:alpha=1[s2s]',
+      `[v1][s2b]overlay=x=0:y='26*(1-min(max(t-5.25,0)/0.95,1))':shortest=1[v2a]`,
+      `[v2a][s2s]overlay=x=0:y='26*(1-min(max(t-5.25,0)/0.95,1))':shortest=1[v2]`,
+
+      // ซีน 3 Blur-to-Sharp (10.25s -> 14.65s)
+      '[6:v]format=rgba,fade=t=in:st=10.25:d=0.45:alpha=1,fade=t=out:st=10.70:d=0.55:alpha=1[s3b]',
+      '[7:v]format=rgba,fade=t=in:st=10.50:d=0.65:alpha=1,fade=t=out:st=14.15:d=0.55:alpha=1[s3s]',
+      `[v2][s3b]overlay=x=0:y='26*(1-min(max(t-10.25,0)/0.95,1))':shortest=1[v3a]`,
+      `[v3a][s3s]overlay=x=0:y='26*(1-min(max(t-10.25,0)/0.95,1))':shortest=1,fade=t=in:st=0:d=0.45,fade=t=out:st=14.20:d=0.80,format=yuv420p[vout]`
+    ];
+
+    const audioGraph = [];
+    const bgmDuckVol = voInputIndices.length > 0 ? 0.36 : 0.94;
+    const customMusicVol = voInputIndices.length > 0 ? 0.28 : 0.72;
+    const ambOnlyVol = voInputIndices.length > 0 ? 0.24 : 0.48;
+
+    const mixInputs = [];
+    if (customMusicIdx !== null) {
+      audioGraph.push(`[8:a]atrim=0:${durStr},asetpts=PTS-STARTPTS,volume=${ambOnlyVol}[ambbed]`);
+      audioGraph.push(`[${customMusicIdx}:a]atrim=0:${durStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=13.0:d=2.0,volume=${customMusicVol}[musbed]`);
+      mixInputs.push('[ambbed]', '[musbed]');
+    } else {
+      audioGraph.push(`[8:a]atrim=0:${durStr},asetpts=PTS-STARTPTS,lowpass=f=3600,volume=${bgmDuckVol}[bgmbed]`);
+      mixInputs.push('[bgmbed]');
+    }
+
+    for (let k = 0; k < voInputIndices.length; k++) {
+      const { idx, delayMs } = voInputIndices[k];
+      audioGraph.push(
+        `[${idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:4.45,afade=t=in:st=0:d=0.06,afade=t=out:st=4.15:d=0.30,adelay=${delayMs}|${delayMs},volume=1.35[vo${k}]`
+      );
+      mixInputs.push(`[vo${k}]`);
+    }
+
+    if (mixInputs.length === 1) {
+      audioGraph.push(`${mixInputs[0]}alimiter=limit=0.92[aout]`);
+    } else {
+      audioGraph.push(`${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.92[aout]`);
+    }
+
+    const stage2Filter = [...videoGraph, ...audioGraph].join(';');
+
+    await execFileAsync('ffmpeg', [
+      '-y',
+      ...stage2Inputs,
+      '-filter_complex', stage2Filter,
+      '-map', '[vout]',
+      '-map', '[aout]',
       '-c:v', 'libx264',
       '-preset', 'veryfast',
-      '-crf', '24',
+      '-crf', '23',
       '-pix_fmt', 'yuv420p',
       '-c:a', 'aac',
       '-b:a', '128k',
       '-movflags', '+faststart',
-      '-t', durationStr,
-      outPath
+      '-t', durStr,
+      outMp4
     ], { timeout: 240000 });
 
-    const videoBuffer = fs.readFileSync(outPath);
+    const videoBuffer = fs.readFileSync(outMp4);
     return {
       videoBuffer,
       coverBuffer,
-      trackLabel,
-      motionLabel: realVideo ? realVideo.sourceLabel : reelStyle.motion
+      trackLabel: `${musicLabel} + ${ambience.label}`,
+      voiceLabel,
+      hasVo: voInputIndices.length > 0
     };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1418,6 +1749,7 @@ async function main() {
   const today = getBangkokDateString(0);
   const yesterday = getBangkokDateString(-1);
   const sevenDaysAgo = getBangkokDateString(-7);
+  const daySeed = getDayOfYear();
 
   const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
   const maxSlot = FORCE_QUOTA
@@ -1430,7 +1762,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio (FB 3 + IG 3 + Reels ${REEL_DURATION_SEC}s x3) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | Pexels=${Boolean(PEXELS_API_KEY)} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V5 PRO CINEMA (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
@@ -1461,6 +1793,7 @@ async function main() {
   const usedIgGradesToday = new Set();
   const usedThemesToday = new Set();
   const usedThemesYesterday = new Set();
+  const usedAmbienceToday = new Set();
 
   for (const row of recentDrops || []) {
     if (row.drop_date === today) doneSlots.add(row.slot_number);
@@ -1702,17 +2035,21 @@ async function main() {
     }
 
     // =========================================================
-    // 3) IG/FB REELS: สล็อต 7-9 (3 คลิป .mp4 15 วิ เคลื่อนไหวธรรมชาติ + ดนตรีฟรี)
+    // 3) PRO MOTION CINEMA REELS: สล็อต 7-9 (3 คลิป 15 วิ 3 ซีน + แสงฟิล์ม + โบเก้/ฝน + Blur-to-Sharp)
     // =========================================================
     for (let rIdx = 0; rIdx < IG_REEL_SLOTS.length; rIdx++) {
       const slot = IG_REEL_SLOTS[rIdx];
       if (slot > maxSlot) break;
       if (doneSlots.has(slot)) {
-        console.log(`⏭️ Reel Slot ${slot} already exists for ${today}, skipping.`);
+        console.log(`⏭️ Pro Reel Slot ${slot} already exists for ${today}, skipping.`);
         continue;
       }
 
-      const reelStyle = IG_REEL_STYLES[rIdx % IG_REEL_STYLES.length];
+      const reelStyle = PRO_CINEMA_STYLES[rIdx % PRO_CINEMA_STYLES.length];
+      const audioMode = REEL_AUDIO_PLAN[rIdx % REEL_AUDIO_PLAN.length];
+      const ambience = pickUnused(AMBIENCE_PRESETS, usedAmbienceToday, (a) => a.id);
+      usedAmbienceToday.add(ambience.id);
+
       const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
       const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
       usedIgGradesToday.add(grade.id);
@@ -1722,13 +2059,13 @@ async function main() {
       const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
       const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
 
-      console.log(`🎬 Slot ${slot}/${maxSlot} [Reel #${rIdx + 1} • ${reelStyle.label} • ${theme.label}]`);
+      console.log(`🎬 Slot ${slot}/${maxSlot} [Pro Cinema #${rIdx + 1} • ${reelStyle.label} • ${audioMode} • ${ambience.label} • ${theme.label}]`);
 
       let reelData = null;
       try {
-        reelData = await generateIgReelWithGemini(reelStyle, theme, rIdx, recentSamples, defaultCredit);
+        reelData = await generateProCinemaReelWithGemini(reelStyle, theme, audioMode, ambience, rIdx, recentSamples, defaultCredit);
       } catch (err) {
-        console.warn(`⚠️ Gemini failed on Reel slot ${slot}: ${err.message}. Falling back to vault.`);
+        console.warn(`⚠️ Gemini failed on Pro Reel slot ${slot}: ${err.message}. Falling back to vault.`);
       }
       if (!reelData) reelData = await fallbackFromVault(defaultCredit);
       if (!reelData) continue;
@@ -1740,49 +2077,57 @@ async function main() {
           .upsert({
             category_id: theme.dbCategoryId,
             content_type: 'quote',
-            title: `[Reel • ${theme.label}] ${reelData.title}`,
-            body: reelData.hook,
+            title: `[Pro Reel • ${theme.label}] ${reelData.title}`,
+            body: reelData.body,
             author_credit: reelData.author_credit,
             status: 'queued',
             source: 'ai_auto',
-            content_hash: hashText(reelData.hook)
+            content_hash: hashText(reelData.body)
           }, { onConflict: 'content_hash' })
           .select('id')
           .single();
 
         if (!insErr && inserted) {
           contentId = inserted.id;
-          recentSamples.unshift(reelData.hook);
+          recentSamples.unshift(reelData.body);
         }
       }
 
-      const photo = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920);
-      const { videoBuffer, coverBuffer, trackLabel, motionLabel } = await renderReelMp4WithFfmpeg({
+      // เตรียมภาพวิว 3 ซีนไม่ซ้ำกัน
+      const scenePhotos = [];
+      for (let s = 0; s < 3; s++) {
+        scenePhotos.push(await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920));
+      }
+
+      const { videoBuffer, coverBuffer, trackLabel, voiceLabel, hasVo } = await renderProCinemaReelMp4({
         page,
         reelStyle,
         moodKey,
-        photoDataUri: photo.dataUri,
+        scenePhotos,
         grade,
-        hook: reelData.hook,
-        subline: reelData.subline,
+        scenes: reelData.scenes,
         fontFamily,
         brandName,
         logoDataUri,
+        audioMode,
+        ambience,
         customMusicTracks,
         customVideoLoops,
         usedBgKeys7d,
-        reelIndex: rIdx
+        reelIndex: rIdx,
+        daySeed
       });
 
       const ts = Date.now().toString().slice(-4);
-      const videoPath = `${today}/ig-reel-${rIdx + 1}-slot-${slot}-${ts}.mp4`;
-      const coverPath = `${today}/ig-reel-${rIdx + 1}-slot-${slot}-cover-${ts}.jpg`;
+      const tagAudio = hasVo ? 'vo' : ambience.id;
+      const videoPath = `${today}/pro-reel-${rIdx + 1}-slot-${slot}-${tagAudio}-${ts}.mp4`;
+      const coverPath = `${today}/pro-reel-${rIdx + 1}-slot-${slot}-cover-${ts}.jpg`;
 
       const { error: vidUploadErr } = await supabase.storage
         .from('quote-images')
         .upload(videoPath, videoBuffer, { contentType: 'video/mp4', upsert: true });
       if (vidUploadErr) {
-        console.error(`❌ Upload Reel MP4 failed:`, vidUploadErr.message);
+        console.error(`❌ Upload Pro Reel MP4 failed:`, vidUploadErr.message);
         continue;
       }
 
@@ -1790,7 +2135,7 @@ async function main() {
         .from('quote-images')
         .upload(coverPath, coverBuffer, { contentType: 'image/jpeg', upsert: true });
       if (covUploadErr) {
-        console.error(`❌ Upload Reel Cover failed:`, covUploadErr.message);
+        console.error(`❌ Upload Pro Reel Cover failed:`, covUploadErr.message);
         continue;
       }
 
@@ -1802,8 +2147,9 @@ async function main() {
         .join('\n\n')
         .trim();
 
-      const styleRecord = `ig-reel|${reelStyle.id}|${grade.id}|${photo.key}|mp4|${theme.id}`;
-      const displayTitle = `[Reel #${rIdx + 1} (${REEL_DURATION_SEC} วิ ♫) • ${theme.label}] ${reelData.title}`;
+      const styleRecord = `ig-reel|${reelStyle.id}|${grade.id}|${scenePhotos[0]?.key || 'vid'}|${tagAudio}|${theme.id}`;
+      const audioBadge = hasVo ? '🎙️ พากย์ไทย + ดนตรี' : `♫ ${ambience.label}`;
+      const displayTitle = `[Pro Reel #${rIdx + 1} (${audioBadge}) • ${theme.label}] ${reelData.title}`;
 
       const { error: dropErr } = await supabase.from('daily_drops').insert({
         drop_date: today,
@@ -1812,7 +2158,7 @@ async function main() {
         content_type: 'quote',
         category_id: theme.dbCategoryId,
         title: displayTitle,
-        body: reelData.hook,
+        body: reelData.body,
         caption_ready: captionReady,
         hashtags: reelData.hashtags,
         template_style: styleRecord,
@@ -1820,9 +2166,9 @@ async function main() {
         image_url: pubCover.publicUrl,
         status: 'ready'
       });
-      if (dropErr) { console.error(`❌ Insert Reel daily_drop failed:`, dropErr.message); continue; }
+      if (dropErr) { console.error(`❌ Insert Pro Reel daily_drop failed:`, dropErr.message); continue; }
       createdCount++;
-      console.log(`✅ Reel #${rIdx + 1} (Slot ${slot}, ${REEL_DURATION_SEC}s, 🎥 ${motionLabel}, ♫ ${trackLabel}) ready: ${pubVideo.publicUrl}`);
+      console.log(`✅ Pro Reel #${rIdx + 1} (Slot ${slot}, ${voiceLabel}, ♫ ${trackLabel}) ready: ${pubVideo.publicUrl}`);
     }
   } finally {
     await browser.close();

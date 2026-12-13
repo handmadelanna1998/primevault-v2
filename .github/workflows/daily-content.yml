@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 9 สล็อต: FB 3 + IG 3 + คลิป Reels 3 คลิป 15 วิ)'
+        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 9 สล็อต: FB 3 + IG 3 + Pro Cinema Reels 3 คลิป 15 วิ)'
         required: false
         default: ''
       force_regenerate:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Ensure FFmpeg is installed for Reels rendering
+      - name: Ensure FFmpeg is installed for Pro Cinema Reels rendering
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update
@@ -40,15 +40,20 @@ jobs:
           fi
           ffmpeg -version | head -n 1
 
+      - name: Install Edge-TTS for natural Thai Voiceover (Free)
+        run: |
+          python3 -m pip install --quiet --break-system-packages edge-tts || python3 -m pip install --quiet --user edge-tts
+          python3 -m edge_tts --version || true
+
       - name: Install dependencies
         working-directory: automation
         run: npm install
 
-      - name: Install Chromium for crisp Thai typography rendering
+      - name: Install Chromium for crisp Thai typography & VFX rendering
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate Daily Content (FB 3 + IG 3 + Reels 3x15s)
+      - name: Generate Daily Content (FB 3 + IG 3 + Pro Cinema Reels 3x15s)
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
