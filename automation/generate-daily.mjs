@@ -25,6 +25,10 @@ const IG_CAROUSEL_SLOTS = [5, 6, 7];
 const IG_REEL_SLOTS = [8, 9];
 const DEFAULT_TOTAL_SLOTS = 9;
 
+// ตั้งค่า Reels (ปรับจูนความยาวและความเร็วซูมได้จาก 2 บรรทัดนี้)
+const REEL_DURATION_SEC = 15; // ความยาวคลิป Reels (วินาที)
+const REEL_MAX_ZOOM = 1.07;   // ซูมเข้าช้า ๆ สูงสุด 7% ตลอด 15 วินาที
+
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.error('❌ Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
   process.exit(1);
@@ -194,9 +198,190 @@ const FB_CAPTION_GUIDES = [
 ];
 
 const IG_REEL_STYLES = [
-  { id: 'reel-cinema',     label: 'ซับหนังจอกว้าง 8 วิ', isLetterbox: true },
-  { id: 'reel-moody-full', label: 'ฟิล์มเต็มจอ 8 วิ',    isLetterbox: false }
+  { id: 'reel-cinema',     label: `ซับหนังจอกว้าง ${REEL_DURATION_SEC} วิ`, isLetterbox: true },
+  { id: 'reel-moody-full', label: `ฟิล์มเต็มจอ ${REEL_DURATION_SEC} วิ`,    isLetterbox: false }
 ];
+
+// =========================================================
+// ตัวสร้างดนตรี Ambient Piano / Lo-Fi ฟรี 100% ไม่ติดลิขสิทธิ์
+// =========================================================
+const AMBIENT_PROGRESSIONS = [
+  {
+    name: 'Warm Sunset Piano',
+    chords: [
+      [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+      [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+      [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+      [130.81, 196.00, 246.94, 293.66, 329.63]  // Cmaj9
+    ]
+  },
+  {
+    name: 'Midnight Healing Pad',
+    chords: [
+      [110.00, 164.81, 196.00, 246.94, 261.63], // Am9
+      [174.61, 220.00, 261.63, 329.63, 349.23], // Fmaj7
+      [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
+      [196.00, 246.94, 293.66, 329.63, 392.00]  // G6
+    ]
+  },
+  {
+    name: 'Morning Breeze Keys',
+    chords: [
+      [130.81, 164.81, 196.00, 246.94, 293.66], // Cmaj9
+      [110.00, 164.81, 196.00, 261.63, 329.63], // Am7
+      [146.83, 220.00, 261.63, 329.63, 349.23], // Dm9
+      [146.83, 196.00, 246.94, 329.63, 392.00]  // G13
+    ]
+  },
+  {
+    name: 'Gentle Nostalgia Lo-Fi',
+    chords: [
+      [155.56, 196.00, 233.08, 293.66, 349.23], // Ebmaj9
+      [130.81, 196.00, 233.08, 293.66, 311.13], // Cm9
+      [103.83, 155.56, 196.00, 261.63, 311.13], // Abmaj7
+      [116.54, 174.61, 196.00, 293.66, 349.23]  // Bb6
+    ]
+  }
+];
+
+function generateCopyrightFreeAmbientWav(outPath, durationSec, seedIndex = 0) {
+  const sampleRate = 44100;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const left = new Float32Array(numSamples);
+  const right = new Float32Array(numSamples);
+
+  const prog = AMBIENT_PROGRESSIONS[(seedIndex + Math.floor(Math.random() * AMBIENT_PROGRESSIONS.length)) % AMBIENT_PROGRESSIONS.length];
+  const barDur = durationSec / prog.chords.length;
+
+  const addTone = (startSec, durSec, freq, amp, pan, isPad) => {
+    const startIdx = Math.max(0, Math.floor(startSec * sampleRate));
+    const endIdx = Math.min(numSamples, Math.floor((startSec + durSec) * sampleRate));
+    const gainL = amp * (0.5 + (1 - pan) * 0.5);
+    const gainR = amp * (0.5 + pan * 0.5);
+    const twoPi = 2 * Math.PI;
+
+    for (let i = startIdx; i < endIdx; i++) {
+      const t = (i - startIdx) / sampleRate;
+      let env;
+      if (isPad) {
+        const atk = Math.min(1, t / 0.85);
+        const rel = Math.min(1, (durSec - t) / 1.15);
+        env = atk * rel * (0.85 + 0.15 * Math.sin(twoPi * 0.35 * t));
+      } else {
+        const atk = Math.min(1, t / 0.035);
+        const rel = Math.min(1, (durSec - t) / 0.45);
+        env = atk * rel * Math.exp(-t * 0.62);
+      }
+
+      if (isPad) {
+        const sL = Math.sin(twoPi * (freq + 0.3) * t) + 0.14 * Math.sin(twoPi * freq * 2 * t);
+        const sR = Math.sin(twoPi * (freq - 0.3) * t) + 0.14 * Math.sin(twoPi * freq * 2 * t);
+        left[i] += sL * env * gainL;
+        right[i] += sR * env * gainR;
+      } else {
+        const h2 = 0.22 * Math.exp(-t * 2.4);
+        const h3 = 0.05 * Math.exp(-t * 5.0);
+        const s = Math.sin(twoPi * freq * t) + h2 * Math.sin(twoPi * freq * 2 * t) + h3 * Math.sin(twoPi * freq * 3 * t);
+        left[i] += s * env * gainL;
+        right[i] += s * env * gainR;
+      }
+    }
+  };
+
+  for (let b = 0; b < prog.chords.length; b++) {
+    const chord = prog.chords[b];
+    const barStart = b * barDur;
+
+    // 1) พื้น Pad อุ่น ๆ หนุนด้านล่าง (Root + 5th)
+    addTone(barStart, barDur + 0.9, chord[0], 0.14, 0.5, true);
+    addTone(barStart + 0.1, barDur + 0.8, chord[1], 0.08, 0.5, true);
+
+    // 2) คอร์ดเปียโนไฟฟ้า Arpeggio กดไล่ทีละนิ้วนุ่ม ๆ
+    for (let n = 0; n < chord.length; n++) {
+      const pan = 0.22 + (n / Math.max(1, chord.length - 1)) * 0.56;
+      addTone(barStart + n * 0.17, barDur + 0.85, chord[n], 0.135, pan, false);
+    }
+
+    // 3) เมโลดี้โน้ตสูงแผ่ว ๆ 2 จังหวะต่อห้อง
+    const hi1 = chord[chord.length - 1] * 2;
+    const hi2 = chord[chord.length - 2] * 2;
+    addTone(barStart + barDur * 0.42, 2.2, hi1, 0.055, 0.68, false);
+    addTone(barStart + barDur * 0.72, 2.0, hi2, 0.048, 0.32, false);
+  }
+
+  // 4) เสียงบรรยากาศ Lo-Fi อุ่น ๆ เบามาก ๆ + คุมความดังไม่ให้แตก
+  const dataSize = numSamples * 4;
+  const wav = Buffer.alloc(44 + dataSize);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + dataSize, 4);
+  wav.write('WAVE', 8);
+  wav.write('fmt ', 12);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 4, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(dataSize, 40);
+
+  let lpL = 0;
+  let lpR = 0;
+  let offset = 44;
+  const fadeInSamples = Math.floor(sampleRate * 1.2);
+  const fadeOutSamples = Math.floor(sampleRate * 2.2);
+
+  for (let i = 0; i < numSamples; i++) {
+    lpL = lpL * 0.96 + (Math.random() * 2 - 1) * 0.04;
+    lpR = lpR * 0.96 + (Math.random() * 2 - 1) * 0.04;
+
+    let masterEnv = 1;
+    if (i < fadeInSamples) masterEnv = i / fadeInSamples;
+    else if (i > numSamples - fadeOutSamples) masterEnv = (numSamples - i) / fadeOutSamples;
+
+    const sL = Math.tanh((left[i] + lpL * 0.035) * 1.15) * 0.78 * masterEnv;
+    const sR = Math.tanh((right[i] + lpR * 0.035) * 1.15) * 0.78 * masterEnv;
+
+    wav.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(sL * 32767))), offset);
+    wav.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(sR * 32767))), offset + 2);
+    offset += 4;
+  }
+
+  fs.writeFileSync(outPath, wav);
+  return prog.name;
+}
+
+async function listCustomMusicTracks() {
+  const { data, error } = await supabase.storage.from('quote-images').list('music', { limit: 60 });
+  if (error || !data) return [];
+  return data
+    .filter((f) => /\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name))
+    .map((f) => ({
+      name: f.name,
+      url: supabase.storage.from('quote-images').getPublicUrl(`music/${f.name}`).data.publicUrl
+    }));
+}
+
+async function resolveReelAudioTrack(tmpDir, customTracks, reelIndex) {
+  if (customTracks.length > 0) {
+    const pick = customTracks[Math.floor(Math.random() * customTracks.length)];
+    try {
+      const res = await fetch(pick.url, { signal: AbortSignal.timeout(15000) });
+      if (res.ok) {
+        const ext = path.extname(pick.name) || '.mp3';
+        const customPath = path.join(tmpDir, `bgm${ext}`);
+        fs.writeFileSync(customPath, Buffer.from(await res.arrayBuffer()));
+        return { audioPath: customPath, isCustom: true, trackLabel: pick.name };
+      }
+    } catch (err) {
+      console.warn(`⚠️ Failed to download custom music ${pick.name}, using built-in ambient track.`);
+    }
+  }
+  const wavPath = path.join(tmpDir, 'bgm.wav');
+  const trackLabel = generateCopyrightFreeAmbientWav(wavPath, REEL_DURATION_SEC, reelIndex);
+  return { audioPath: wavPath, isCustom: false, trackLabel };
+}
 
 function pickDiverseTheme(usedThemesToday, usedThemesYesterday) {
   const fresh = CONTENT_THEMES.filter((t) => !usedThemesYesterday.has(t.id) && !usedThemesToday.has(t.id));
@@ -447,13 +632,10 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-// =========================================================
-// สร้างเนื้อหา IG CAROUSEL (ปัดซ้าย 3 สไลด์ต่อเนื่อง)
-// =========================================================
 async function generateIgCarouselWithGemini(theme, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const prompt = `คุณคือครีเอเตอร์สายงานเขียนและภาพถ่ายฟิล์มบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
-สร้างคอนเทนต์แบบ **Instagram Carousel (ปัดซ้าย 3 สไลด์ต่อเนื่อง)** เพื่อดึงให้คนปัดอ่านจนจบและกดเซฟ
+สร้างคอนเทนต์แบบ Instagram Carousel (ปัดซ้าย 3 สไลด์ต่อเนื่อง) เพื่อดึงให้คนปัดอ่านจนจบและกดเซฟ
 
 หมวดหมู่ของโพสต์นี้: ${theme.label} (${theme.fbPrompt})
 
@@ -498,9 +680,6 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-// =========================================================
-// สร้างเนื้อหา IG REELS (คลิปสั้น 8 วินาที อ่านจบไว วนดูซ้ำง่าย)
-// =========================================================
 async function generateIgReelWithGemini(reelStyle, theme, reelIndex, recentSamples, defaultCredit) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const captionStyle = reelIndex === 0
@@ -509,18 +688,18 @@ async function generateIgReelWithGemini(reelStyle, theme, reelIndex, recentSampl
 
   const prompt = `คุณคือครีเอเตอร์สายทำคลิปสั้น Instagram Reels แนวภาพยนตร์/คำคมฮีลใจ ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
 หมวดหมู่ของคลิปนี้: ${theme.label} (${theme.fbPrompt})
-สไตล์คลิป: ${reelStyle.label} (ความยาว 8 วินาที — คนดูต้องอ่านจบและอินทันทีเพื่อให้อัลกอริทึมดันคลิป)
+สไตล์คลิป: ${reelStyle.label} (ความยาว ${REEL_DURATION_SEC} วินาที พร้อมดนตรีบรรเลงช้า ๆ)
 
 กฎสำคัญ:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
-2. ข้อความหลักบนคลิป (hook): สั้น คม กินใจ ความยาว 2-3 บรรทัด (คั่นด้วย \\n รวมไม่เกิน 22 คำ) อ่านจบได้ภายใน 5-6 วินาที ห้ามใส่เครดิตหรืออีโมจิ
-3. ข้อความรองสั้น ๆ ด้านล่าง (subline): ภาษาอังกฤษสั้น ๆ 3-7 คำ หรือวลีไทยสั้น ๆ (เว้นว่างได้)
+2. ข้อความหลักบนคลิป (hook): คม กินใจ ความยาว 2-4 บรรทัด (คั่นด้วย \\n รวมประมาณ 18-32 คำ) อ่านละเลียดคู่กับดนตรีบรรเลงได้พอดีใน ${REEL_DURATION_SEC} วินาที ห้ามใส่เครดิตหรืออีโมจิ
+3. ข้อความรองสั้น ๆ ด้านล่าง (subline): ภาษาอังกฤษสั้น ๆ 4-8 คำ หรือวลีไทยสั้น ๆ (เว้นว่างได้)
 4. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ใช้ \\n\\n คั่นย่อหน้า)
 5. ตอบกลับเป็น JSON เท่านั้น:
 {
   "title": "ชื่อคลิปสั้น ๆ 2-5 คำ",
-  "hook": "ข้อความหลักบนคลิป 2-3 บรรทัด (ใช้ \\n ขึ้นบรรทัดใหม่)",
+  "hook": "ข้อความหลักบนคลิป 2-4 บรรทัด (ใช้ \\n ขึ้นบรรทัดใหม่)",
   "subline": "วลีสั้น ๆ เสริมอารมณ์ด้านล่างข้อความหลัก",
   "caption": "แคปชันใต้คลิป Reels ตามโจทย์ด้านบน",
   "hashtags": "#เขียนถึงชีวิต #DearLife #Reelsไทย #คำคมชีวิต #ฮีลใจ #ความรู้สึก"
@@ -576,7 +755,6 @@ async function fallbackFromVault(defaultCredit) {
   };
 }
 
-// ลบข้อมูลและไฟล์รูป/วิดีโอเก่าอัตโนมัติ (คงไว้ 60 วันเพื่อประหยัดพื้นที่ฟรี 1 GB)
 async function cleanupOldDrops(retainDays = 60) {
   const cutoffDate = getBangkokDateString(-retainDays);
   const { data: oldDrops, error } = await supabase
@@ -614,9 +792,6 @@ function formatSignatureCredit(credit) {
   return `Cr.${raw}`;
 }
 
-// =========================================================
-// HTML Builders: Facebook (1080x1350)
-// =========================================================
 function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri }) {
   const formattedBody = escapeHtml(body).replace(/\n/g, '<br>');
   const safeTitle = escapeHtml(title);
@@ -739,9 +914,6 @@ function buildFbPosterHtml({ visual, title, body, credit, brandName, logoDataUri
 </html>`;
 }
 
-// =========================================================
-// HTML Builder: IG Carousel Slide (1080x1350, 3 สไลด์ต่อเนื่อง)
-// =========================================================
 function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri, grade, fontFamily, brandName, logoDataUri }) {
   const safeBrandFooter = escapeHtml(`${brandName}  •  DEAR LIFE.`);
   const headline = escapeHtml(slide.headline).replace(/\n/g, '<br>');
@@ -850,9 +1022,6 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
 </html>`;
 }
 
-// =========================================================
-// HTML Builders: IG Reels (1080x1920 9:16 + แยกเลเยอร์พื้นหลัง/ข้อความสำหรับ FFmpeg)
-// =========================================================
 function buildReelBgHtml({ photoDataUri, grade }) {
   return `<!DOCTYPE html>
 <html lang="th">
@@ -917,7 +1086,7 @@ function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, bra
       z-index: 25; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px;
     }
     .hook {
-      font-size: ${isLetterbox ? '42px' : '48px'}; font-weight: 500; line-height: 1.66;
+      font-size: ${isLetterbox ? '42px' : '46px'}; font-weight: 500; line-height: 1.66;
       color: ${isLetterbox ? '#ffe885' : grade.subtitleColor};
       text-shadow: 0 3px 16px rgba(0,0,0,0.96), 0 0 28px rgba(0,0,0,0.72);
     }
@@ -943,7 +1112,7 @@ function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, bra
 </head>
 <body>
   ${withSolidCover ? `<div class="cover-bg">${photoDataUri ? `<img src="${photoDataUri}" alt="" />` : ''}<div class="cover-shade"></div></div>` : ''}
-  ${withSolidCover ? '<div class="reel-badge">▶ REEL 8s (.MP4)</div>' : ''}
+  ${withSolidCover ? `<div class="reel-badge">▶ REEL ${REEL_DURATION_SEC}s • ♫</div>` : ''}
   <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
   <div class="text-safe-zone">
     <div class="hook">${fmtHook}</div>
@@ -955,23 +1124,32 @@ function buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, bra
 }
 
 // =========================================================
-// FFmpeg เรนเดอร์วิดีโอ Reels 8 วินาที (1080x1920, 30fps, H.264 + AAC เงียบ)
+// FFmpeg เรนเดอร์วิดีโอ Reels 15 วินาที พร้อมดนตรีฟรีไม่ติดลิขสิทธิ์
 // =========================================================
-async function renderReelMp4WithFfmpeg({ page, reelStyle, photoDataUri, grade, hook, subline, fontFamily, brandName, logoDataUri }) {
+async function renderReelMp4WithFfmpeg({
+  page, reelStyle, photoDataUri, grade, hook, subline, fontFamily, brandName, logoDataUri, customMusicTracks, reelIndex
+}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-reel-'));
   const bgPath = path.join(tmpDir, 'bg.jpg');
   const ovPath = path.join(tmpDir, 'overlay.png');
   const outPath = path.join(tmpDir, 'reel.mp4');
 
+  const fps = 30;
+  const totalFrames = REEL_DURATION_SEC * fps;
+  const zoomDelta = (REEL_MAX_ZOOM - 1).toFixed(4);
+  const fadeOutStart = Math.max(1, REEL_DURATION_SEC - 0.8).toFixed(2);
+  const audioFadeOutStart = Math.max(1, REEL_DURATION_SEC - 2.0).toFixed(2);
+  const durationStr = String(REEL_DURATION_SEC);
+
   try {
     await page.setViewportSize({ width: 1080, height: 1920 });
 
-    // 1) เรนเดอร์พื้นหลังวิว 9:16
+    // 1) พื้นหลังวิว 9:16
     await page.setContent(buildReelBgHtml({ photoDataUri, grade }), { waitUntil: 'networkidle' });
     await waitForPageAssets(page, []);
     await page.screenshot({ path: bgPath, type: 'jpeg', quality: 92 });
 
-    // 2) เรนเดอร์เลเยอร์ข้อความ+โลโก้แบบพื้นโปร่งใส (ตัวหนังสือคมชัดไม่เบลอตอนซูม)
+    // 2) เลเยอร์ข้อความ+โลโก้แบบพื้นโปร่งใส
     await page.setContent(
       buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover: false }),
       { waitUntil: 'networkidle' }
@@ -979,7 +1157,7 @@ async function renderReelMp4WithFfmpeg({ page, reelStyle, photoDataUri, grade, h
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
     await page.screenshot({ path: ovPath, type: 'png', omitBackground: true });
 
-    // 3) เรนเดอร์ภาพหน้าปกสำหรับแสดงบนหน้าเว็บ Netlify
+    // 3) ภาพหน้าปกสำหรับแสดงบนหน้าเว็บ Netlify
     await page.setContent(
       buildReelOverlayHtml({ reelStyle, hook, subline, grade, fontFamily, brandName, logoDataUri, withSolidCover: true, photoDataUri }),
       { waitUntil: 'networkidle' }
@@ -987,38 +1165,51 @@ async function renderReelMp4WithFfmpeg({ page, reelStyle, photoDataUri, grade, h
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
     const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
 
-    // 4) ประกอบวิดีโอด้วย FFmpeg (Ken Burns ซูมช้า ๆ + ข้อความค่อย ๆ ขึ้น + แถบดำ Cinema ถ้ารุ่นจอกว้าง)
+    // 4) เตรียมเสียงดนตรีบรรเลงฟรีไม่ติดลิขสิทธิ์ (หรือเพลงจากโฟลเดอร์ music/ ถ้าผู้ใช้เพิ่มเอง)
+    const { audioPath, isCustom, trackLabel } = await resolveReelAudioTrack(tmpDir, customMusicTracks, reelIndex);
+    console.log(`🎵 Audio track ready (${isCustom ? 'Custom' : 'Built-in Copyright-Free'}): ${trackLabel}`);
+
+    // 5) ประกอบวิดีโอ 15 วินาที + ซูมช้าเนียน + ดนตรีบรรเลงด้วย FFmpeg
     const letterboxFilter = reelStyle.isLetterbox
       ? ',drawbox=x=0:y=0:w=iw:h=390:color=black:t=fill,drawbox=x=0:y=1530:w=iw:h=390:color=black:t=fill'
       : '';
 
+    const audioFilter = isCustom
+      ? `[2:a]atrim=0:${durationStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=${audioFadeOutStart}:d=2.0,volume=0.72[a]`
+      : `[2:a]lowpass=f=2800,volume=0.92[a]`;
+
     const filterComplex = [
-      `[0:v]scale=1620:2880,zoompan=z='min(max(zoom,1)+0.00045,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=240:s=1080x1920:fps=30${letterboxFilter},format=rgba[bg]`,
-      '[1:v]format=rgba,fade=t=in:st=0.25:d=0.75:alpha=1[ov]',
-      '[bg][ov]overlay=0:0:shortest=1,fade=t=in:st=0:d=0.35,fade=t=out:st=7.5:d=0.5,format=yuv420p[v]'
+      `[0:v]scale=1620:2880,zoompan=z='1+${zoomDelta}*on/${totalFrames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1080x1920:fps=${fps}${letterboxFilter},format=rgba[bg]`,
+      '[1:v]format=rgba,fade=t=in:st=0.4:d=1.0:alpha=1[ov]',
+      `[bg][ov]overlay=0:0:shortest=1,fade=t=in:st=0:d=0.5,fade=t=out:st=${fadeOutStart}:d=0.8,format=yuv420p[v]`,
+      audioFilter
     ].join(';');
+
+    const audioInputArgs = isCustom
+      ? ['-stream_loop', '-1', '-t', durationStr, '-i', audioPath]
+      : ['-i', audioPath];
 
     await execFileAsync('ffmpeg', [
       '-y',
       '-i', bgPath,
-      '-loop', '1', '-framerate', '30', '-t', '8', '-i', ovPath,
-      '-f', 'lavfi', '-t', '8', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+      '-loop', '1', '-framerate', String(fps), '-t', durationStr, '-i', ovPath,
+      ...audioInputArgs,
       '-filter_complex', filterComplex,
       '-map', '[v]',
-      '-map', '2:a',
+      '-map', '[a]',
       '-c:v', 'libx264',
       '-preset', 'veryfast',
       '-crf', '24',
       '-pix_fmt', 'yuv420p',
       '-c:a', 'aac',
-      '-b:a', '64k',
+      '-b:a', '128k',
       '-movflags', '+faststart',
-      '-t', '8',
+      '-t', durationStr,
       outPath
-    ], { timeout: 120000 });
+    ], { timeout: 240000 });
 
     const videoBuffer = fs.readFileSync(outPath);
-    return { videoBuffer, coverBuffer };
+    return { videoBuffer, coverBuffer, trackLabel };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -1060,7 +1251,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio (FB 4 + IG Carousel 3 + IG Reels 2) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio (FB 4 + IG Carousel 3 + IG Reels ${REEL_DURATION_SEC}s x2 with Music) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
@@ -1114,7 +1305,11 @@ async function main() {
     }
   }
 
-  const fbCustomBgs = await listCustomFbBackgrounds();
+  const [fbCustomBgs, customMusicTracks] = await Promise.all([
+    listCustomFbBackgrounds(),
+    listCustomMusicTracks()
+  ]);
+
   const { data: recentRows } = await supabase.from('contents').select('body').order('created_at', { ascending: false }).limit(24);
   const recentSamples = (recentRows || []).map((r) => r.body);
 
@@ -1327,7 +1522,7 @@ async function main() {
     }
 
     // =========================================================
-    // 3) IG REELS: สล็อต 8-9 (2 คลิปวิดีโอ .mp4 8 วินาที 9:16 ฟรีด้วย FFmpeg)
+    // 3) IG REELS: สล็อต 8-9 (2 คลิป .mp4 15 วินาที พร้อมดนตรีบรรเลงฟรี)
     // =========================================================
     for (let rIdx = 0; rIdx < IG_REEL_SLOTS.length; rIdx++) {
       const slot = IG_REEL_SLOTS[rIdx];
@@ -1382,7 +1577,7 @@ async function main() {
       }
 
       const photo = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920);
-      const { videoBuffer, coverBuffer } = await renderReelMp4WithFfmpeg({
+      const { videoBuffer, coverBuffer, trackLabel } = await renderReelMp4WithFfmpeg({
         page,
         reelStyle,
         photoDataUri: photo.dataUri,
@@ -1391,7 +1586,9 @@ async function main() {
         subline: reelData.subline,
         fontFamily,
         brandName,
-        logoDataUri
+        logoDataUri,
+        customMusicTracks,
+        reelIndex: rIdx
       });
 
       const ts = Date.now().toString().slice(-4);
@@ -1423,7 +1620,7 @@ async function main() {
         .trim();
 
       const styleRecord = `ig-reel|${reelStyle.id}|${grade.id}|${photo.key}|mp4|${theme.id}`;
-      const displayTitle = `[IG Reel #${rIdx + 1} • โหลด .mp4 ใน Storage • ${theme.label}] ${reelData.title}`;
+      const displayTitle = `[IG Reel #${rIdx + 1} (${REEL_DURATION_SEC} วิ ♫) • ${theme.label}] ${reelData.title}`;
 
       const { error: dropErr } = await supabase.from('daily_drops').insert({
         drop_date: today,
@@ -1442,7 +1639,7 @@ async function main() {
       });
       if (dropErr) { console.error(`❌ Insert IG Reel daily_drop failed:`, dropErr.message); continue; }
       createdCount++;
-      console.log(`✅ IG Reel #${rIdx + 1} (Slot ${slot}) MP4 ready: ${pubVideo.publicUrl}`);
+      console.log(`✅ IG Reel #${rIdx + 1} (Slot ${slot}, ${REEL_DURATION_SEC}s, ♫ ${trackLabel}) ready: ${pubVideo.publicUrl}`);
     }
   } finally {
     await browser.close();
