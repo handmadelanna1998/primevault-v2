@@ -16,6 +16,9 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const PEXELS_API_KEY = process.env.PEXELS_API_KEY || '';
+const ELEVENLABS_API_KEY = (process.env.ELEVENLABS_API_KEY || '').trim();
+const ELEVENLABS_MODEL = (process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2').trim();
+const ELEVENLABS_VOICE_OVERRIDE = (process.env.ELEVENLABS_VOICE_OVERRIDE || '').trim();
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
@@ -509,15 +512,236 @@ function generateCinemaSoundtrackWav(outPath, durationSec, ambienceId, seedIndex
 }
 
 // =========================================================
-// สร้างเสียงพากย์ภาษาไทยธรรมชาติ ฟรี 100% ด้วย Microsoft Edge-TTS
+// V6 CINEMA VOICE PRO ENGINE (10/10):
+// 1. แคสติ้งโทนเสียงอัตโนมัติ 4 อารมณ์ ตาม 12 หมวดหมู่คอนเทนต์
+// 2. เอนจินหลัก: ElevenLabs (eleven_multilingual_v2 / flash_v2_5) — ฟรี 10,000 ตัวอักษร/เดือน
+// 3. ตัวสำรองอัตโนมัติ: Edge-TTS ปรับอารมณ์ 4 สไตล์ (ทำงานแทนทันทีหากยังไม่ใส่คีย์หรือโควต้าหมด)
 // =========================================================
-async function synthesizeThaiVoiceoverScenes(scenes, tmpDir, daySeed = 0) {
-  // สลับเสียงพากย์หญิง (Premwadee) กับชาย (Niwat) ตามวัน เพื่อไม่ให้จำเจ
-  const voice = daySeed % 2 === 0 ? 'th-TH-PremwadeeNeural' : 'th-TH-NiwatNeural';
-  const voiceLabel = voice.includes('Premwadee') ? 'เสียงพากย์หญิง (Premwadee)' : 'เสียงพากย์ชาย (Niwat)';
-  const delaysMs = [500, 5350, 10300];
+const VOICE_CASTING_PROFILES = {
+  soft_healing: {
+    id: 'soft_healing',
+    label: 'นุ่มนวล อบอุ่น พอดแคสต์ดึก',
+    preferredIds: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'XB0fDUnXU5powFXDhCwa'], // Sarah, Rachel, Charlotte
+    matchKeywords: ['soft', 'warm', 'calm', 'gentle', 'soothing', 'whisper', 'female', 'sarah', 'rachel', 'bella'],
+    elevenSettings: { stability: 0.42, similarity_boost: 0.80, style: 0.36, use_speaker_boost: true },
+    speed: 0.90,
+    edgeVoice: 'th-TH-PremwadeeNeural',
+    edgeRate: '-10%',
+    edgePitch: '-3Hz',
+    // EQ: อุ่นละมุน ใกล้ไมค์ เน้นลมหายใจนุ่ม ๆ
+    eqChain: 'highpass=f=85,equalizer=f=185:width_type=o:width=1.2:g=3.2,equalizer=f=3600:width_type=o:width=1.4:g=2.2,treble=g=2.0:f=8500'
+  },
+  deep_wisdom: {
+    id: 'deep_wisdom',
+    label: 'สุขุม นุ่มลึก จริงจัง',
+    preferredIds: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4'], // Adam, Daniel, Bill
+    matchKeywords: ['deep', 'authoritative', 'wise', 'resonant', 'narrative', 'male', 'adam', 'daniel', 'bill'],
+    elevenSettings: { stability: 0.58, similarity_boost: 0.82, style: 0.28, use_speaker_boost: true },
+    speed: 0.92,
+    edgeVoice: 'th-TH-NiwatNeural',
+    edgeRate: '-10%',
+    edgePitch: '-5Hz',
+    // EQ: ทุ้มลึก หนักแน่น ชัดถ้อยชัดคำ
+    eqChain: 'highpass=f=75,equalizer=f=145:width_type=o:width=1.1:g=4.0,equalizer=f=3000:width_type=o:width=1.3:g=2.6,treble=g=1.2:f=8000'
+  },
+  bold_fire: {
+    id: 'bold_fire',
+    label: 'เข้มแข็ง มั่นใจ ปลุกไฟ',
+    preferredIds: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'pNInz6obpgDQGcFmaJgB'], // Antoni, Josh, Adam
+    matchKeywords: ['confident', 'energetic', 'strong', 'dynamic', 'bold', 'intense', 'antoni', 'josh', 'brian'],
+    elevenSettings: { stability: 0.38, similarity_boost: 0.85, style: 0.56, use_speaker_boost: true },
+    speed: 1.00,
+    edgeVoice: 'th-TH-NiwatNeural',
+    edgeRate: '+2%',
+    edgePitch: '+2Hz',
+    // EQ: คม พุ่ง มีพลังแบบวิดีโอปลุกไฟ
+    eqChain: 'highpass=f=90,equalizer=f=210:width_type=o:width=1.1:g=2.5,equalizer=f=4200:width_type=o:width=1.4:g=3.4,treble=g=2.2:f=9000'
+  },
+  playful_warm: {
+    id: 'playful_warm',
+    label: 'สดใส ขี้เล่น เป็นกันเอง',
+    preferredIds: ['jBpfuIE2acCO8z3wKNLl', 'EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM'], // Gigi, Sarah, Rachel
+    matchKeywords: ['playful', 'bright', 'cheerful', 'expressive', 'friendly', 'young', 'gigi', 'jessica', 'aria'],
+    elevenSettings: { stability: 0.35, similarity_boost: 0.80, style: 0.52, use_speaker_boost: true },
+    speed: 1.02,
+    edgeVoice: 'th-TH-PremwadeeNeural',
+    edgeRate: '+4%',
+    edgePitch: '+3Hz',
+    // EQ: สว่าง สดใส ชัดเจน
+    eqChain: 'highpass=f=95,equalizer=f=240:width_type=o:width=1.2:g=1.8,equalizer=f=4500:width_type=o:width=1.4:g=3.0,treble=g=2.5:f=9500'
+  }
+};
+
+const THEME_TO_VOICE_PROFILE = {
+  healing: 'soft_healing',
+  love: 'soft_healing',
+  moveon: 'soft_healing',
+  poetry: 'soft_healing',
+  wisdom: 'deep_wisdom',
+  philosophy: 'deep_wisdom',
+  relationship: 'deep_wisdom',
+  work: 'bold_fire',
+  mindset: 'bold_fire',
+  psychology: 'bold_fire',
+  encourage: 'bold_fire',
+  humor: 'playful_warm'
+};
+
+function getVoiceProfileForTheme(themeId) {
+  const key = THEME_TO_VOICE_PROFILE[themeId] || 'soft_healing';
+  return VOICE_CASTING_PROFILES[key] || VOICE_CASTING_PROFILES.soft_healing;
+}
+
+let elevenLabsVoicesCache = null;
+
+async function fetchElevenLabsVoices() {
+  if (!ELEVENLABS_API_KEY) return [];
+  if (elevenLabsVoicesCache !== null) return elevenLabsVoicesCache;
+  try {
+    const res = await fetch('https://api.elevenlabs.io/v1/voices', {
+      headers: { 'xi-api-key': ELEVENLABS_API_KEY, Accept: 'application/json' },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!res.ok) {
+      console.warn(`⚠️ ElevenLabs voice list HTTP ${res.status}`);
+      elevenLabsVoicesCache = [];
+      return [];
+    }
+    const data = await res.json();
+    elevenLabsVoicesCache = Array.isArray(data.voices) ? data.voices : [];
+    console.log(`🎙️ ElevenLabs connected: ${elevenLabsVoicesCache.length} voice(s) available`);
+    return elevenLabsVoicesCache;
+  } catch (err) {
+    console.warn(`⚠️ ElevenLabs voice discovery failed: ${err.message}`);
+    elevenLabsVoicesCache = [];
+    return [];
+  }
+}
+
+async function pickElevenLabsVoiceForProfile(profile, daySeed = 0) {
+  if (ELEVENLABS_VOICE_OVERRIDE) {
+    return { voiceId: ELEVENLABS_VOICE_OVERRIDE, voiceName: 'Custom Override' };
+  }
+  const voices = await fetchElevenLabsVoices();
+  if (voices.length === 0) {
+    return { voiceId: profile.preferredIds[0], voiceName: profile.id };
+  }
+
+  // 1) หากผู้ใช้มีเสียงที่โคลนเอง/สร้างเอง (cloned / generated) ให้เช็กคำค้นก่อน หรือถ้ามีเสียงไทยโดยเฉพาะ
+  const customVoices = voices.filter((v) => v.category === 'cloned' || v.category === 'generated');
+  if (customVoices.length > 0) {
+    const taggedCustom = customVoices.find((v) => {
+      const hay = `${v.name || ''} ${JSON.stringify(v.labels || {})}`.toLowerCase();
+      return profile.matchKeywords.some((k) => hay.includes(k));
+    });
+    if (taggedCustom) return { voiceId: taggedCustom.voice_id, voiceName: `${taggedCustom.name} (Custom)` };
+  }
+
+  // 2) เลือกจาก Premade Voice IDs ที่คัดมาตรงคาแรกเตอร์ (สลับตามวันเล็กน้อยเพื่อความหลากหลาย)
+  const availablePreferred = profile.preferredIds
+    .map((id) => voices.find((v) => v.voice_id === id))
+    .filter(Boolean);
+  if (availablePreferred.length > 0) {
+    const pick = availablePreferred[daySeed % availablePreferred.length];
+    return { voiceId: pick.voice_id, voiceName: pick.name || pick.voice_id };
+  }
+
+  // 3) จับคู่จาก Labels/Description ของเสียงที่มีอยู่ในบัญชีผู้ใช้
+  const scored = voices.map((v) => {
+    const hay = `${v.name || ''} ${v.description || ''} ${JSON.stringify(v.labels || {})}`.toLowerCase();
+    const score = profile.matchKeywords.reduce((acc, kw) => acc + (hay.includes(kw) ? 1 : 0), 0);
+    return { v, score };
+  }).sort((a, b) => b.score - a.score);
+
+  const top = scored[0]?.v || voices[0];
+  return { voiceId: top.voice_id, voiceName: top.name || top.voice_id };
+}
+
+async function synthesizeSceneWithElevenLabs(text, voiceId, profile, outMp3) {
+  const modelsToTry = [...new Set([ELEVENLABS_MODEL, 'eleven_multilingual_v2', 'eleven_flash_v2_5'])];
+  let lastErr = null;
+
+  for (const modelId of modelsToTry) {
+    try {
+      const res = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+        {
+          method: 'POST',
+          headers: {
+            'xi-api-key': ELEVENLABS_API_KEY,
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg'
+          },
+          body: JSON.stringify({
+            text,
+            model_id: modelId,
+            voice_settings: {
+              ...profile.elevenSettings,
+              speed: profile.speed
+            }
+          }),
+          signal: AbortSignal.timeout(25000)
+        }
+      );
+
+      if (!res.ok) {
+        const errTxt = (await res.text()).slice(0, 160);
+        lastErr = new Error(`ElevenLabs (${modelId}) HTTP ${res.status}: ${errTxt}`);
+        // 401/402 (คีย์ผิดหรือเครดิตหมด) ไม่ต้องลองรุ่นอื่น หยุดแล้วไป Fallback ทันที
+        if (res.status === 401 || res.status === 402 || res.status === 429) throw Object.assign(lastErr, { stopAll: true });
+        continue;
+      }
+
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 1000) {
+        fs.writeFileSync(outMp3, buf);
+        return { ok: true, modelId };
+      }
+    } catch (err) {
+      if (err.stopAll) throw err;
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('ElevenLabs synthesis failed');
+}
+
+async function synthesizeThaiVoiceoverScenes(scenes, tmpDir, themeId, daySeed = 0) {
+  const profile = getVoiceProfileForTheme(themeId);
+  const delaysMs = [450, 5350, 10300];
   const voTracks = [];
 
+  // 1) ลองเอนจินอันดับ 1: ElevenLabs (10/10 Cinema Voice Casting)
+  if (ELEVENLABS_API_KEY) {
+    try {
+      const { voiceId, voiceName } = await pickElevenLabsVoiceForProfile(profile, daySeed);
+      let usedModel = ELEVENLABS_MODEL;
+      for (let i = 0; i < Math.min(3, scenes.length); i++) {
+        const cleanText = String(scenes[i]?.headline || '')
+          .replace(/\n+/g, ' ')
+          .replace(/["'“”‘’]/g, '')
+          .trim();
+        if (!cleanText) continue;
+
+        const outMp3 = path.join(tmpDir, `vo_${i + 1}.mp3`);
+        const res = await synthesizeSceneWithElevenLabs(cleanText, voiceId, profile, outMp3);
+        usedModel = res.modelId;
+        voTracks.push({ path: outMp3, delayMs: delaysMs[i] });
+      }
+      if (voTracks.length > 0) {
+        return {
+          voTracks,
+          profile,
+          engine: 'elevenlabs',
+          voiceLabel: `ElevenLabs (${voiceName} • ${profile.label}) [${usedModel}]`
+        };
+      }
+    } catch (err) {
+      console.warn(`⚠️ ElevenLabs fallback triggered: ${err.message}`);
+      voTracks.length = 0;
+    }
+  }
+
+  // 2) ตัวสำรองอัตโนมัติ: Edge-TTS ปรับจูน 4 อารมณ์ + มิกซ์ห้องอัด
   for (let i = 0; i < Math.min(3, scenes.length); i++) {
     const cleanText = String(scenes[i]?.headline || '')
       .replace(/\n+/g, ' ')
@@ -529,9 +753,9 @@ async function synthesizeThaiVoiceoverScenes(scenes, tmpDir, daySeed = 0) {
     try {
       await execFileAsync('python3', [
         '-m', 'edge_tts',
-        '--voice', voice,
-        '--rate=-8%',
-        '--pitch=-2Hz',
+        '--voice', profile.edgeVoice,
+        `--rate=${profile.edgeRate}`,
+        `--pitch=${profile.edgePitch}`,
         '--text', cleanText,
         '--write-media', outMp3
       ], { timeout: 30000 });
@@ -544,7 +768,12 @@ async function synthesizeThaiVoiceoverScenes(scenes, tmpDir, daySeed = 0) {
     }
   }
 
-  return { voTracks, voiceLabel };
+  return {
+    voTracks,
+    profile,
+    engine: 'edge-tts',
+    voiceLabel: `Edge-TTS (${profile.edgeVoice.includes('Premwadee') ? 'หญิง' : 'ชาย'} • ${profile.label})`
+  };
 }
 
 async function listCustomMusicTracks() {
@@ -1418,7 +1647,7 @@ function buildSceneCameraMotionFilter(motionType, durationSec, fps) {
 // Stage 2: ตัวอักษร Blur-to-Sharp 3 ซีน + โลโก้ + เสียงพากย์ไทย + ดนตรี/บรรยากาศ
 // =========================================================
 async function renderProCinemaReelMp4({
-  page, reelStyle, moodKey, scenePhotos, grade, scenes, fontFamily, brandName, logoDataUri,
+  page, reelStyle, themeId, moodKey, scenePhotos, grade, scenes, fontFamily, brandName, logoDataUri,
   audioMode, ambience, customMusicTracks, customVideoLoops, usedBgKeys7d, reelIndex, daySeed
 }) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-pro-reel-'));
@@ -1604,12 +1833,19 @@ async function renderProCinemaReelMp4({
     }
 
     let voTracks = [];
+    let voProfile = getVoiceProfileForTheme(themeId);
     let voiceLabel = 'ไม่มีเสียงคนพูด (Music + Ambience)';
+    let voiceEngine = 'none';
     if (audioMode === 'voiceover') {
-      const voRes = await synthesizeThaiVoiceoverScenes(scenes, tmpDir, daySeed + reelIndex);
+      const voRes = await synthesizeThaiVoiceoverScenes(scenes, tmpDir, themeId, daySeed + reelIndex);
       voTracks = voRes.voTracks;
-      if (voTracks.length > 0) voiceLabel = voRes.voiceLabel;
-      else console.warn('⚠️ Voiceover unavailable this run, falling back gracefully to Music + Ambience.');
+      voProfile = voRes.profile || voProfile;
+      if (voTracks.length > 0) {
+        voiceLabel = voRes.voiceLabel;
+        voiceEngine = voRes.engine;
+      } else {
+        console.warn('⚠️ Voiceover unavailable this run, falling back gracefully to Music + Ambience.');
+      }
     }
 
     console.log(`🎵 Pro Cinema Audio -> ${voiceLabel} | Music=${musicLabel} | Ambience=${ambience.label}`);
@@ -1664,33 +1900,52 @@ async function renderProCinemaReelMp4({
       `[v3a][s3s]overlay=x=0:y='26*(1-min(max(t-10.25,0)/0.95,1))':shortest=1,fade=t=in:st=0:d=0.45,fade=t=out:st=14.20:d=0.80,format=yuv420p[vout]`
     ];
 
+    // =========================================================
+    // STUDIO CINEMA AUDIO MASTERING (EQ + Compression + Room Space + Auto Sidechain Ducking)
+    // =========================================================
     const audioGraph = [];
-    const bgmDuckVol = voInputIndices.length > 0 ? 0.36 : 0.94;
-    const customMusicVol = voInputIndices.length > 0 ? 0.28 : 0.72;
-    const ambOnlyVol = voInputIndices.length > 0 ? 0.24 : 0.48;
+    const hasVo = voInputIndices.length > 0;
 
-    const mixInputs = [];
+    // 1) สร้างบัสดนตรี + บรรยากาศความยาวเป๊ะ 15 วินาที ([bgm_full])
     if (customMusicIdx !== null) {
-      audioGraph.push(`[8:a]atrim=0:${durStr},asetpts=PTS-STARTPTS,volume=${ambOnlyVol}[ambbed]`);
-      audioGraph.push(`[${customMusicIdx}:a]atrim=0:${durStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=13.0:d=2.0,volume=${customMusicVol}[musbed]`);
-      mixInputs.push('[ambbed]', '[musbed]');
-    } else {
-      audioGraph.push(`[8:a]atrim=0:${durStr},asetpts=PTS-STARTPTS,lowpass=f=3600,volume=${bgmDuckVol}[bgmbed]`);
-      mixInputs.push('[bgmbed]');
-    }
-
-    for (let k = 0; k < voInputIndices.length; k++) {
-      const { idx, delayMs } = voInputIndices[k];
       audioGraph.push(
-        `[${idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:4.45,afade=t=in:st=0:d=0.06,afade=t=out:st=4.15:d=0.30,adelay=${delayMs}|${delayMs},volume=1.35[vo${k}]`
+        `[8:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,volume=0.45[ambbed]`,
+        `[${customMusicIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2,afade=t=out:st=13.0:d=2.0,volume=0.72[musbed]`,
+        `[ambbed][musbed]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[bgm_full]`
       );
-      mixInputs.push(`[vo${k}]`);
+    } else {
+      audioGraph.push(
+        `[8:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,lowpass=f=3800,volume=${hasVo ? 0.82 : 0.96}[bgm_full]`
+      );
     }
 
-    if (mixInputs.length === 1) {
-      audioGraph.push(`${mixInputs[0]}alimiter=limit=0.92[aout]`);
+    if (!hasVo) {
+      // โหมดดนตรี + เสียงบรรยากาศล้วน (ไม่มีคนพูด): มาสเตอร์ให้เสียงอิ่มกว้าง
+      audioGraph.push(`[bgm_full]alimiter=limit=0.93[aout]`);
     } else {
-      audioGraph.push(`${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.92[aout]`);
+      // 2) รวมเสียงพากย์ทั้ง 3 ซีนเป็นบัสเดียวความยาวเป๊ะ 15 วินาที + แต่งเสียงระดับห้องอัด
+      const voBusLabels = [];
+      for (let k = 0; k < voInputIndices.length; k++) {
+        const { idx, delayMs } = voInputIndices[k];
+        audioGraph.push(
+          `[${idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:4.45,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.05,afade=t=out:st=4.15:d=0.30,adelay=${delayMs}|${delayMs},apad=whole_dur=${durStr},atrim=0:${durStr},asetpts=PTS-STARTPTS[vo${k}]`
+        );
+        voBusLabels.push(`[vo${k}]`);
+      }
+
+      const voMixStep = voBusLabels.length === 1
+        ? `${voBusLabels[0]}anull[vo_raw]`
+        : `${voBusLabels.join('')}amix=inputs=${voBusLabels.length}:duration=first:dropout_transition=0:normalize=0[vo_raw]`;
+
+      audioGraph.push(
+        voMixStep,
+        // Cinema Voice EQ (ตามอารมณ์ของหมวด) + Studio Compressor + ห้องสะท้อนบาง 7%
+        `[vo_raw]${voProfile.eqChain},acompressor=threshold=-18dB:ratio=3:attack=8:release=120:makeup=3,aecho=0.88:0.9:26:0.07,volume=1.28,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[vo_out][vo_sc]`,
+        // Auto Sidechain Ducking: ดนตรีหลบลงอัตโนมัติตอนพูด และค่อย ๆ ดังโอบขึ้นตอนเว้นวรรค
+        `[bgm_full][vo_sc]sidechaincompress=threshold=0.025:ratio=6:attack=25:release=420:makeup=1[bgm_ducked]`,
+        // รวมเสียงมาสเตอร์สุดท้ายพร้อม Limiter ป้องกันเสียงแตก
+        `[bgm_ducked][vo_out]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.93[aout]`
+      );
     }
 
     const stage2Filter = [...videoGraph, ...audioGraph].join(';');
@@ -1718,7 +1973,9 @@ async function renderProCinemaReelMp4({
       coverBuffer,
       trackLabel: `${musicLabel} + ${ambience.label}`,
       voiceLabel,
-      hasVo: voInputIndices.length > 0
+      hasVo: voInputIndices.length > 0,
+      voiceEngine,
+      voiceMoodLabel: voProfile.label
     };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1762,7 +2019,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V5 PRO CINEMA (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V6 CINEMA VOICE PRO (ElevenLabs + Sidechain Ducking) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
@@ -2099,9 +2356,10 @@ async function main() {
         scenePhotos.push(await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920));
       }
 
-      const { videoBuffer, coverBuffer, trackLabel, voiceLabel, hasVo } = await renderProCinemaReelMp4({
+      const { videoBuffer, coverBuffer, trackLabel, voiceLabel, hasVo, voiceEngine, voiceMoodLabel } = await renderProCinemaReelMp4({
         page,
         reelStyle,
+        themeId: theme.id,
         moodKey,
         scenePhotos,
         grade,
@@ -2148,7 +2406,7 @@ async function main() {
         .trim();
 
       const styleRecord = `ig-reel|${reelStyle.id}|${grade.id}|${scenePhotos[0]?.key || 'vid'}|${tagAudio}|${theme.id}`;
-      const audioBadge = hasVo ? '🎙️ พากย์ไทย + ดนตรี' : `♫ ${ambience.label}`;
+      const audioBadge = hasVo ? `🎙️ ${voiceEngine === 'elevenlabs' ? 'ElevenLabs' : 'พากย์ไทย'} (${voiceMoodLabel})` : `♫ ${ambience.label}`;
       const displayTitle = `[Pro Reel #${rIdx + 1} (${audioBadge}) • ${theme.label}] ${reelData.title}`;
 
       const { error: dropErr } = await supabase.from('daily_drops').insert({

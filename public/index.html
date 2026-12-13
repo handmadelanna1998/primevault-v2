@@ -629,6 +629,7 @@
   <script src="./js/app.js"></script>
 
 
+
 <!-- Dear Life Native Reel Menu Patch -->
 <style id="dl-native-reel-nav-style">
   .dl-bottom-nav-5 {
@@ -718,26 +719,19 @@
     clone.removeAttribute('data-section');
     clone.removeAttribute('aria-current');
     clone.classList.remove('active', 'is-active', 'selected');
-
-    // ลบ badge ตัวเลขถ้าติดมาจากการโคลน
     clone.querySelectorAll('.badge, [class*="badge"], [class*="count"]').forEach((b) => b.remove());
-
     replaceButtonIcon(clone);
     replaceButtonLabel(clone, newLabel);
-
     clone.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopImmediatePropagation();
       window.location.href = REEL_URL;
     }, true);
-
     return clone;
   }
 
   function mountNativeReelMenus() {
     const candidates = Array.from(document.querySelectorAll('button, a'));
-
-    // 1) แถบด้านล่างมือถือ: หาปุ่ม "แต่งรูป" ที่อยู่ในแถบที่มีเมนูอย่างน้อย 3 ปุ่ม
     if (!document.getElementById('dl-nav-reel-mobile')) {
       const mobilePhotoBtn = candidates.find((el) => {
         const txt = (el.textContent || '').replace(/s+/g, ' ').trim();
@@ -747,21 +741,17 @@
         const parent = el.parentElement;
         return parent && parent.querySelectorAll(':scope > button, :scope > a').length >= 3;
       });
-
       if (mobilePhotoBtn && mobilePhotoBtn.parentElement) {
         const reelMobileBtn = buildClonedReelButton(mobilePhotoBtn, 'dl-nav-reel-mobile', 'สร้างคลิป');
         mobilePhotoBtn.insertAdjacentElement('afterend', reelMobileBtn);
         mobilePhotoBtn.parentElement.classList.add('dl-bottom-nav-5');
       }
     }
-
-    // 2) แถบเมนูซ้ายคอมพิวเตอร์: หาปุ่ม "สตูดิโอแต่งรูป"
     if (!document.getElementById('dl-nav-reel-desktop')) {
       const desktopPhotoBtn = candidates.find((el) => {
         const txt = (el.textContent || '').replace(/s+/g, ' ').trim();
         return txt.includes('สตูดิโอแต่งรูป');
       });
-
       if (desktopPhotoBtn && desktopPhotoBtn.parentElement) {
         const reelDesktopBtn = buildClonedReelButton(desktopPhotoBtn, 'dl-nav-reel-desktop', 'สตูดิโอสร้างคลิป');
         desktopPhotoBtn.insertAdjacentElement('afterend', reelDesktopBtn);
@@ -774,8 +764,6 @@
   } else {
     mountNativeReelMenus();
   }
-
-  // รองรับกรณีหน้าแดชบอร์ดถูกเรนเดอร์หลังล็อกอิน
   const observer = new MutationObserver(() => {
     mountNativeReelMenus();
     if (document.getElementById('dl-nav-reel-mobile') && document.getElementById('dl-nav-reel-desktop')) {
