@@ -52,7 +52,6 @@ let html = fs.readFileSync(indexPath, 'utf8');
 
 // 2) สำรองไฟล์เดิมก่อนแก้ไขเสมอ
 fs.writeFileSync(backupPath, html, 'utf8');
-console.log('🛡️ สำรองไฟล์เดิมไว้ที่ public/index.html.menu-backup.bak เรียบร้อย');
 
 // 3) ลบปุ่มลอยเดิมและแพตช์เก่าออกก่อน (กันซ้ำ)
 html = html
@@ -60,7 +59,7 @@ html = html
   .replace(/<a[^>]*href=["']\.\/reel-studio\.html["'][^>]*>[\s\S]*?<\/a>\s*/gi, '')
   .replace(/<!--\s*Dear Life Native Reel Menu Patch\s*-->[\s\S]*?<!--\s*\/Dear Life Native Reel Menu Patch\s*-->\s*/gi, '');
 
-// 4) แทรกแพตช์: เมนู 5 ช่อง (เฉพาะมือถือ) + ปุ่ม "▶ ดูคลิป" และ "⬇ โหลด .MP4" บนการ์ด Reels ทุกใบ
+// 4) แทรกแพตช์ฉบับแก้ Syntax แล้ว: เมนู 5 ช่อง + ปุ่ม "▶ ดูคลิป" และ "⬇ โหลด .MP4"
 const nativeMenuPatch = `
 <!-- Dear Life Native Reel Menu Patch -->
 <style id="dl-native-reel-nav-style">
@@ -155,6 +154,10 @@ const nativeMenuPatch = `
 
   const folderCache = new Map();
 
+  function cleanText(str) {
+    return String(str || '').split('\\n').join(' ').trim();
+  }
+
   function replaceButtonLabel(el, newLabel) {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let targetNode = null;
@@ -219,7 +222,7 @@ const nativeMenuPatch = `
     const candidates = Array.from(document.querySelectorAll('button, a'));
     if (!document.getElementById('dl-nav-reel-mobile')) {
       const mobilePhotoBtn = candidates.find((el) => {
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        const txt = cleanText(el.textContent);
         if (txt !== 'แต่งรูป' && !(txt.includes('แต่งรูป') && !txt.includes('สตูดิโอ') && txt.length <= 12)) {
           return false;
         }
@@ -234,7 +237,7 @@ const nativeMenuPatch = `
     }
     if (!document.getElementById('dl-nav-reel-desktop')) {
       const desktopPhotoBtn = candidates.find((el) => {
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        const txt = cleanText(el.textContent);
         return txt.includes('สตูดิโอแต่งรูป');
       });
       if (desktopPhotoBtn && desktopPhotoBtn.parentElement) {
@@ -264,20 +267,31 @@ const nativeMenuPatch = `
       const list = Array.isArray(data) ? data : [];
       folderCache.set(dateFolder, list);
       return list;
-    } catch {
+    } catch (err) {
       return [];
     }
   }
 
   async function resolveMp4FromCoverUrl(coverUrl) {
-    const m = String(coverUrl || '').match(/^(https?:\/\/.+\/object\/public\/quote-images\/)(\d{4}-\d{2}-\d{2})\/((?:ig|pro)-reel-\d+-slot-\d+)-cover-(\d+)\.jpg/i);
-    if (!m) return null;
-    const base = m[1];
-    const dateFolder = m[2];
-    const prefix = m[3];
-    const ts = m[4];
+    const cleanUrl = String(coverUrl || '').split('?')[0];
+    const marker = '/quote-images/';
+    const idx = cleanUrl.indexOf(marker);
+    if (idx === -1) return null;
 
-    // รุ่นเก่า (ig-reel-X-slot-Y-cover-ZZZZ.jpg -> ig-reel-X-slot-Y-ZZZZ.mp4)
+    const base = cleanUrl.slice(0, idx + marker.length);
+    const relPath = cleanUrl.slice(idx + marker.length);
+    const slashIdx = relPath.indexOf('/');
+    if (slashIdx === -1) return null;
+
+    const dateFolder = relPath.slice(0, slashIdx);
+    const filename = relPath.slice(slashIdx + 1);
+    const coverIdx = filename.indexOf('-cover-');
+    if (coverIdx === -1) return null;
+
+    const prefix = filename.slice(0, coverIdx);
+    const ts = filename.slice(coverIdx + 7).replace('.jpg', '').replace('.jpeg', '');
+
+    // รุ่นเก่า: ig-reel-X-slot-Y-cover-ZZZZ.jpg -> ig-reel-X-slot-Y-ZZZZ.mp4
     if (prefix.toLowerCase().startsWith('ig-reel-')) {
       return {
         url: base + dateFolder + '/' + prefix + '-' + ts + '.mp4',
@@ -285,7 +299,7 @@ const nativeMenuPatch = `
       };
     }
 
-    // รุ่น V5/V6 (pro-reel-X-slot-Y-<tag>-ZZZZ.mp4) -> ค้นหาชื่อไฟล์จริงในโฟลเดอร์วันที่นั้น
+    // รุ่น V5/V6: pro-reel-X-slot-Y-<tag>-ZZZZ.mp4 -> หาชื่อไฟล์จริงในโฟลเดอร์วันที่นั้น
     const files = await listDateFolderFiles(dateFolder);
     const exact = files.find((f) => f.name && f.name.startsWith(prefix + '-') && f.name.endsWith('-' + ts + '.mp4'));
     const fallback = files.find((f) => f.name && f.name.startsWith(prefix + '-') && f.name.endsWith('.mp4'));
@@ -418,4 +432,4 @@ if (html.includes('</body>')) {
 }
 
 fs.writeFileSync(indexPath, html, 'utf8');
-console.log('✅ อัปเดต public/index.html เรียบร้อย (ปุ่มโหลด .MP4 + พรีวิวคลิป + ซ่อนแถบล่างบนคอม)');
+console.log('✅ อัปเดต public/index.html เรียบร้อยแล้ว (แก้ Syntax Error + ปุ่มดู/โหลด .MP4)');
