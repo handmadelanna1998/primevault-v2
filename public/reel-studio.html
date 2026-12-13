@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>สตูดิโอสร้างคลิป Reels เอง — เขียนถึงชีวิต DEAR LIFE.</title>
+  <title>สตูดิโอ Reels &amp; คลังวิดีโอ — เขียนถึงชีวิต DEAR LIFE.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Charmonman:wght@400;700&family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@300;400;500;600&family=Mitr:wght@400;500&family=Noto+Serif+Thai:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;600&family=Sriracha&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js" onerror="window.DEARLIFE_SUPABASE_CONFIG={}"></script>
   <style>
     :root {
       --bg: #f5f0e6;
@@ -18,6 +20,7 @@
       --border: #e6ddd0;
       --soft: #faf7f2;
       --success: #2c7a5b;
+      --danger: #c0392b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -29,7 +32,7 @@
     }
     .topbar {
       max-width: 1280px;
-      margin: 0 auto 18px;
+      margin: 0 auto 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -51,6 +54,46 @@
     }
     .btn-back:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
 
+    /* Main Mode Switcher Tabs */
+    .main-tabs {
+      max-width: 1280px;
+      margin: 0 auto 18px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .main-tab-btn {
+      flex: 1;
+      min-width: 240px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      padding: 13px 18px;
+      border-radius: 16px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .main-tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 8px 22px rgba(200, 90, 50, 0.28);
+    }
+    .tab-count {
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.12);
+    }
+    .main-tab-btn.active .tab-count { background: rgba(255, 255, 255, 0.24); }
+
     .layout {
       max-width: 1280px;
       margin: 0 auto;
@@ -69,6 +112,13 @@
       border-radius: 22px;
       padding: 22px;
       box-shadow: 0 10px 30px rgba(34, 31, 28, 0.05);
+    }
+    .vault-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
     .sec-label {
       display: flex; align-items: center; justify-content: space-between;
@@ -102,14 +152,16 @@
       font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.15s;
     }
     .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
-    .file-info { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .file-info { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
 
-    input[type="text"], textarea, select {
+    input[type="text"], input[type="password"], textarea, select {
       width: 100%; font-family: inherit; font-size: 14px;
       padding: 10px 12px; border: 1px solid var(--border);
       border-radius: 12px; background: var(--soft); color: var(--ink); outline: none;
     }
-    input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--accent); background: #fff; }
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus {
+      border-color: var(--accent); background: #fff;
+    }
     textarea { min-height: 92px; resize: vertical; line-height: 1.55; }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -171,6 +223,77 @@
     .status-line {
       font-size: 12px; color: var(--muted); text-align: center; max-width: 380px; line-height: 1.5;
     }
+
+    /* Video Vault Gallery */
+    .vault-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .vault-dropzone {
+      border: 2px dashed #cdbba4;
+      background: var(--soft);
+      border-radius: 18px;
+      padding: 28px 20px;
+      text-align: center;
+      margin-top: 14px;
+      transition: 0.15s;
+    }
+    .vault-dropzone.dragover { border-color: var(--accent); background: rgba(200, 90, 50, 0.06); }
+    .vault-dropzone input[type="file"] { display: none; }
+    .vault-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .vid-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .vid-card video {
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      object-fit: cover;
+      background: #111;
+      display: block;
+    }
+    .vid-meta {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .vid-name {
+      font-size: 13px; font-weight: 500; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .vid-sub { font-size: 11px; color: var(--muted); }
+    .vid-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      flex: 1; padding: 7px 10px; border-radius: 9px; font-family: inherit;
+      font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border);
+      background: #fff; color: var(--ink);
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm.danger { color: var(--danger); border-color: rgba(192, 57, 43, 0.28); }
+    .btn-sm.danger:hover { background: var(--danger); color: #fff; }
+    .alert-box {
+      padding: 12px 15px; border-radius: 12px; font-size: 13px; line-height: 1.55;
+      background: rgba(200, 90, 50, 0.09); border: 1px solid rgba(200, 90, 50, 0.24);
+      color: var(--ink); margin-top: 12px;
+    }
+    .alert-box.ok {
+      background: rgba(44, 122, 91, 0.1); border-color: rgba(44, 122, 91, 0.25); color: #1d573f;
+    }
+    .config-box {
+      margin-top: 14px; padding: 14px; border-radius: 14px;
+      background: var(--soft); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -179,15 +302,28 @@
     <div class="brand-group">
       <div class="brand-icon"><img src="./icon-512.png" alt="Logo" onerror="this.style.display='none'" /></div>
       <div>
-        <div class="brand-title">🎬 สตูดิโอสร้างคลิป Reels เอง</div>
+        <div class="brand-title">🎬 สตูดิโอ Reels &amp; คลังวิดีโอพื้นหลัง</div>
         <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. VIDEO STUDIO (9:16)</div>
       </div>
     </div>
     <a class="btn-back" href="./index.html">← กลับหน้าคิวอัตโนมัติ</a>
   </div>
 
-  <div class="layout">
-    <!-- แผงตั้งค่า -->
+  <!-- สลับระหว่าง 2 โหมด -->
+  <div class="main-tabs">
+    <button class="main-tab-btn active" data-maintab="studio" type="button">
+      <span>🎬 สร้างคลิป Reels เองทันที</span>
+    </button>
+    <button class="main-tab-btn" data-maintab="vault" type="button">
+      <span>☁️ คลังวิดีโอพื้นหลัง (สำหรับระบบอัตโนมัติ)</span>
+      <span class="tab-count" id="vaultCountBadge">0 คลิป</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- แท็บ 1: สตูดิโอสร้างคลิป Reels เองทันที -->
+  <!-- ===================================================================== -->
+  <div id="tabStudio" class="layout">
     <div class="panel">
       <div class="sec-label">
         <span>1. เลือกวิดีโอหรือภาพพื้นหลัง</span>
@@ -202,7 +338,7 @@
       <div id="videoUploadBox" class="upload-drop">
         <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" />
         <label for="videoFileInput" class="btn-outline">เลือกไฟล์วิดีโอจากเครื่อง (.mp4 / .mov)</label>
-        <div id="videoFileInfo" class="file-info">ยังไม่ได้เลือกวิดีโอ (ตอนนี้แสดงพื้นหลังตัวอย่าง) — วิดีโอสั้นจะวนลูปให้อัตโนมัติ</div>
+        <div id="videoFileInfo" class="file-info">ยังไม่ได้เลือกวิดีโอ (แสดงภาพวิวตัวอย่าง) — วิดีโอสั้นจะวนลูปให้อัตโนมัติ</div>
       </div>
 
       <div id="photoUploadBox" class="upload-drop hidden">
@@ -233,7 +369,7 @@
           <option value="zoom-out-pan-left">ซูมออก + แพลนซ้าย (หนังฟิล์ม)</option>
           <option value="handheld-drift">ลอยนุ่ม (Handheld Drift)</option>
           <option value="zoom-center">ซูมเข้าตรงกลาง</option>
-          <option value="none">นิ่งปกติ (เหมาะกับวิดีโอที่มีการขยับอยู่แล้ว)</option>
+          <option value="none">นิ่งปกติ (เหมาะกับวิดีโอที่ขยับอยู่แล้ว)</option>
         </select>
       </div>
 
@@ -315,7 +451,6 @@
       </div>
     </div>
 
-    <!-- แผงพรีวิว & Export -->
     <div class="panel preview-col">
       <div class="phone-frame">
         <canvas id="reelCanvas" width="1080" height="1920"></canvas>
@@ -337,10 +472,73 @@
     </div>
   </div>
 
-  <!-- Hidden media element for uploaded video -->
+  <!-- ===================================================================== -->
+  <!-- แท็บ 2: คลังวิดีโอพื้นหลังอัตโนมัติ (อัปโหลดในหน้าแอพ ไม่ต้องสร้างโฟลเดอร์เอง) -->
+  <!-- ===================================================================== -->
+  <div id="tabVault" class="vault-wrap hidden">
+    <div class="panel">
+      <div class="vault-header">
+        <div>
+          <h2 style="font-size:18px; font-weight:600;">☁️ คลังวิดีโอพื้นหลังสำหรับระบบอัตโนมัติ (06:00 น.)</h2>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">
+            อัปโหลดคลิปวิว ท้องฟ้า ทะเล ฝนตก หรือวิดีโอที่ถ่ายเองไว้ที่นี่ได้เลย — <strong>ไม่ต้องเข้าไปสร้างโฟลเดอร์ใน Supabase เอง</strong> ระบบจะจัดเก็บให้อัตโนมัติ และดึงไปทำคลิป Reels 15 วิ 3 คลิปทุกเช้าแบบไม่ซ้ำกัน
+          </p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="refreshVaultBtn" class="btn-outline" type="button">🔄 รีเฟรชคลัง</button>
+          <button id="toggleCfgBtn" class="btn-outline" type="button">⚙️ ตั้งค่าเชื่อมต่อ</button>
+        </div>
+      </div>
+
+      <div id="vaultStatusBox" class="alert-box">กำลังตรวจสอบการเชื่อมต่อ Supabase...</div>
+
+      <div id="vaultConfigBox" class="config-box hidden">
+        <div style="font-size:13px; font-weight:600;">ตั้งค่าการเชื่อมต่อ Supabase (ระบบกรอกให้อัตโนมัติหากรัน add-reel-menu.mjs)</div>
+        <div class="row-2">
+          <input id="cfgUrlInput" type="text" placeholder="https://xxxxx.supabase.co" />
+          <input id="cfgKeyInput" type="password" placeholder="Supabase Anon / Publishable Key" />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button id="saveCfgBtn" class="btn-export" style="padding:9px 16px; font-size:13px;" type="button">บันทึกและเชื่อมต่อ</button>
+        </div>
+      </div>
+
+      <div id="vaultDropzone" class="vault-dropzone">
+        <input id="vaultFileInput" type="file" accept="video/mp4,video/quicktime,video/webm" multiple />
+        <label for="vaultFileInput" class="btn-export" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; padding:12px 22px;">
+          <span>⬆ เลือกวิดีโออัปโหลดเข้าคลังอัตโนมัติ (เลือกได้หลายคลิป)</span>
+        </label>
+        <div id="vaultUploadHint" class="file-info">
+          รองรับ .mp4 / .mov / .webm (แนะนำขนาดคลิปละไม่เกิน 20 MB เพื่อประหยัดพื้นที่ฟรี 1 GB) • สามารถดึงคลิปไปแต่งต่อในหน้า "สร้างคลิป Reels เอง" ได้ทันทีด้วย
+        </div>
+      </div>
+
+      <div id="vaultGrid" class="vault-grid"></div>
+    </div>
+  </div>
+
   <video id="bgVideoEl" playsinline muted loop crossorigin="anonymous" style="display:none;"></video>
 
   <script>
+    // =========================================================================
+    // TAB SWITCHER
+    // =========================================================================
+    const tabStudio = document.getElementById('tabStudio');
+    const tabVault = document.getElementById('tabVault');
+    document.querySelectorAll('.main-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.main-tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.maintab;
+        tabStudio.classList.toggle('hidden', target !== 'studio');
+        tabVault.classList.toggle('hidden', target !== 'vault');
+        if (target === 'vault') loadVaultVideos();
+      });
+    });
+
+    // =========================================================================
+    // PART 1: MANUAL REEL STUDIO
+    // =========================================================================
     const SCENIC_POOLS = {
       nature:     [10, 11, 15, 17, 18, 19, 28, 29, 54, 70, 82, 83, 110, 116, 128, 152, 167, 190, 231, 256],
       sky_sea:    [12, 13, 14, 16, 37, 74, 92, 120, 136, 164, 171, 179, 184, 211, 218, 244],
@@ -365,13 +563,12 @@
     ];
 
     const state = {
-      sourceType: 'video', // 'video' | 'photo' | 'scenic'
+      sourceType: 'video',
       toneId: 'sunset-amber',
       hasUploadedVideo: false,
       uploadedPhoto: null,
       scenicPhoto: null,
       logoImg: null,
-      customAudioBuffer: null,
       customAudioArrayBuf: null,
       isPlaying: false,
       isExporting: false,
@@ -393,7 +590,6 @@
     const exportSub = document.getElementById('exportSub');
     const statusLine = document.getElementById('statusLine');
 
-    // UI Elements
     const videoUploadBox = document.getElementById('videoUploadBox');
     const photoUploadBox = document.getElementById('photoUploadBox');
     const scenicBox = document.getElementById('scenicBox');
@@ -421,7 +617,6 @@
     const audioFileInput = document.getElementById('audioFileInput');
     const audioFileInfo = document.getElementById('audioFileInfo');
 
-    // Render tone chips
     const toneChipsEl = document.getElementById('toneChips');
     TONES.forEach((t) => {
       const btn = document.createElement('button');
@@ -473,7 +668,6 @@
       statusLine.textContent = 'ไม่สามารถโหลดภาพวิวได้ชั่วคราว สามารถอัปโหลดรูปหรือวิดีโอเองแทนได้เลยครับ';
     }
 
-    // สร้าง AudioBuffer ดนตรี Ambient ฟรีไม่ติดลิขสิทธิ์ด้วย Web Audio API
     function createAmbientAudioBuffer(audioCtx, durationSec, progIdx) {
       const sampleRate = audioCtx.sampleRate;
       const numSamples = Math.floor(sampleRate * durationSec);
@@ -608,7 +802,6 @@
     }
 
     function computeCameraTransform(progress, motion) {
-      // returns { zoom, panX, panY } where panX/panY are in [-1, 1] of extra slack
       if (motion === 'none') return { zoom: 1.0, panX: 0, panY: 0 };
       if (motion === 'zoom-center') return { zoom: 1.02 + 0.15 * progress, panX: 0, panY: 0 };
       if (motion === 'zoom-out-pan-left') return { zoom: 1.22 - 0.16 * progress, panX: 0.7 - 1.4 * progress, panY: -0.2 + 0.4 * progress };
@@ -619,7 +812,6 @@
           panY: 0.50 * Math.cos(progress * Math.PI * 2)
         };
       }
-      // default: zoom-pan-right
       return { zoom: 1.06 + 0.15 * progress, panX: -0.7 + 1.4 * progress, panY: 0.2 - 0.4 * progress };
     }
 
@@ -653,7 +845,6 @@
       ctx.restore();
     }
 
-    // Pre-generate subtle grain tile for fast real-time rendering
     const grainCanvas = document.createElement('canvas');
     grainCanvas.width = 180;
     grainCanvas.height = 180;
@@ -678,7 +869,6 @@
       const textColor = textColorSelect.value;
       const textAnim = textAnimSelect.value;
 
-      // Active media source
       let media = null, mw = 0, mh = 0;
       if (state.sourceType === 'video' && state.hasUploadedVideo && bgVideoEl.readyState >= 2) {
         media = bgVideoEl;
@@ -696,7 +886,6 @@
 
       const cam = computeCameraTransform(progress, motion);
 
-      // Base background
       const grad = ctx.createLinearGradient(0, 0, W * 0.6, H);
       grad.addColorStop(0, tone.bg[0]);
       grad.addColorStop(1, tone.bg[1]);
@@ -720,7 +909,6 @@
         ctx.fillRect(bx, by, bw, bh);
         if (media) drawMediaCover(media, mw, mh, bx, by, bw, bh, tone.filter, cam);
 
-        // Text inside polaroid
         const animAlpha = textAnim === 'none' ? 1 : Math.min(1, Math.max(0, (elapsedSec - 0.35) / 0.9));
         const animShift = textAnim === 'fade-rise' ? (1 - animAlpha) * 26 : 0;
         ctx.save();
@@ -753,7 +941,6 @@
           ctx.fillRect(0, 1530, W, 390);
         }
 
-        // Animated Film Grain
         if (grainToggle.checked) {
           ctx.save();
           ctx.globalAlpha = 0.35;
@@ -769,7 +956,6 @@
 
         drawLogo(W / 2 - 34, layout === 'letterbox' ? 255 : 205, 68);
 
-        // Hook text (Stage 1)
         const hookAlpha = textAnim === 'none' ? 1 : Math.min(1, Math.max(0, (elapsedSec - 0.35) / 0.95));
         const hookShift = textAnim === 'fade-rise' ? (1 - hookAlpha) * 32 : 0;
 
@@ -794,7 +980,6 @@
         hookLines.forEach((l, i) => ctx.fillText(l, W / 2, startY + i * lh));
         ctx.restore();
 
-        // Subline text (Stage 2: delayed fade-in)
         const subTxt = sublineInput.value.trim();
         if (subTxt) {
           const subAlpha = textAnim === 'none' ? 1 : Math.min(1, Math.max(0, (elapsedSec - 1.6) / 0.95));
@@ -812,7 +997,6 @@
         }
       }
 
-      // Bottom brand watermark
       const brandTxt = brandInput.value.trim();
       if (brandTxt) {
         ctx.save();
@@ -826,7 +1010,6 @@
         ctx.restore();
       }
 
-      // Subtle fade in / fade out at edges of clip
       if (state.isPlaying || state.isExporting) {
         let blackFade = 0;
         if (elapsedSec < 0.45) blackFade = 1 - elapsedSec / 0.45;
@@ -945,7 +1128,7 @@
       stopPreview();
 
       if (typeof MediaRecorder === 'undefined') {
-        statusLine.textContent = 'เบราว์เซอร์นี้ไม่รองรับการส่งออกวิดีโอ แนะนำให้เปิดด้วย Google Chrome บนคอมพิวเตอร์หรือ Android ครับ';
+        statusLine.textContent = 'เบราว์เซอร์นี้ไม่รองรับการส่งออกวิดีโอ แนะนำให้เปิดด้วย Google Chrome ครับ';
         return;
       }
 
@@ -1004,11 +1187,7 @@
             exportBar.style.width = `${pct}%`;
             exportTitle.textContent = `กำลังเรนเดอร์คลิป ${pct}%`;
             drawFrame(Math.min(elapsed, dur));
-
-            if (elapsed >= dur) {
-              resolve();
-              return;
-            }
+            if (elapsed >= dur) { resolve(); return; }
             requestAnimationFrame(step);
           };
           requestAnimationFrame(step);
@@ -1030,7 +1209,7 @@
         statusLine.textContent = `✅ สร้างและดาวน์โหลดคลิปสำเร็จแล้ว (.${ext}) ขนาด ${(blob.size / 1048576).toFixed(1)} MB พร้อมอัปโหลดลง IG Reels / Facebook ได้เลย!`;
       } catch (err) {
         console.error(err);
-        statusLine.textContent = `❌ เกิดข้อผิดพลาดในการสร้างคลิป: ${err.message} (หากใช้รูปสุ่มจากเน็ต ลองกดอัปโหลดรูปหรือวิดีโอจากเครื่องแทน)`;
+        statusLine.textContent = `❌ เกิดข้อผิดพลาดในการสร้างคลิป: ${err.message}`;
       } finally {
         if (state.hasUploadedVideo) bgVideoEl.pause();
         if (aCtx) { try { aCtx.close(); } catch {} }
@@ -1041,7 +1220,25 @@
       }
     }
 
-    // Event bindings
+    function loadVideoIntoStudio(url, labelText) {
+      stopPreview();
+      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.src === 'video'));
+      state.sourceType = 'video';
+      videoUploadBox.classList.remove('hidden');
+      photoUploadBox.classList.add('hidden');
+      scenicBox.classList.add('hidden');
+
+      bgVideoEl.crossOrigin = 'anonymous';
+      bgVideoEl.src = url;
+      bgVideoEl.onloadeddata = () => {
+        state.hasUploadedVideo = true;
+        motionSelect.value = 'none';
+        videoFileInfo.textContent = `✅ โหลดวิดีโอแล้ว: ${labelText} (${Math.round(bgVideoEl.duration)} วิ)`;
+        bgVideoEl.currentTime = Math.min(1, bgVideoEl.duration / 2);
+        bgVideoEl.onseeked = () => drawFrame(2.5);
+      };
+    }
+
     document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         stopPreview();
@@ -1059,16 +1256,7 @@
     videoFileInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      stopPreview();
-      const url = URL.createObjectURL(file);
-      bgVideoEl.src = url;
-      bgVideoEl.onloadeddata = () => {
-        state.hasUploadedVideo = true;
-        motionSelect.value = 'none';
-        videoFileInfo.textContent = `✅ โหลดวิดีโอแล้ว: ${file.name} (${Math.round(bgVideoEl.duration)} วิ)`;
-        bgVideoEl.currentTime = Math.min(1, bgVideoEl.duration / 2);
-        bgVideoEl.onseeked = () => drawFrame(2.5);
-      };
+      loadVideoIntoStudio(URL.createObjectURL(file), file.name);
     });
 
     photoFileInput.addEventListener('change', (e) => {
@@ -1120,8 +1308,172 @@
     playBtn.addEventListener('click', togglePreview);
     exportBtn.addEventListener('click', exportVideo);
 
+    // =========================================================================
+    // PART 2: IN-APP AUTO-REELS VIDEO VAULT (Supabase quote-images/videos)
+    // =========================================================================
+    const vaultCountBadge = document.getElementById('vaultCountBadge');
+    const vaultStatusBox = document.getElementById('vaultStatusBox');
+    const vaultConfigBox = document.getElementById('vaultConfigBox');
+    const cfgUrlInput = document.getElementById('cfgUrlInput');
+    const cfgKeyInput = document.getElementById('cfgKeyInput');
+    const vaultFileInput = document.getElementById('vaultFileInput');
+    const vaultDropzone = document.getElementById('vaultDropzone');
+    const vaultUploadHint = document.getElementById('vaultUploadHint');
+    const vaultGrid = document.getElementById('vaultGrid');
+
+    let sbClient = null;
+
+    function getSupabaseCreds() {
+      const fromFile = window.DEARLIFE_SUPABASE_CONFIG || {};
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('dearlife_sb_config') || '{}'); } catch {}
+      return {
+        url: (saved.url || fromFile.url || '').trim(),
+        anonKey: (saved.anonKey || fromFile.anonKey || '').trim()
+      };
+    }
+
+    function initSupabaseClient() {
+      const { url, anonKey } = getSupabaseCreds();
+      cfgUrlInput.value = url;
+      cfgKeyInput.value = anonKey;
+      if (!url || !anonKey || !window.supabase) {
+        sbClient = null;
+        return false;
+      }
+      sbClient = window.supabase.createClient(url, anonKey);
+      return true;
+    }
+
+    function setVaultStatus(msg, isOk = false) {
+      vaultStatusBox.textContent = msg;
+      vaultStatusBox.classList.toggle('ok', isOk);
+    }
+
+    async function loadVaultVideos() {
+      if (!sbClient && !initSupabaseClient()) {
+        setVaultStatus('ยังไม่ได้เชื่อมค่า Supabase — กดปุ่ม "⚙️ ตั้งค่าเชื่อมต่อ" ด้านบนเพื่อวาง URL และ Anon Key ครั้งเดียว (หรือรันคำสั่ง node automation/add-reel-menu.mjs เพื่อให้ดึงให้อัตโนมัติ)');
+        vaultConfigBox.classList.remove('hidden');
+        return;
+      }
+
+      const { data: sessionData } = await sbClient.auth.getSession();
+      const userEmail = sessionData?.session?.user?.email;
+
+      const { data, error } = await sbClient.storage.from('quote-images').list('videos', {
+        limit: 100,
+        sortBy: { column: 'created_at', order: 'desc' }
+      });
+
+      if (error) {
+        setVaultStatus(`ไม่สามารถโหลดคลังวิดีโอได้: ${error.message}`);
+        return;
+      }
+
+      const videos = (data || []).filter((f) => /\.(mp4|mov|webm)$/i.test(f.name));
+      vaultCountBadge.textContent = `${videos.length} คลิป`;
+
+      if (!userEmail) {
+        setVaultStatus(`พบวิดีโอในคลัง ${videos.length} คลิป — หากอัปโหลดไม่ผ่าน กรุณาล็อกอินที่หน้าหลัก (primevault-v2.netlify.app) ก่อนแล้วกลับเข้ามาหน้านี้`, false);
+      } else {
+        setVaultStatus(`✅ เชื่อมต่อแล้ว (${userEmail}) • มีวิดีโอพื้นหลังพร้อมใช้งาน ${videos.length} คลิป (ระบบอัตโนมัติตอน 06:00 น. จะสุ่มดึงจากคลังนี้โดยอัตโนมัติ)`, true);
+      }
+
+      if (videos.length === 0) {
+        vaultGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--muted); font-size:14px;">ยังไม่มีวิดีโอพื้นหลังในคลัง — กดปุ่มสีส้มด้านบนเพื่ออัปโหลดคลิปแรกได้เลย (ไม่ต้องสร้างโฟลเดอร์ใน Supabase เอง)</div>`;
+        return;
+      }
+
+      vaultGrid.innerHTML = '';
+      for (const f of videos) {
+        const { data: pub } = sbClient.storage.from('quote-images').getPublicUrl(`videos/${f.name}`);
+        const sizeMb = f.metadata?.size ? `${(f.metadata.size / 1048576).toFixed(1)} MB` : '';
+        const card = document.createElement('div');
+        card.className = 'vid-card';
+        card.innerHTML = `
+          <video src="${pub.publicUrl}#t=0.5" muted playsinline preload="metadata" onmouseover="this.play()" onmouseout="this.pause()"></video>
+          <div class="vid-meta">
+            <div class="vid-name" title="${f.name}">${f.name}</div>
+            <div class="vid-sub">${sizeMb || 'MP4/Video พร้อมใช้งาน'}</div>
+            <div class="vid-actions">
+              <button class="btn-sm use-btn" type="button">🎬 แต่งในสตูดิโอ</button>
+              <button class="btn-sm danger del-btn" type="button">ลบ</button>
+            </div>
+          </div>`;
+        card.querySelector('.use-btn').addEventListener('click', () => {
+          document.querySelector('.main-tab-btn[data-maintab="studio"]').click();
+          loadVideoIntoStudio(pub.publicUrl, f.name);
+        });
+        card.querySelector('.del-btn').addEventListener('click', async () => {
+          if (!confirm(`ต้องการลบวิดีโอ "${f.name}" ออกจากคลังอัตโนมัติใช่ไหม?`)) return;
+          const { error: rmErr } = await sbClient.storage.from('quote-images').remove([`videos/${f.name}`]);
+          if (rmErr) alert(`ลบไม่สำเร็จ: ${rmErr.message}`);
+          else loadVaultVideos();
+        });
+        vaultGrid.appendChild(card);
+      }
+    }
+
+    async function handleVaultUpload(fileList) {
+      const files = Array.from(fileList || []).filter((f) => /\.(mp4|mov|webm)$/i.test(f.name) || f.type.startsWith('video/'));
+      if (!files.length) return;
+      if (!sbClient && !initSupabaseClient()) {
+        vaultConfigBox.classList.remove('hidden');
+        setVaultStatus('กรุณากรอกค่าเชื่อมต่อ Supabase ด้านบนก่อนอัปโหลดครับ');
+        return;
+      }
+
+      let okCount = 0;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const safeBase = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const ext = safeBase.includes('.') ? safeBase.slice(safeBase.lastIndexOf('.')).toLowerCase() : '.mp4';
+        const uploadPath = `videos/bg-${Date.now()}-${i + 1}${ext}`;
+        vaultUploadHint.textContent = `⏳ กำลังอัปโหลด (${i + 1}/${files.length}): ${file.name} (${(file.size / 1048576).toFixed(1)} MB)...`;
+
+        const { error } = await sbClient.storage.from('quote-images').upload(uploadPath, file, {
+          contentType: file.type || 'video/mp4',
+          upsert: false
+        });
+        if (error) {
+          setVaultStatus(`❌ อัปโหลด "${file.name}" ไม่สำเร็จ: ${error.message} (ตรวจให้แน่ใจว่าล็อกอินที่หน้าหลักแล้ว และไฟล์ขนาดไม่เกิน 50 MB)`);
+        } else {
+          okCount++;
+        }
+      }
+
+      vaultFileInput.value = '';
+      vaultUploadHint.textContent = okCount > 0
+        ? `✅ อัปโหลดเข้าคลังสำเร็จ ${okCount} คลิปแล้ว! ระบบอัตโนมัติรอบถัดไปจะหยิบไปใช้ทันที`
+        : 'รองรับ .mp4 / .mov / .webm (แนะนำขนาดคลิปละไม่เกิน 20 MB)';
+      await loadVaultVideos();
+    }
+
+    vaultFileInput.addEventListener('change', (e) => handleVaultUpload(e.target.files));
+    vaultDropzone.addEventListener('dragover', (e) => { e.preventDefault(); vaultDropzone.classList.add('dragover'); });
+    vaultDropzone.addEventListener('dragleave', () => vaultDropzone.classList.remove('dragover'));
+    vaultDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      vaultDropzone.classList.remove('dragover');
+      handleVaultUpload(e.dataTransfer.files);
+    });
+
+    document.getElementById('refreshVaultBtn').addEventListener('click', loadVaultVideos);
+    document.getElementById('toggleCfgBtn').addEventListener('click', () => vaultConfigBox.classList.toggle('hidden'));
+    document.getElementById('saveCfgBtn').addEventListener('click', () => {
+      localStorage.setItem('dearlife_sb_config', JSON.stringify({
+        url: cfgUrlInput.value.trim(),
+        anonKey: cfgKeyInput.value.trim()
+      }));
+      sbClient = null;
+      vaultConfigBox.classList.add('hidden');
+      loadVaultVideos();
+    });
+
     (async () => {
       await Promise.all([loadLogo(), document.fonts.ready]);
+      initSupabaseClient();
+      loadVaultVideos().catch(() => {});
       await loadRandomScenic();
       drawFrame(2.5);
     })();
