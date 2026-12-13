@@ -628,14 +628,165 @@
   <script src="./js/studio.js"></script>
   <script src="./js/app.js"></script>
 
-<!-- Dear Life Reel Studio Floating Menu Button -->
-<a href="./reel-studio.html"
-   title="สตูดิโอสร้างคลิป Reels เอง (ใส่วิดีโอ เลือกโทน ใส่ข้อความ)"
-   style="position:fixed;right:20px;bottom:20px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;text-decoration:none;color:#ffffff;font-family:'Kanit','Prompt',sans-serif;font-size:14px;font-weight:600;background:linear-gradient(135deg,#c85a32,#a64623);box-shadow:0 10px 28px rgba(200,90,50,0.42);border:1.5px solid rgba(255,255,255,0.28);transition:transform 0.15s;"
-   onmouseover="this.style.transform='translateY(-2px)'"
-   onmouseout="this.style.transform='translateY(0)'">
-  <span>🎬 สตูดิโอสร้างคลิป Reels เอง</span>
-</a>
+
+<!-- Dear Life Native Reel Menu Patch -->
+<style id="dl-native-reel-nav-style">
+  .dl-bottom-nav-5 {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    gap: 2px !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+  .dl-bottom-nav-5 > button,
+  .dl-bottom-nav-5 > a {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  .dl-bottom-nav-5 > button svg,
+  .dl-bottom-nav-5 > a svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0 !important;
+  }
+</style>
+<script id="dl-native-reel-nav-script">
+(function () {
+  const REEL_URL = './reel-studio.html';
+  const FILM_SVG_INNER =
+    '<rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"></rect>' +
+    '<polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"></polygon>';
+
+  function replaceButtonLabel(el, newLabel) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let targetNode = null;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.nodeValue && node.nodeValue.trim().length > 0) {
+        targetNode = node;
+        if (node.nodeValue.includes('แต่งรูป')) break;
+      }
+    }
+    if (targetNode) {
+      targetNode.nodeValue = newLabel;
+    } else {
+      const span = document.createElement('span');
+      span.textContent = newLabel;
+      el.appendChild(span);
+    }
+  }
+
+  function replaceButtonIcon(el) {
+    const svg = el.querySelector('svg');
+    if (svg) {
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.innerHTML = FILM_SVG_INNER;
+      return;
+    }
+    const iconEl = el.querySelector('i, .icon');
+    if (iconEl) {
+      const newSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      newSvg.setAttribute('viewBox', '0 0 24 24');
+      newSvg.setAttribute('width', '20');
+      newSvg.setAttribute('height', '20');
+      newSvg.setAttribute('fill', 'none');
+      newSvg.innerHTML = FILM_SVG_INNER;
+      iconEl.replaceWith(newSvg);
+    }
+  }
+
+  function buildClonedReelButton(sourceBtn, newId, newLabel) {
+    const clone = sourceBtn.cloneNode(true);
+    clone.id = newId;
+    clone.removeAttribute('onclick');
+    clone.removeAttribute('data-tab');
+    clone.removeAttribute('data-view');
+    clone.removeAttribute('data-page');
+    clone.removeAttribute('data-section');
+    clone.removeAttribute('aria-current');
+    clone.classList.remove('active', 'is-active', 'selected');
+
+    // ลบ badge ตัวเลขถ้าติดมาจากการโคลน
+    clone.querySelectorAll('.badge, [class*="badge"], [class*="count"]').forEach((b) => b.remove());
+
+    replaceButtonIcon(clone);
+    replaceButtonLabel(clone, newLabel);
+
+    clone.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = REEL_URL;
+    }, true);
+
+    return clone;
+  }
+
+  function mountNativeReelMenus() {
+    const candidates = Array.from(document.querySelectorAll('button, a'));
+
+    // 1) แถบด้านล่างมือถือ: หาปุ่ม "แต่งรูป" ที่อยู่ในแถบที่มีเมนูอย่างน้อย 3 ปุ่ม
+    if (!document.getElementById('dl-nav-reel-mobile')) {
+      const mobilePhotoBtn = candidates.find((el) => {
+        const txt = (el.textContent || '').replace(/s+/g, ' ').trim();
+        if (txt !== 'แต่งรูป' && !(txt.includes('แต่งรูป') && !txt.includes('สตูดิโอ') && txt.length <= 12)) {
+          return false;
+        }
+        const parent = el.parentElement;
+        return parent && parent.querySelectorAll(':scope > button, :scope > a').length >= 3;
+      });
+
+      if (mobilePhotoBtn && mobilePhotoBtn.parentElement) {
+        const reelMobileBtn = buildClonedReelButton(mobilePhotoBtn, 'dl-nav-reel-mobile', 'สร้างคลิป');
+        mobilePhotoBtn.insertAdjacentElement('afterend', reelMobileBtn);
+        mobilePhotoBtn.parentElement.classList.add('dl-bottom-nav-5');
+      }
+    }
+
+    // 2) แถบเมนูซ้ายคอมพิวเตอร์: หาปุ่ม "สตูดิโอแต่งรูป"
+    if (!document.getElementById('dl-nav-reel-desktop')) {
+      const desktopPhotoBtn = candidates.find((el) => {
+        const txt = (el.textContent || '').replace(/s+/g, ' ').trim();
+        return txt.includes('สตูดิโอแต่งรูป');
+      });
+
+      if (desktopPhotoBtn && desktopPhotoBtn.parentElement) {
+        const reelDesktopBtn = buildClonedReelButton(desktopPhotoBtn, 'dl-nav-reel-desktop', 'สตูดิโอสร้างคลิป');
+        desktopPhotoBtn.insertAdjacentElement('afterend', reelDesktopBtn);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountNativeReelMenus);
+  } else {
+    mountNativeReelMenus();
+  }
+
+  // รองรับกรณีหน้าแดชบอร์ดถูกเรนเดอร์หลังล็อกอิน
+  const observer = new MutationObserver(() => {
+    mountNativeReelMenus();
+    if (document.getElementById('dl-nav-reel-mobile') && document.getElementById('dl-nav-reel-desktop')) {
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(mountNativeReelMenus, 800);
+})();
+</script>
+<!-- /Dear Life Native Reel Menu Patch -->
 
 </body>
 </html>
