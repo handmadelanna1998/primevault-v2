@@ -6,7 +6,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const publicDir = path.resolve(__dirname, '../public');
 const indexPath = path.join(publicDir, 'index.html');
-const studioPath = path.join(publicDir, 'reel-studio.html');
 const configOutPath = path.join(publicDir, 'supabase-config.js');
 const uiJsOutPath = path.join(publicDir, 'dearlife-reels-ui.js');
 
@@ -15,6 +14,7 @@ if (!fs.existsSync(indexPath)) {
   process.exit(1);
 }
 
+// 1) สแกนหาค่า Supabase URL และ Anon Key จากไฟล์ใน public/ อัตโนมัติ
 function collectTextFiles(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (
@@ -56,9 +56,18 @@ if (detectedUrl && detectedKey) {
     '};\n';
   fs.writeFileSync(configOutPath, configJs, 'utf8');
   console.log('✅ อัปเดต public/supabase-config.js เรียบร้อย (' + detectedUrl + ')');
+} else {
+  console.warn('⚠️ ไม่พบคีย์ Supabase อัตโนมัติในโฟลเดอร์ public/');
 }
 
-const clientUiJs = String.raw`(function () {
+// 2) สร้างไฟล์ public/dearlife-reels-ui.js สำหรับหน้าหลัก public/index.html
+const embeddedCredsBanner =
+  'window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {\n' +
+  '  url: ' + JSON.stringify(detectedUrl) + ',\n' +
+  '  anonKey: ' + JSON.stringify(detectedKey) + '\n' +
+  '};\n';
+
+const clientUiBody = String.raw`(function () {
   'use strict';
 
   const REEL_URL = './reel-studio.html';
@@ -206,7 +215,7 @@ const clientUiJs = String.raw`(function () {
     const dateFolder = relPath.slice(0, slashIdx);
     const filename = relPath.slice(slashIdx + 1);
 
-    // V7 Direct 1-to-1 Match: ...-cover.jpg -> ....mp4
+    // 1) V7 Direct 1-to-1: pro-reel-1-slot-7-vo-9047-cover.jpg -> pro-reel-1-slot-7-vo-9047.mp4
     if (filename.toLowerCase().endsWith('-cover.jpg')) {
       const directName = filename.slice(0, -10) + '.mp4';
       const directUrl = base + dateFolder + '/' + directName;
@@ -217,6 +226,7 @@ const clientUiJs = String.raw`(function () {
       }
     }
 
+    // 2) V4-V6 format: ...-cover-ZZZZ.jpg
     const coverIdx = filename.indexOf('-cover-');
     if (coverIdx === -1) return null;
 
@@ -235,10 +245,7 @@ const clientUiJs = String.raw`(function () {
     const fallback = files.find((f) => f.name && f.name.startsWith(prefix + '-') && f.name.endsWith('.mp4'));
     const picked = exact || fallback;
     if (picked) {
-      const res = {
-        url: base + dateFolder + '/' + picked.name,
-        filename: dateFolder + '-' + picked.name
-      };
+      const res = { url: base + dateFolder + '/' + picked.name, filename: dateFolder + '-' + picked.name };
       mp4ResolveCache.set(cleanUrl, res);
       return res;
     }
@@ -311,14 +318,16 @@ const clientUiJs = String.raw`(function () {
       '  .dl-bottom-nav-5 > button, .dl-bottom-nav-5 > a { min-width: 0 !important; width: 100% !important; padding-left: 2px !important; padding-right: 2px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; font-size: 11px !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; }',
       '  .dl-bottom-nav-5 > button svg, .dl-bottom-nav-5 > a svg { width: 20px !important; height: 20px !important; flex-shrink: 0 !important; }',
       '}',
+      '.dl-card-play-fab { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 22; width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.8); background: rgba(200,90,50,0.92); color: #fff; font-size: 26px; padding-left: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 28px rgba(0,0,0,0.45); transition: transform 0.15s; }',
+      '.dl-card-play-fab:hover { transform: translate(-50%, -50%) scale(1.07); }',
       '.dl-reel-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25; display: flex; gap: 8px; pointer-events: auto; }',
       '.dl-reel-btn { flex: 1; border: 1px solid rgba(255,255,255,0.28); border-radius: 12px; padding: 9px 10px; font-family: "Kanit","Prompt",sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; backdrop-filter: blur(8px); transition: transform 0.15s, opacity 0.15s; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }',
       '.dl-reel-btn:active { transform: scale(0.97); }',
       '.dl-reel-btn:disabled { opacity: 0.65; cursor: wait; }',
       '.dl-reel-btn-play { background: rgba(18,20,26,0.86); color: #ffffff; }',
       '.dl-reel-btn-dl { background: linear-gradient(135deg, #c85a32, #a64623); color: #ffffff; }',
-      '.dl-reel-video-player { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 20; background: #000; border-radius: inherit; }',
-      '#dl-daily-reels-panel { margin: 16px 0 20px; border-radius: 20px; padding: 18px; border: 1px solid rgba(200,90,50,0.28); background: rgba(255,255,255,0.78); backdrop-filter: blur(8px); box-shadow: 0 8px 26px rgba(0,0,0,0.06); font-family: "Kanit","Prompt",sans-serif; color: #221f1c; }',
+      '.dl-reel-video-player { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 23; background: #000; border-radius: inherit; }',
+      '#dl-daily-reels-panel { margin: 16px 0 20px; border-radius: 20px; padding: 18px; border: 1px solid rgba(200,90,50,0.28); background: rgba(255,255,255,0.82); backdrop-filter: blur(8px); box-shadow: 0 8px 26px rgba(0,0,0,0.06); font-family: "Kanit","Prompt",sans-serif; color: #221f1c; }',
       '#dl-daily-reels-panel.dl-dark { background: rgba(24,27,36,0.88); border-color: rgba(229,193,88,0.26); color: #f4f4f5; }',
       '.dl-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }',
       '.dl-panel-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
@@ -413,7 +422,6 @@ const clientUiJs = String.raw`(function () {
   }
 
   function mountNativeReelMenus() {
-    if (location.pathname.includes('reel-studio')) return;
     const candidates = Array.from(document.querySelectorAll('button, a'));
     if (!document.getElementById('dl-nav-reel-mobile')) {
       const mobilePhotoBtn = candidates.find((el) => {
@@ -442,8 +450,9 @@ const clientUiJs = String.raw`(function () {
     }
   }
 
+  // อัปเกรดการ์ด Reels เดิมทุกใบในหน้าหลัก: เพิ่มปุ่ม ▶ กลางรูป + แถบดู/โหลด .MP4 + เปลี่ยนปุ่มส้ม "โหลด" ให้โหลด .MP4 จริง!
   function enhanceReelCardImages() {
-    const imgs = document.querySelectorAll('img[src*="-reel-"][src*="-cover"]');
+    const imgs = document.querySelectorAll('img[src*="-reel-"]');
     imgs.forEach((img) => {
       if (img.closest('#dl-daily-reels-panel')) return;
       const container = img.parentElement;
@@ -453,6 +462,12 @@ const clientUiJs = String.raw`(function () {
       if (getComputedStyle(container).position === 'static') {
         container.style.position = 'relative';
       }
+
+      const playFab = document.createElement('button');
+      playFab.type = 'button';
+      playFab.className = 'dl-card-play-fab';
+      playFab.title = 'กดเล่นคลิปวิดีโอ Reels';
+      playFab.textContent = '▶';
 
       const bar = document.createElement('div');
       bar.className = 'dl-reel-bar';
@@ -467,7 +482,7 @@ const clientUiJs = String.raw`(function () {
       dlBtn.className = 'dl-reel-btn dl-reel-btn-dl';
       dlBtn.textContent = '⬇ โหลด .MP4';
 
-      playBtn.addEventListener('click', async (e) => {
+      async function toggleVideoPlayback(e) {
         e.preventDefault();
         e.stopPropagation();
 
@@ -476,10 +491,12 @@ const clientUiJs = String.raw`(function () {
           existingVid.pause();
           existingVid.remove();
           playBtn.textContent = '▶ ดูคลิป';
+          playFab.style.display = 'flex';
           return;
         }
 
         playBtn.disabled = true;
+        playFab.disabled = true;
         playBtn.textContent = '⏳ กำลังเปิด...';
         try {
           const info = await resolveMp4FromCoverUrl(img.src);
@@ -492,38 +509,62 @@ const clientUiJs = String.raw`(function () {
           vid.autoplay = true;
           vid.addEventListener('click', (ev) => ev.stopPropagation());
           container.appendChild(vid);
+          playFab.style.display = 'none';
           playBtn.textContent = '⏹ ปิดคลิป';
         } catch (err) {
           alert('ไม่สามารถเปิดคลิปได้: ' + err.message);
           playBtn.textContent = '▶ ดูคลิป';
         } finally {
           playBtn.disabled = false;
+          playFab.disabled = false;
         }
-      });
+      }
 
-      dlBtn.addEventListener('click', async (e) => {
+      async function handleDownloadMp4(e, btnEl) {
         e.preventDefault();
-        e.stopPropagation();
-        dlBtn.disabled = true;
-        const origText = dlBtn.textContent;
-        dlBtn.textContent = '⏳ ค้นหาคลิป...';
+        e.stopImmediatePropagation();
+        const origText = btnEl.textContent;
+        btnEl.disabled = true;
+        btnEl.textContent = '⏳ โหลด .MP4...';
         try {
           const info = await resolveMp4FromCoverUrl(img.src);
           if (!info) throw new Error('ไม่พบไฟล์วิดีโอ .mp4 ของการ์ดนี้');
           triggerNativeMp4Download(info.url, info.filename);
-          dlBtn.textContent = '✅ กำลังโหลด...';
-          setTimeout(() => { dlBtn.textContent = origText; }, 2200);
+          btnEl.textContent = '✅ กำลังโหลด';
+          setTimeout(() => { btnEl.textContent = origText; }, 2200);
         } catch (err) {
           alert('ดาวน์โหลดคลิปไม่สำเร็จ: ' + err.message);
-          dlBtn.textContent = origText;
+          btnEl.textContent = origText;
         } finally {
-          dlBtn.disabled = false;
+          btnEl.disabled = false;
         }
-      });
+      }
+
+      playFab.addEventListener('click', toggleVideoPlayback);
+      playBtn.addEventListener('click', toggleVideoPlayback);
+      dlBtn.addEventListener('click', (e) => handleDownloadMp4(e, dlBtn));
 
       bar.appendChild(playBtn);
       bar.appendChild(dlBtn);
+      container.appendChild(playFab);
       container.appendChild(bar);
+
+      // อัปเกรดปุ่มส้ม "⬇ โหลด" ของการ์ดเดิมให้ดาวน์โหลดไฟล์ .MP4 แทนภาพ .JPG ด้วย!
+      let cardRoot = container.parentElement;
+      for (let step = 0; step < 3 && cardRoot; step++) {
+        const origDlBtn = Array.from(cardRoot.querySelectorAll('button, a')).find((b) => {
+          if (b.classList.contains('dl-reel-btn') || b.dataset.dlUpgraded === '1') return false;
+          const t = cleanText(b.textContent);
+          return t === 'โหลด' || (t.includes('โหลด') && !t.includes('MP4') && t.length <= 10);
+        });
+        if (origDlBtn) {
+          origDlBtn.dataset.dlUpgraded = '1';
+          origDlBtn.textContent = '⬇ โหลด .MP4';
+          origDlBtn.addEventListener('click', (e) => handleDownloadMp4(e, origDlBtn), true);
+          break;
+        }
+        cardRoot = cardRoot.parentElement;
+      }
     });
   }
 
@@ -761,23 +802,12 @@ const clientUiJs = String.raw`(function () {
 
   async function loadAndRenderDailyReelsPanel(forceReload) {
     let panel = document.getElementById('dl-daily-reels-panel');
-
     if (!panel) {
-      if (location.pathname.includes('reel-studio')) {
-        const tabs = document.querySelector('.main-tabs');
-        if (!tabs) return;
-        panel = document.createElement('section');
-        panel.id = 'dl-daily-reels-panel';
-        panel.style.maxWidth = '1280px';
-        panel.style.margin = '0 auto 18px';
-        tabs.insertAdjacentElement('afterend', panel);
-      } else {
-        const headerCard = findDailyHeaderCard();
-        if (!headerCard) return;
-        panel = document.createElement('section');
-        panel.id = 'dl-daily-reels-panel';
-        headerCard.insertAdjacentElement('afterend', panel);
-      }
+      const headerCard = findDailyHeaderCard();
+      if (!headerCard) return;
+      panel = document.createElement('section');
+      panel.id = 'dl-daily-reels-panel';
+      headerCard.insertAdjacentElement('afterend', panel);
     }
 
     if (forceReload || cachedReelsRows.length === 0) {
@@ -824,38 +854,32 @@ const clientUiJs = String.raw`(function () {
 })();
 `;
 
-fs.writeFileSync(uiJsOutPath, clientUiJs, 'utf8');
+fs.writeFileSync(uiJsOutPath, embeddedCredsBanner + '\n' + clientUiBody, 'utf8');
 console.log('✅ สร้างไฟล์ public/dearlife-reels-ui.js เรียบร้อยแล้ว');
 
-function patchHtmlFile(filePath, includeConfigScript) {
-  if (!fs.existsSync(filePath)) return;
-  let html = fs.readFileSync(filePath, 'utf8');
-  fs.writeFileSync(filePath + '.bak', html, 'utf8');
+// 3) ฝังแท็ก <script> ลงใน public/index.html เท่านั้น (reel-studio.html มีคลังคลิปในตัวแล้ว)
+let html = fs.readFileSync(indexPath, 'utf8');
+fs.writeFileSync(indexPath + '.bak', html, 'utf8');
 
-  html = html
-    .replace(/<!--\s*Dear Life Reel Studio Floating Menu Button\s*-->[\s\S]*?<\/a>\s*/gi, '')
-    .replace(/<a[^>]*href=["']\.\/reel-studio\.html["'][^>]*>[\s\S]*?<\/a>\s*/gi, '')
-    .replace(/<!--\s*Dear Life Native Reel Menu Patch\s*-->[\s\S]*?<!--\s*\/Dear Life Native Reel Menu Patch\s*-->\s*/gi, '')
-    .replace(/<!--\s*Dear Life Reels UI Patch\s*-->[\s\S]*?<!--\s*\/Dear Life Reels UI Patch\s*-->\s*/gi, '');
+html = html
+  .replace(/<!--\s*Dear Life Reel Studio Floating Menu Button\s*-->[\s\S]*?<\/a>\s*/gi, '')
+  .replace(/<a[^>]*href=["']\.\/reel-studio\.html["'][^>]*>[\s\S]*?<\/a>\s*/gi, '')
+  .replace(/<!--\s*Dear Life Native Reel Menu Patch\s*-->[\s\S]*?<!--\s*\/Dear Life Native Reel Menu Patch\s*-->\s*/gi, '')
+  .replace(/<!--\s*Dear Life Reels UI Patch\s*-->[\s\S]*?<!--\s*\/Dear Life Reels UI Patch\s*-->\s*/gi, '');
 
-  const snippet = [
-    '<!-- Dear Life Reels UI Patch -->',
-    includeConfigScript ? '<script src="./supabase-config.js?v=70"></script>' : '',
-    '<script src="./dearlife-reels-ui.js?v=70"></script>',
-    '<!-- /Dear Life Reels UI Patch -->'
-  ].filter(Boolean).join('\n');
+const snippet = [
+  '<!-- Dear Life Reels UI Patch -->',
+  '<script src="./supabase-config.js?v=71"></script>',
+  '<script src="./dearlife-reels-ui.js?v=71"></script>',
+  '<!-- /Dear Life Reels UI Patch -->'
+].join('\n');
 
-  if (html.includes('</body>')) {
-    html = html.replace('</body>', snippet + '\n</body>');
-  } else {
-    html += '\n' + snippet + '\n';
-  }
-
-  fs.writeFileSync(filePath, html, 'utf8');
-  console.log('✅ อัปเดต ' + path.basename(filePath) + ' เรียบร้อยแล้ว');
+if (html.includes('</body>')) {
+  html = html.replace('</body>', snippet + '\n</body>');
+} else {
+  html += '\n' + snippet + '\n';
 }
 
-patchHtmlFile(indexPath, true);
-patchHtmlFile(studioPath, false);
-
-console.log('🎉 เสร็จสมบูรณ์! ส่งขึ้น GitHub เพื่ออัปเดตหน้าเว็บได้เลย');
+fs.writeFileSync(indexPath, html, 'utf8');
+console.log('✅ อัปเดต public/index.html เรียบร้อยแล้ว (ปุ่มเล่น/โหลด .MP4 บนการ์ด + กล่อง Reels พร้อมโพสต์)');
+console.log('🎉 เสร็จสมบูรณ์! รัน git add -A && git commit && git push ได้เลย');

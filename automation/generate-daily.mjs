@@ -566,54 +566,50 @@ const VOICE_CASTING_PROFILES = {
   soft_healing: {
     id: 'soft_healing',
     label: 'นุ่มนวล อบอุ่น พอดแคสต์ดึก',
-    preferredIds: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'XB0fDUnXU5powFXDhCwa'], // Sarah, Rachel, Charlotte
+    preferredIds: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'XB0fDUnXU5powFXDhCwa'],
     matchKeywords: ['soft', 'warm', 'calm', 'gentle', 'soothing', 'whisper', 'female', 'sarah', 'rachel', 'bella'],
-    elevenSettings: { stability: 0.42, similarity_boost: 0.80, style: 0.36, use_speaker_boost: true },
-    speed: 0.90,
+    elevenSettings: { stability: 0.70, similarity_boost: 0.78, style: 0.20, use_speaker_boost: true },
+    speed: 0.80,
     edgeVoice: 'th-TH-PremwadeeNeural',
-    edgeRate: '-10%',
-    edgePitch: '-3Hz',
-    // EQ: อุ่นละมุน ใกล้ไมค์ เน้นลมหายใจนุ่ม ๆ
+    edgeRate: '-18%',
+    edgePitch: '-1Hz',
     eqChain: 'highpass=f=85,equalizer=f=185:width_type=o:width=1.2:g=3.2,equalizer=f=3600:width_type=o:width=1.4:g=2.2,treble=g=2.0:f=8500'
   },
   deep_wisdom: {
     id: 'deep_wisdom',
     label: 'สุขุม นุ่มลึก จริงจัง',
-    preferredIds: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4'], // Adam, Daniel, Bill
+    preferredIds: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4'],
     matchKeywords: ['deep', 'authoritative', 'wise', 'resonant', 'narrative', 'male', 'adam', 'daniel', 'bill'],
-    elevenSettings: { stability: 0.58, similarity_boost: 0.82, style: 0.28, use_speaker_boost: true },
-    speed: 0.92,
+    elevenSettings: { stability: 0.74, similarity_boost: 0.80, style: 0.16, use_speaker_boost: true },
+    speed: 0.82,
     edgeVoice: 'th-TH-NiwatNeural',
-    edgeRate: '-10%',
-    edgePitch: '-5Hz',
-    // EQ: ทุ้มลึก หนักแน่น ชัดถ้อยชัดคำ
+    edgeRate: '-16%',
+    edgePitch: '-2Hz',
     eqChain: 'highpass=f=75,equalizer=f=145:width_type=o:width=1.1:g=4.0,equalizer=f=3000:width_type=o:width=1.3:g=2.6,treble=g=1.2:f=8000'
   },
   bold_fire: {
     id: 'bold_fire',
     label: 'เข้มแข็ง มั่นใจ ปลุกไฟ',
-    preferredIds: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'pNInz6obpgDQGcFmaJgB'], // Antoni, Josh, Adam
+    preferredIds: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'pNInz6obpgDQGcFmaJgB'],
     matchKeywords: ['confident', 'energetic', 'strong', 'dynamic', 'bold', 'intense', 'antoni', 'josh', 'brian'],
-    elevenSettings: { stability: 0.38, similarity_boost: 0.85, style: 0.56, use_speaker_boost: true },
-    speed: 1.00,
+    elevenSettings: { stability: 0.66, similarity_boost: 0.82, style: 0.28, use_speaker_boost: true },
+    speed: 0.86,
     edgeVoice: 'th-TH-NiwatNeural',
-    edgeRate: '+2%',
-    edgePitch: '+2Hz',
-    // EQ: คม พุ่ง มีพลังแบบวิดีโอปลุกไฟ
-    eqChain: 'highpass=f=90,equalizer=f=210:width_type=o:width=1.1:g=2.5,equalizer=f=4200:width_type=o:width=1.4:g=3.4,treble=g=2.2:f=9000'
+    edgeRate: '-12%',
+    edgePitch: '+0Hz',
+    eqChain: 'highpass=f=90,equalizer=f=210:width_type=o:width=1.1:g=2.5,equalizer=f=4200:width_type=o:width=1.4:g=3.2,treble=g=2.0:f=9000'
   },
   playful_warm: {
     id: 'playful_warm',
-    label: 'สดใส ขี้เล่น เป็นกันเอง',
-    preferredIds: ['jBpfuIE2acCO8z3wKNLl', 'EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM'], // Gigi, Sarah, Rachel
-    matchKeywords: ['playful', 'bright', 'cheerful', 'expressive', 'friendly', 'young', 'gigi', 'jessica', 'aria'],
-    elevenSettings: { stability: 0.35, similarity_boost: 0.80, style: 0.52, use_speaker_boost: true },
-    speed: 1.02,
+    label: 'สบายๆ อบอุ่น เป็นกันเอง',
+    preferredIds: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'jBpfuIE2acCO8z3wKNLl'],
+    matchKeywords: ['friendly', 'warm', 'natural', 'conversational', 'sarah', 'rachel', 'gigi', 'jessica'],
+    elevenSettings: { stability: 0.66, similarity_boost: 0.78, style: 0.25, use_speaker_boost: true },
+    speed: 0.86,
     edgeVoice: 'th-TH-PremwadeeNeural',
-    edgeRate: '+4%',
-    edgePitch: '+3Hz',
-    // EQ: สว่าง สดใส ชัดเจน
-    eqChain: 'highpass=f=95,equalizer=f=240:width_type=o:width=1.2:g=1.8,equalizer=f=4500:width_type=o:width=1.4:g=3.0,treble=g=2.5:f=9500'
+    edgeRate: '-12%',
+    edgePitch: '+0Hz',
+    eqChain: 'highpass=f=90,equalizer=f=220:width_type=o:width=1.2:g=2.0,equalizer=f=4200:width_type=o:width=1.4:g=2.6,treble=g=2.0:f=9000'
   }
 };
 
@@ -765,67 +761,127 @@ async function probeMediaDurationSec(filePath) {
   }
 }
 
-async function synthesizeContinuousEssayVoiceover(essayData, tmpDir, themeId, daySeed = 0) {
+function cleanNarrationSegment(text) {
+  return String(text || '')
+    .replace(/\n+/g, ' ')
+    .replace(/["'“”‘’()[\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function synthesizeSingleBeatAudio(text, outMp3, profile, elevenVoice, useElevenLabs) {
+  if (useElevenLabs && ELEVENLABS_API_KEY && elevenVoice?.voiceId) {
+    const res = await synthesizeSceneWithElevenLabs(text, elevenVoice.voiceId, profile, outMp3);
+    if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 900) {
+      return { ok: true, engine: 'elevenlabs', modelId: res.modelId };
+    }
+  }
+  await execFileAsync('python3', [
+    '-m', 'edge_tts',
+    '--voice', profile.edgeVoice,
+    `--rate=${profile.edgeRate}`,
+    `--pitch=${profile.edgePitch}`,
+    '--text', text,
+    '--write-media', outMp3
+  ], { timeout: 35000 });
+
+  if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 800) {
+    return { ok: true, engine: 'edge-tts', modelId: profile.edgeVoice };
+  }
+  return { ok: false };
+}
+
+// พากย์ทีละจังหวะ (หัวข้อ -> เว้นหายใจ 0.75 วิ -> ย่อหน้า 1 -> เว้นหายใจ 0.85 วิ -> ย่อหน้า 2 / ปิดท้าย)
+// เพื่อจังหวะพูดที่ช้า ละเมียด และซิงก์ตัวอักษรขึ้นตรงตามเสียงพูดจริง 100%
+async function synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, daySeed = 0) {
   const profile = getVoiceProfileForTheme(themeId);
-  const parts = [
-    essayData.headline,
-    ...(essayData.paragraphs || []),
-    essayData.closing
-  ]
-    .map((s) => String(s || '').replace(/\n+/g, ' ').replace(/["'“”‘’]/g, '').trim())
-    .filter(Boolean);
+  const rawBeats = [
+    { beat: 1, text: cleanNarrationSegment(essayData.headline), pauseAfter: 0.75 },
+    { beat: 2, text: cleanNarrationSegment(essayData.paragraphs?.[0] || ''), pauseAfter: 0.85 },
+    { beat: 3, text: cleanNarrationSegment(essayData.paragraphs?.[1] || ''), pauseAfter: 0.75 },
+    { beat: 3, text: cleanNarrationSegment(essayData.closing || ''), pauseAfter: 0.0 }
+  ].filter((b) => Boolean(b.text));
 
-  const fullScript = parts.join(' ... ');
-  if (!fullScript) return { voPath: null, voDuration: 0, profile, engine: 'none', voiceLabel: 'ไม่มีเสียงพูด' };
+  if (rawBeats.length === 0) {
+    return { segments: [], totalDuration: 0, beatStartSec: { 1: 0.5, 2: 1.8, 3: 4.5 }, profile, engine: 'none', voiceLabel: 'ไม่มีเสียงคนพูด (Music + Ambience)' };
+  }
 
-  const outMp3 = path.join(tmpDir, 'vo_full.mp3');
-
-  // 1) เอนจินอันดับ 1: ElevenLabs (พากย์ต่อเนื่อง 1 บทความรวดเดียว ธรรมชาติ 100%)
-  if (ELEVENLABS_API_KEY) {
+  let useEleven = Boolean(ELEVENLABS_API_KEY);
+  let elevenVoice = null;
+  if (useEleven) {
     try {
-      const { voiceId, voiceName } = await pickElevenLabsVoiceForProfile(profile, daySeed);
-      const res = await synthesizeSceneWithElevenLabs(fullScript, voiceId, profile, outMp3);
-      if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 1200) {
-        const voDuration = await probeMediaDurationSec(outMp3);
-        return {
-          voPath: outMp3,
-          voDuration,
-          profile,
-          engine: 'elevenlabs',
-          voiceLabel: `ElevenLabs (${voiceName} • ${profile.label}) [${res.modelId}]`
-        };
-      }
+      elevenVoice = await pickElevenLabsVoiceForProfile(profile, daySeed);
+    } catch {
+      useEleven = false;
+    }
+  }
+
+  const segments = [];
+  const beatStartSec = { 1: 0.55, 2: null, 3: null };
+  let cursorSec = 0.65;
+  let actualEngine = 'none';
+  let actualModel = '';
+
+  for (let i = 0; i < rawBeats.length; i++) {
+    const item = rawBeats[i];
+    const outMp3 = path.join(tmpDir, `vo_seg_${i + 1}.mp3`);
+    let res = { ok: false };
+
+    try {
+      res = await synthesizeSingleBeatAudio(item.text, outMp3, profile, elevenVoice, useEleven);
     } catch (err) {
-      console.warn(`⚠️ ElevenLabs fallback triggered: ${err.message}`);
+      if (useEleven) {
+        console.warn(`⚠️ ElevenLabs beat ${i + 1} fallback to Edge-TTS: ${err.message}`);
+        useEleven = false;
+        try {
+          res = await synthesizeSingleBeatAudio(item.text, outMp3, profile, null, false);
+        } catch (err2) {
+          console.warn(`⚠️ Edge-TTS beat ${i + 1} skipped: ${err2.message.split('\n')[0]}`);
+        }
+      } else {
+        console.warn(`⚠️ Voiceover beat ${i + 1} skipped: ${err.message.split('\n')[0]}`);
+      }
+    }
+
+    if (res.ok) {
+      const dur = await probeMediaDurationSec(outMp3);
+      if (dur > 0.2) {
+        if (beatStartSec[item.beat] === null) {
+          beatStartSec[item.beat] = Math.max(0.45, cursorSec - 0.12);
+        }
+        segments.push({
+          path: outMp3,
+          startSec: cursorSec,
+          delayMs: Math.round(cursorSec * 1000),
+          duration: dur,
+          beat: item.beat
+        });
+        actualEngine = res.engine;
+        actualModel = res.modelId || '';
+        cursorSec += dur + item.pauseAfter;
+      }
     }
   }
 
-  // 2) ตัวสำรองอัตโนมัติ: Edge-TTS ปรับอารมณ์ 4 สไตล์ (พากย์ต่อเนื่อง 1 บทความ)
-  try {
-    await execFileAsync('python3', [
-      '-m', 'edge_tts',
-      '--voice', profile.edgeVoice,
-      `--rate=${profile.edgeRate}`,
-      `--pitch=${profile.edgePitch}`,
-      '--text', fullScript,
-      '--write-media', outMp3
-    ], { timeout: 45000 });
-
-    if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 1000) {
-      const voDuration = await probeMediaDurationSec(outMp3);
-      return {
-        voPath: outMp3,
-        voDuration,
-        profile,
-        engine: 'edge-tts',
-        voiceLabel: `Edge-TTS (${profile.edgeVoice.includes('Premwadee') ? 'หญิง' : 'ชาย'} • ${profile.label})`
-      };
-    }
-  } catch (err) {
-    console.warn(`⚠️ Edge-TTS continuous narration skipped: ${err.message.split('\n')[0]}`);
+  if (segments.length === 0) {
+    return { segments: [], totalDuration: 0, beatStartSec: { 1: 0.45, 2: 1.45, 3: 4.2 }, profile, engine: 'none', voiceLabel: 'ไม่มีเสียงคนพูด (Music + Ambience)' };
   }
 
-  return { voPath: null, voDuration: 0, profile, engine: 'none', voiceLabel: 'ไม่มีเสียงคนพูด (Music + Ambience)' };
+  if (beatStartSec[2] === null) beatStartSec[2] = 1.6;
+  if (beatStartSec[3] === null) beatStartSec[3] = Math.max(beatStartSec[2] + 2.2, 4.4);
+
+  const voiceLabel = actualEngine === 'elevenlabs'
+    ? `ElevenLabs (${elevenVoice?.voiceName || profile.id} • ${profile.label}) [${actualModel}]`
+    : `Edge-TTS (${profile.edgeVoice.includes('Premwadee') ? 'หญิง' : 'ชาย'} • ${profile.label})`;
+
+  return {
+    segments,
+    totalDuration: cursorSec,
+    beatStartSec,
+    profile,
+    engine: actualEngine,
+    voiceLabel
+  };
 }
 
 async function listCustomMusicTracks() {
@@ -1935,19 +1991,21 @@ async function renderEditorialCinemaReelMp4({
   const fps = REEL_FPS;
 
   try {
-    // 1) สร้างเสียงพากย์ต่อเนื่อง 1 บทความก่อน (ถ้าเป็นโหมด voiceover) เพื่อปรับความยาวคลิปให้พูดจบครบไม่โดนตัดกลางคำ
-    let voPath = null;
-    let voDuration = 0;
+    // 1) สร้างเสียงพากย์ทีละจังหวะพร้อมเว้นลมหายใจจริง (ถ้าเป็นโหมด voiceover) + ซิงก์เวลาขึ้นข้อความ
+    let voSegments = [];
+    let voTotalDuration = 0;
+    let beatStartSec = { 1: 0.45, 2: 1.55, 3: lengthTier.id === 'long' ? 4.8 : 4.0 };
     let voProfile = getVoiceProfileForTheme(themeId);
     let voiceLabel = 'ไม่มีเสียงคนพูด (Music + Ambience)';
     let voiceEngine = 'none';
 
     if (audioMode === 'voiceover') {
-      const voRes = await synthesizeContinuousEssayVoiceover(essayData, tmpDir, themeId, daySeed + reelIndex);
-      voPath = voRes.voPath;
-      voDuration = voRes.voDuration;
+      const voRes = await synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, daySeed + reelIndex);
+      voSegments = voRes.segments || [];
+      voTotalDuration = voRes.totalDuration || 0;
       voProfile = voRes.profile || voProfile;
-      if (voPath) {
+      if (voSegments.length > 0) {
+        beatStartSec = voRes.beatStartSec;
         voiceLabel = voRes.voiceLabel;
         voiceEngine = voRes.engine;
       } else {
@@ -1955,9 +2013,10 @@ async function renderEditorialCinemaReelMp4({
       }
     }
 
-    // คำนวณความยาวคลิปจริง (15-24 วินาที ตามความยาวบทความและเสียงพากย์)
-    const clipDurationSec = voPath && voDuration > 1
-      ? Math.max(lengthTier.targetSec, Math.min(24, Math.ceil(voDuration + 2.2)))
+    // คำนวณความยาวคลิปจริง (15-36 วินาที เพื่อให้เสียงอ่านช้า ละเมียด จบครบทุกคำพร้อมดนตรีปิดท้าย 2 วิ)
+    const hasVo = voSegments.length > 0;
+    const clipDurationSec = hasVo && voTotalDuration > 1
+      ? Math.max(lengthTier.targetSec, Math.min(36, Math.ceil(voTotalDuration + 2.0)))
       : lengthTier.targetSec;
     const durStr = String(clipDurationSec);
     const fadeOutStart = (clipDurationSec - 0.85).toFixed(2);
@@ -2048,7 +2107,7 @@ async function renderEditorialCinemaReelMp4({
     }
 
     // ภาพหน้าปกบนหน้าแอพ
-    const badgeText = voPath
+    const badgeText = hasVo
       ? `▶ ${writingStyle.label} ${clipDurationSec}s • 🎙️`
       : `▶ ${writingStyle.label} ${clipDurationSec}s • ♫`;
     await page.setContent(
@@ -2176,15 +2235,21 @@ async function renderEditorialCinemaReelMp4({
       customMusicIdx = nextIdx++;
     }
 
-    let voInputIdx = null;
-    if (voPath) {
-      stage2Inputs.push('-i', voPath);
-      voInputIdx = nextIdx++;
+    const voInputRefs = [];
+    for (const seg of voSegments) {
+      stage2Inputs.push('-i', seg.path);
+      voInputRefs.push({ idx: nextIdx++, delayMs: seg.delayMs });
     }
 
-    const b3Start = voPath && voDuration > 6
-      ? Math.min(clipDurationSec - 4.5, Math.max(3.6, voDuration * 0.48)).toFixed(2)
-      : (lengthTier.id === 'long' ? '4.80' : '4.00');
+    const b1Start = Math.max(0.40, beatStartSec[1] || 0.45).toFixed(2);
+    const b1BlurOut = (parseFloat(b1Start) + 0.45).toFixed(2);
+    const b1SharpIn = (parseFloat(b1Start) + 0.25).toFixed(2);
+
+    const b2Start = Math.min(clipDurationSec - 5.0, Math.max(parseFloat(b1Start) + 1.0, beatStartSec[2] || 1.55)).toFixed(2);
+    const b2BlurOut = (parseFloat(b2Start) + 0.45).toFixed(2);
+    const b2SharpIn = (parseFloat(b2Start) + 0.25).toFixed(2);
+
+    const b3Start = Math.min(clipDurationSec - 3.2, Math.max(parseFloat(b2Start) + 1.2, beatStartSec[3] || 4.40)).toFixed(2);
     const b3BlurOut = (parseFloat(b3Start) + 0.45).toFixed(2);
     const b3SharpIn = (parseFloat(b3Start) + 0.25).toFixed(2);
 
@@ -2193,17 +2258,17 @@ async function renderEditorialCinemaReelMp4({
       '[1:v]format=rgba,fade=t=in:st=0.25:d=0.7:alpha=1[ch]',
       '[b0][ch]overlay=0:0:shortest=1[v0]',
 
-      // Beat 1: หัวข้อบทความ (เริ่ม 0.45s ลอยขึ้น + Focus Pull)
-      '[2:v]format=rgba,fade=t=in:st=0.45:d=0.45:alpha=1,fade=t=out:st=0.90:d=0.55:alpha=1[b1b]',
-      '[3:v]format=rgba,fade=t=in:st=0.70:d=0.65:alpha=1[b1s]',
-      `[v0][b1b]overlay=x=0:y='24*(1-min(max(t-0.45,0)/0.95,1))':shortest=1[v1a]`,
-      `[v1a][b1s]overlay=x=0:y='24*(1-min(max(t-0.45,0)/0.95,1))':shortest=1[v1]`,
+      // Beat 1: หัวข้อบทความ (ซิงก์ตรงเสียงอ่าน + Focus Pull)
+      `[2:v]format=rgba,fade=t=in:st=${b1Start}:d=0.45:alpha=1,fade=t=out:st=${b1BlurOut}:d=0.55:alpha=1[b1b]`,
+      `[3:v]format=rgba,fade=t=in:st=${b1SharpIn}:d=0.65:alpha=1[b1s]`,
+      `[v0][b1b]overlay=x=0:y='24*(1-min(max(t-${b1Start},0)/0.95,1))':shortest=1[v1a]`,
+      `[v1a][b1s]overlay=x=0:y='24*(1-min(max(t-${b1Start},0)/0.95,1))':shortest=1[v1]`,
 
-      // Beat 2: ย่อหน้าแรก (เริ่ม 1.45s ลอยขึ้น + Focus Pull อยู่ค้างจนจบคลิป)
-      '[4:v]format=rgba,fade=t=in:st=1.45:d=0.45:alpha=1,fade=t=out:st=1.90:d=0.55:alpha=1[b2b]',
-      '[5:v]format=rgba,fade=t=in:st=1.70:d=0.70:alpha=1[b2s]',
-      `[v1][b2b]overlay=x=0:y='24*(1-min(max(t-1.45,0)/1.0,1))':shortest=1[v2a]`,
-      `[v2a][b2s]overlay=x=0:y='24*(1-min(max(t-1.45,0)/1.0,1))':shortest=1[v2]`
+      // Beat 2: ย่อหน้าแรก (ซิงก์ตรงเสียงอ่าน + อยู่ค้างจนจบคลิป)
+      `[4:v]format=rgba,fade=t=in:st=${b2Start}:d=0.45:alpha=1,fade=t=out:st=${b2BlurOut}:d=0.55:alpha=1[b2b]`,
+      `[5:v]format=rgba,fade=t=in:st=${b2SharpIn}:d=0.70:alpha=1[b2s]`,
+      `[v1][b2b]overlay=x=0:y='24*(1-min(max(t-${b2Start},0)/1.0,1))':shortest=1[v2a]`,
+      `[v2a][b2s]overlay=x=0:y='24*(1-min(max(t-${b2Start},0)/1.0,1))':shortest=1[v2]`
     ];
 
     if (hasBeat3) {
@@ -2219,9 +2284,8 @@ async function renderEditorialCinemaReelMp4({
       );
     }
 
-    // STUDIO CINEMA AUDIO MASTERING + AUTO SIDECHAIN DUCKING
+    // STUDIO CINEMA AUDIO MASTERING + AUTO SIDECHAIN DUCKING (Beat-Synced Multi-Segment)
     const audioGraph = [];
-    const hasVo = voInputIdx !== null;
 
     if (customMusicIdx !== null) {
       audioGraph.push(
@@ -2231,19 +2295,30 @@ async function renderEditorialCinemaReelMp4({
       );
     } else {
       audioGraph.push(
-        `[${soundtrackIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,lowpass=f=3800,volume=${hasVo ? 0.82 : 0.96}[bgm_full]`
+        `[${soundtrackIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,lowpass=f=3800,volume=${hasVo ? 0.84 : 0.96}[bgm_full]`
       );
     }
 
     if (!hasVo) {
       audioGraph.push(`[bgm_full]alimiter=limit=0.93[aout]`);
     } else {
-      const voTrimEnd = Math.max(4, clipDurationSec - 0.6).toFixed(2);
-      const voFadeOutSt = Math.max(3, clipDurationSec - 1.1).toFixed(2);
+      const segLabels = [];
+      for (let k = 0; k < voInputRefs.length; k++) {
+        const { idx, delayMs } = voInputRefs[k];
+        audioGraph.push(
+          `[${idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,afade=t=in:st=0:d=0.04,adelay=${delayMs}|${delayMs},apad=whole_dur=${durStr},atrim=0:${durStr},asetpts=PTS-STARTPTS[voseg${k}]`
+        );
+        segLabels.push(`[voseg${k}]`);
+      }
+
+      const voCombine = segLabels.length === 1
+        ? `${segLabels[0]}anull[vo_raw]`
+        : `${segLabels.join('')}amix=inputs=${segLabels.length}:duration=first:dropout_transition=0:normalize=0[vo_raw]`;
+
       audioGraph.push(
-        `[${voInputIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${voTrimEnd},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.05,afade=t=out:st=${voFadeOutSt}:d=0.40,adelay=500|500,apad=whole_dur=${durStr},atrim=0:${durStr},asetpts=PTS-STARTPTS[vo_raw]`,
+        voCombine,
         `[vo_raw]${voProfile.eqChain},acompressor=threshold=-18dB:ratio=3:attack=8:release=120:makeup=3,aecho=0.88:0.9:26:0.07,volume=1.28,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[vo_out][vo_sc]`,
-        `[bgm_full][vo_sc]sidechaincompress=threshold=0.025:ratio=6:attack=25:release=420:makeup=1[bgm_ducked]`,
+        `[bgm_full][vo_sc]sidechaincompress=threshold=0.022:ratio=6:attack=25:release=480:makeup=1[bgm_ducked]`,
         `[bgm_ducked][vo_out]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.93[aout]`
       );
     }

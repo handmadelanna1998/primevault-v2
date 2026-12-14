@@ -294,6 +294,64 @@
       background: var(--soft); border: 1px solid var(--border);
       display: flex; flex-direction: column; gap: 10px;
     }
+
+    /* Native Daily Reels Library */
+    .daily-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 16px;
+    }
+    .daily-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 6px 18px rgba(34, 31, 28, 0.05);
+    }
+    .daily-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      background: #0d0d10;
+      overflow: hidden;
+    }
+    .daily-media img, .daily-media video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .daily-play-mask {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(0, 0, 0, 0.25); cursor: pointer; transition: 0.15s;
+    }
+    .daily-play-mask:hover { background: rgba(0, 0, 0, 0.42); }
+    .daily-play-circle {
+      width: 66px; height: 66px; border-radius: 50%;
+      background: rgba(200, 90, 50, 0.94); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; padding-left: 4px;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .daily-badge {
+      position: absolute; top: 10px; right: 10px; z-index: 10;
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      color: #fff; background: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .daily-badge.posted { background: var(--success); }
+    .daily-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .daily-title { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .daily-caption {
+      font-size: 12px; color: var(--muted); line-height: 1.55;
+      max-height: 92px; overflow-y: auto; white-space: pre-wrap;
+      background: #fff; border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 11px;
+    }
+    .daily-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+    .daily-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -303,27 +361,54 @@
       <div class="brand-icon"><img src="./icon-512.png" alt="Logo" onerror="this.style.display='none'" /></div>
       <div>
         <div class="brand-title">🎬 สตูดิโอ Reels &amp; คลังวิดีโอพื้นหลัง</div>
-        <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. V6 CINEMA VOICE PRO STUDIO (9:16)</div>
+        <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. V7.1 REELS LIBRARY &amp; STUDIO (9:16)</div>
       </div>
     </div>
     <a class="btn-back" href="./index.html">← กลับหน้าคิวอัตโนมัติ</a>
   </div>
 
-  <!-- สลับระหว่าง 2 โหมด -->
+  <!-- สลับระหว่าง 3 โหมด -->
   <div class="main-tabs">
-    <button class="main-tab-btn active" data-maintab="studio" type="button">
-      <span>🎬 สร้างคลิป Reels เองทันที</span>
+    <button class="main-tab-btn active" data-maintab="daily" type="button">
+      <span>📥 คลิป Reels รายวัน (พร้อมโพสต์)</span>
+      <span class="tab-count" id="dailyCountBadge">0 คลิป</span>
+    </button>
+    <button class="main-tab-btn" data-maintab="studio" type="button">
+      <span>🎬 สร้างคลิป Reels เอง</span>
     </button>
     <button class="main-tab-btn" data-maintab="vault" type="button">
-      <span>☁️ คลังวิดีโอพื้นหลัง (สำหรับระบบอัตโนมัติ)</span>
+      <span>☁️ อัปโหลดวิดีโอพื้นหลัง</span>
       <span class="tab-count" id="vaultCountBadge">0 คลิป</span>
     </button>
   </div>
 
   <!-- ===================================================================== -->
+  <!-- แท็บ 0 (หน้าแรก): คลังคลิป Reels อัตโนมัติรายวัน (กดเล่น + โหลด .MP4 + ก๊อปแคปชัน) -->
+  <!-- ===================================================================== -->
+  <div id="tabDaily" class="vault-wrap">
+    <div class="panel">
+      <div class="vault-header">
+        <div>
+          <h2 style="font-size:18px; font-weight:600;">📥 คลิป Reels อัตโนมัติพร้อมโพสต์ (วันละ 3 คลิป)</h2>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">
+            คลิปที่ระบบสร้างให้ทุกเช้าจะรวมอยู่ที่นี่ กด <strong>▶ เล่นคลิป</strong>, <strong>⬇ ดาวน์โหลดวิดีโอ .MP4</strong> และ <strong>📋 คัดลอกแคปชัน</strong> ไปโพสต์ได้ทันทีโดยไม่ต้องเข้า Supabase
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="dailyDateSelect" style="width:auto; min-width:170px;"></select>
+          <button id="refreshDailyBtn" class="btn-outline" type="button">🔄 รีเฟรชคลิป</button>
+        </div>
+      </div>
+
+      <div id="dailyStatusBox" class="alert-box">⏳ กำลังโหลดคลิป Reels อัตโนมัติจาก Supabase...</div>
+      <div id="dailyReelsGrid" class="daily-grid"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- แท็บ 1: สตูดิโอสร้างคลิป Reels เองทันที -->
   <!-- ===================================================================== -->
-  <div id="tabStudio" class="layout">
+  <div id="tabStudio" class="layout hidden">
     <div class="panel">
       <div class="sec-label">
         <span>1. เลือกวิดีโอหรือภาพพื้นหลัง</span>
@@ -567,6 +652,7 @@
     // =========================================================================
     // TAB SWITCHER
     // =========================================================================
+    const tabDaily = document.getElementById('tabDaily');
     const tabStudio = document.getElementById('tabStudio');
     const tabVault = document.getElementById('tabVault');
     document.querySelectorAll('.main-tab-btn').forEach((btn) => {
@@ -574,8 +660,10 @@
         document.querySelectorAll('.main-tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const target = btn.dataset.maintab;
+        tabDaily.classList.toggle('hidden', target !== 'daily');
         tabStudio.classList.toggle('hidden', target !== 'studio');
         tabVault.classList.toggle('hidden', target !== 'vault');
+        if (target === 'daily') loadDailyAutoReels();
         if (target === 'vault') loadVaultVideos();
       });
     });
@@ -1780,16 +1868,327 @@
       loadVaultVideos();
     });
 
+    // =========================================================================
+    // PART 3: NATIVE DAILY AUTO REELS LIBRARY (Play + Download .MP4 + Copy Caption + Mark Posted)
+    // =========================================================================
+    const dailyCountBadge = document.getElementById('dailyCountBadge');
+    const dailyStatusBox = document.getElementById('dailyStatusBox');
+    const dailyDateSelect = document.getElementById('dailyDateSelect');
+    const dailyReelsGrid = document.getElementById('dailyReelsGrid');
+    const refreshDailyBtn = document.getElementById('refreshDailyBtn');
+
+    const DAILY_AUDIO_TAGS = ['vo', 'rain', 'ocean', 'vinyl', 'forest', 'fireplace'];
+    let allDailyReelRows = [];
+    const dailyFolderCache = new Map();
+    const dailyMp4Cache = new Map();
+
+    function triggerDirectMp4Download(mp4Url, filename) {
+      const sep = mp4Url.includes('?') ? '&' : '?';
+      const dlUrl = mp4Url + sep + 'download=' + encodeURIComponent(filename || 'dearlife-reel.mp4');
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = filename || 'dearlife-reel.mp4';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function probeHeadOk(url) {
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function resolveDailyMp4(coverUrl) {
+      const cleanUrl = String(coverUrl || '').split('?')[0];
+      if (!cleanUrl) return null;
+      if (dailyMp4Cache.has(cleanUrl)) return dailyMp4Cache.get(cleanUrl);
+
+      const marker = '/quote-images/';
+      const idx = cleanUrl.indexOf(marker);
+      if (idx === -1) return null;
+      const base = cleanUrl.slice(0, idx + marker.length);
+      const rel = cleanUrl.slice(idx + marker.length);
+      const slash = rel.indexOf('/');
+      if (slash === -1) return null;
+      const dateFolder = rel.slice(0, slash);
+      const fname = rel.slice(slash + 1);
+
+      // 1) V7 direct 1-to-1: pro-reel-1-slot-7-vo-9047-cover.jpg -> pro-reel-1-slot-7-vo-9047.mp4
+      if (fname.toLowerCase().endsWith('-cover.jpg')) {
+        const directName = fname.slice(0, -10) + '.mp4';
+        const directUrl = base + dateFolder + '/' + directName;
+        if (await probeHeadOk(directUrl)) {
+          const out = { url: directUrl, filename: dateFolder + '-' + directName };
+          dailyMp4Cache.set(cleanUrl, out);
+          return out;
+        }
+      }
+
+      // 2) V4-V6 format: ...-cover-ZZZZ.jpg
+      const cIdx = fname.indexOf('-cover-');
+      if (cIdx !== -1) {
+        const prefix = fname.slice(0, cIdx);
+        const ts = fname.slice(cIdx + 7).replace(/\.jpe?g$/i, '');
+
+        if (prefix.toLowerCase().startsWith('ig-reel-')) {
+          const url = base + dateFolder + '/' + prefix + '-' + ts + '.mp4';
+          const out = { url, filename: dateFolder + '-' + prefix + '.mp4' };
+          dailyMp4Cache.set(cleanUrl, out);
+          return out;
+        }
+
+        // Check via Supabase Storage list
+        if (sbClient) {
+          let list = dailyFolderCache.get(dateFolder);
+          if (!list) {
+            const { data } = await sbClient.storage.from('quote-images').list(dateFolder, { limit: 100 });
+            list = Array.isArray(data) ? data : [];
+            if (list.length > 0) dailyFolderCache.set(dateFolder, list);
+          }
+          const picked =
+            list.find((f) => f.name && f.name.startsWith(prefix + '-') && f.name.endsWith('-' + ts + '.mp4')) ||
+            list.find((f) => f.name && f.name.startsWith(prefix + '-') && f.name.endsWith('.mp4'));
+          if (picked) {
+            const out = { url: base + dateFolder + '/' + picked.name, filename: dateFolder + '-' + picked.name };
+            dailyMp4Cache.set(cleanUrl, out);
+            return out;
+          }
+        }
+
+        // Fallback HEAD probe across 6 audio tags
+        const results = await Promise.all(
+          DAILY_AUDIO_TAGS.map(async (tag) => {
+            const cand = prefix + '-' + tag + '-' + ts + '.mp4';
+            const url = base + dateFolder + '/' + cand;
+            return (await probeHeadOk(url)) ? { url, filename: dateFolder + '-' + cand } : null;
+          })
+        );
+        const found = results.find(Boolean);
+        if (found) {
+          dailyMp4Cache.set(cleanUrl, found);
+          return found;
+        }
+      }
+      return null;
+    }
+
+    function renderDailyReelsForDate(targetDate) {
+      const rows = targetDate
+        ? allDailyReelRows.filter((r) => r.drop_date === targetDate)
+        : allDailyReelRows;
+
+      dailyCountBadge.textContent = `${rows.length} คลิป`;
+
+      if (rows.length === 0) {
+        dailyReelsGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--muted);font-size:14px;">ยังไม่มีคลิป Reels ในวันที่เลือก</div>`;
+        return;
+      }
+
+      dailyReelsGrid.innerHTML = '';
+      for (const row of rows) {
+        const isPosted = row.status === 'posted';
+        const card = document.createElement('div');
+        card.className = 'daily-card';
+
+        const media = document.createElement('div');
+        media.className = 'daily-media';
+
+        const badge = document.createElement('div');
+        badge.className = 'daily-badge' + (isPosted ? ' posted' : '');
+        badge.textContent = isPosted ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
+        media.appendChild(badge);
+
+        const img = document.createElement('img');
+        img.src = row.image_url || '';
+        img.alt = row.title || 'Reel Cover';
+        media.appendChild(img);
+
+        const mask = document.createElement('div');
+        mask.className = 'daily-play-mask';
+        mask.innerHTML = `<div class="daily-play-circle">▶</div><div style="color:#fff;font-size:12px;font-weight:600;background:rgba(0,0,0,0.62);padding:4px 12px;border-radius:999px;">กดเพื่อเล่นวิดีโอพร้อมเสียง</div>`;
+        mask.addEventListener('click', async () => {
+          mask.innerHTML = `<div style="color:#fff;font-size:13px;background:rgba(0,0,0,0.75);padding:8px 16px;border-radius:999px;">⏳ กำลังโหลดวิดีโอ .MP4...</div>`;
+          const info = await resolveDailyMp4(row.image_url);
+          if (!info) {
+            mask.innerHTML = `<div style="color:#fff;font-size:12px;background:rgba(192,57,43,0.92);padding:8px 14px;border-radius:999px;">ไม่พบไฟล์ .mp4 ของคลิปนี้</div>`;
+            return;
+          }
+          const vid = document.createElement('video');
+          vid.src = info.url;
+          vid.poster = row.image_url || '';
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.autoplay = true;
+          img.remove();
+          mask.remove();
+          media.appendChild(vid);
+        });
+        media.appendChild(mask);
+
+        const body = document.createElement('div');
+        body.className = 'daily-body';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'daily-title';
+        titleEl.textContent = row.title || `Reels สล็อต ${row.slot_number}`;
+
+        const capEl = document.createElement('div');
+        capEl.className = 'daily-caption';
+        capEl.textContent = row.caption_ready || row.body || '(ไม่มีแคปชัน)';
+
+        const actions = document.createElement('div');
+        actions.className = 'daily-actions';
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'btn-export';
+        dlBtn.style.cssText = 'padding:10px 14px;font-size:13px;width:100%;';
+        dlBtn.textContent = '⬇ ดาวน์โหลดวิดีโอ .MP4';
+        dlBtn.addEventListener('click', async () => {
+          dlBtn.disabled = true;
+          const orig = dlBtn.textContent;
+          dlBtn.textContent = '⏳ กำลังเตรียมไฟล์ .MP4...';
+          try {
+            const info = await resolveDailyMp4(row.image_url);
+            if (!info) throw new Error('ไม่พบไฟล์ .mp4 ใน Supabase Storage');
+            triggerDirectMp4Download(info.url, info.filename);
+            dlBtn.textContent = '✅ เริ่มดาวน์โหลดแล้ว!';
+            setTimeout(() => { dlBtn.textContent = orig; }, 2200);
+          } catch (err) {
+            alert('ดาวน์โหลดไม่สำเร็จ: ' + err.message);
+            dlBtn.textContent = orig;
+          } finally {
+            dlBtn.disabled = false;
+          }
+        });
+
+        const rowBtns = document.createElement('div');
+        rowBtns.className = 'daily-row';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-outline';
+        copyBtn.textContent = '📋 คัดลอกแคปชัน';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(row.caption_ready || row.body || '');
+            copyBtn.textContent = '✅ คัดลอกแล้ว!';
+            setTimeout(() => { copyBtn.textContent = '📋 คัดลอกแคปชัน'; }, 2000);
+          } catch {
+            alert('คัดลอกไม่สำเร็จ');
+          }
+        });
+
+        const markBtn = document.createElement('button');
+        markBtn.type = 'button';
+        markBtn.className = 'btn-outline';
+        markBtn.textContent = isPosted ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
+        if (isPosted) {
+          markBtn.style.borderColor = '#2c7a5b';
+          markBtn.style.color = '#2c7a5b';
+        }
+        markBtn.addEventListener('click', async () => {
+          if (!sbClient) return;
+          const next = row.status === 'posted' ? 'ready' : 'posted';
+          markBtn.disabled = true;
+          const { error } = await sbClient.from('daily_drops').update({ status: next }).eq('id', row.id);
+          markBtn.disabled = false;
+          if (!error) {
+            row.status = next;
+            const postedNow = next === 'posted';
+            badge.className = 'daily-badge' + (postedNow ? ' posted' : '');
+            badge.textContent = postedNow ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
+            markBtn.textContent = postedNow ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
+            markBtn.style.borderColor = postedNow ? '#2c7a5b' : '';
+            markBtn.style.color = postedNow ? '#2c7a5b' : '';
+          } else {
+            alert('อัปเดตสถานะไม่สำเร็จ: ' + error.message);
+          }
+        });
+
+        rowBtns.appendChild(copyBtn);
+        rowBtns.appendChild(markBtn);
+        actions.appendChild(dlBtn);
+        actions.appendChild(rowBtns);
+
+        body.appendChild(titleEl);
+        body.appendChild(capEl);
+        body.appendChild(actions);
+
+        card.appendChild(media);
+        card.appendChild(body);
+        dailyReelsGrid.appendChild(card);
+      }
+    }
+
+    async function loadDailyAutoReels(force = false) {
+      if (force) {
+        dailyFolderCache.clear();
+        dailyMp4Cache.clear();
+      }
+      if (!sbClient && !initSupabaseClient()) {
+        dailyStatusBox.classList.remove('ok');
+        dailyStatusBox.textContent = '⚠️ ยังไม่ได้เชื่อมต่อ Supabase — กดรันคำสั่ง node automation/add-reel-menu.mjs หรือไปที่แท็บ "อัปโหลดวิดีโอพื้นหลัง" เพื่อกรอกค่าเชื่อมต่อครับ';
+        return;
+      }
+
+      dailyStatusBox.textContent = '⏳ กำลังโหลดรายการคลิป Reels อัตโนมัติ...';
+      const { data, error } = await sbClient
+        .from('daily_drops')
+        .select('id, drop_date, slot_number, title, body, caption_ready, template_style, image_path, image_url, status')
+        .order('drop_date', { ascending: false })
+        .order('slot_number', { ascending: true })
+        .limit(120);
+
+      if (error) {
+        dailyStatusBox.classList.remove('ok');
+        dailyStatusBox.textContent = `❌ โหลดรายการคลิปไม่สำเร็จ: ${error.message} (กรุณาล็อกอินที่หน้าหลักก่อนครับ)`;
+        return;
+      }
+
+      allDailyReelRows = (data || []).filter((r) => {
+        const style = String(r.template_style || '').toLowerCase();
+        const img = String(r.image_url || r.image_path || '').toLowerCase();
+        return style.startsWith('ig-reel') || img.includes('-reel-');
+      });
+
+      const dates = [...new Set(allDailyReelRows.map((r) => r.drop_date).filter(Boolean))];
+      if (dates.length === 0) {
+        dailyDateSelect.innerHTML = '<option value="">ยังไม่มีคลิป Reels</option>';
+        dailyStatusBox.classList.remove('ok');
+        dailyStatusBox.textContent = 'ยังไม่พบคลิป Reels ในระบบ — หลัง GitHub Actions รันตอน 06:00 น. คลิปจะมาแสดงที่นี่อัตโนมัติครับ';
+        renderDailyReelsForDate('');
+        return;
+      }
+
+      const prevSelected = dailyDateSelect.value;
+      const activeDate = dates.includes(prevSelected) ? prevSelected : dates[0];
+      dailyDateSelect.innerHTML = dates
+        .map((d, i) => `<option value="${d}">${i === 0 ? 'ล่าสุด: ' : ''}${d}</option>`)
+        .join('');
+      dailyDateSelect.value = activeDate;
+
+      dailyStatusBox.classList.add('ok');
+      dailyStatusBox.textContent = `✅ พบคลิป Reels ทั้งหมด ${allDailyReelRows.length} คลิป (${dates.length} วัน) • แสดงวันที่ ${activeDate} พร้อมกดเล่นและดาวน์โหลด .MP4 ได้ทันที`;
+      renderDailyReelsForDate(activeDate);
+    }
+
+    dailyDateSelect.addEventListener('change', () => renderDailyReelsForDate(dailyDateSelect.value));
+    refreshDailyBtn.addEventListener('click', () => loadDailyAutoReels(true));
+
     (async () => {
       await Promise.all([loadLogo(), document.fonts.ready]);
       initSupabaseClient();
+      loadDailyAutoReels().catch(() => {});
       loadVaultVideos().catch(() => {});
       await loadRandomScenic();
       drawFrame(2.5);
     })();
   </script>
-<!-- Dear Life Reels UI Patch -->
-<script src="./dearlife-reels-ui.js?v=70"></script>
-<!-- /Dear Life Reels UI Patch -->
 </body>
 </html>
