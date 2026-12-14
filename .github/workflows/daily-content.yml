@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 9 สล็อต: FB 3 + IG 3 + Pro Cinema Reels 3 คลิป 15 วิ)'
+        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 9 สล็อต: FB 3 + IG 3 + Editorial Cinema Reels 3 คลิป (1 บทความ/คลิป))'
         required: false
         default: ''
       force_regenerate:
@@ -53,13 +53,14 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate Daily Content (FB 3 + IG 3 + V6 Pro Cinema Voice Reels 3x15s)
+      - name: Generate Daily Content (FB 3 + IG 3 + V7 Editorial Cinema Reels)
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVENLABS_MODEL: ${{ vars.ELEVENLABS_MODEL || 'eleven_multilingual_v2' }}
           ELEVENLABS_VOICE_OVERRIDE: ${{ vars.ELEVENLABS_VOICE_OVERRIDE || '' }}

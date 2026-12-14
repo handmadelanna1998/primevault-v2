@@ -95,9 +95,6 @@
     ta.remove();
   }
 
-  // =========================================================================
-  // 1) SUPABASE STORAGE & DB HELPERS (จับคู่ไฟล์ .mp4 3 ชั้น ไม่มีพลาด)
-  // =========================================================================
   async function listDateFolderFiles(dateFolder) {
     if (folderCache.has(dateFolder)) return folderCache.get(dateFolder);
     const cfg = getSupabaseConfig();
@@ -149,6 +146,7 @@
     const dateFolder = relPath.slice(0, slashIdx);
     const filename = relPath.slice(slashIdx + 1);
 
+    // V7 Direct 1-to-1 Match: ...-cover.jpg -> ....mp4
     if (filename.toLowerCase().endsWith('-cover.jpg')) {
       const directName = filename.slice(0, -10) + '.mp4';
       const directUrl = base + dateFolder + '/' + directName;
@@ -185,7 +183,6 @@
       return res;
     }
 
-    // Fallback ทดสอบลิงก์สาธารณะทั้ง 6 แท็กเสียงพร้อมกัน (ไม่ต้องใช้สิทธิ์ List)
     const probes = AUDIO_TAGS.map(async (tag) => {
       const fname = prefix + '-' + tag + '-' + ts + '.mp4';
       const url = base + dateFolder + '/' + fname;
@@ -198,7 +195,6 @@
       mp4ResolveCache.set(cleanUrl, found);
       return found;
     }
-
     return null;
   }
 
@@ -209,12 +205,7 @@
     try {
       const res = await fetch(
         cfg.url + '/rest/v1/daily_drops?select=id,drop_date,slot_number,title,body,caption_ready,template_style,image_path,image_url,status&order=drop_date.desc,slot_number.asc&limit=120',
-        {
-          headers: {
-            apikey: cfg.anonKey,
-            Authorization: 'Bearer ' + token
-          }
-        }
+        { headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + token } }
       );
       if (!res.ok) return [];
       const rows = await res.json();
@@ -250,9 +241,6 @@
     }
   }
 
-  // =========================================================================
-  // 2) INJECT STYLES
-  // =========================================================================
   function injectStyles() {
     if (document.getElementById('dl-reels-ui-styles')) return;
     const style = document.createElement('style');
@@ -304,9 +292,6 @@
     document.head.appendChild(style);
   }
 
-  // =========================================================================
-  // 3) NATIVE 5-TAB MENU (มือถือ 5 ช่องด้านล่าง + คอมแถบซ้าย)
-  // =========================================================================
   function replaceButtonLabel(el, newLabel) {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let targetNode = null;
@@ -397,9 +382,6 @@
     }
   }
 
-  // =========================================================================
-  // 4) เพิ่มปุ่ม "▶ ดูคลิป" และ "⬇ โหลด .MP4" บนการ์ดและป๊อปอัป Reels
-  // =========================================================================
   function enhanceReelCardImages() {
     const imgs = document.querySelectorAll('img[src*="-reel-"][src*="-cover"]');
     imgs.forEach((img) => {
@@ -485,9 +467,6 @@
     });
   }
 
-  // =========================================================================
-  // 5) กล่อง "🎬 คลิป Reels อัตโนมัติพร้อมโพสต์" บนหน้าแอพ (เล่นคลิป + โหลด .MP4 + คัดลอกแคปชัน + ติ๊กโพสต์แล้ว)
-  // =========================================================================
   function buildReelCardElement(row) {
     const card = document.createElement('div');
     card.className = 'dl-rcard';

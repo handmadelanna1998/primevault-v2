@@ -627,5 +627,16 @@
   <script src="./js/config.js"></script>
   <script src="./js/studio.js"></script>
   <script src="./js/app.js"></script>
+
+
+
+
+
+
+
+<!-- Dear Life Reels UI Patch -->
+<script src="./supabase-config.js?v=62"></script>
+<script src="./dearlife-reels-ui.js?v=62"></script>
+<!-- /Dear Life Reels UI Patch -->
 </body>
 </html>
