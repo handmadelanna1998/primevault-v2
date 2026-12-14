@@ -635,8 +635,8 @@
 
 
 <!-- Dear Life Reels UI Patch -->
-<script src="./supabase-config.js?v=70"></script>
-<script src="./dearlife-reels-ui.js?v=70"></script>
+<script src="./supabase-config.js?v=71"></script>
+<script src="./dearlife-reels-ui.js?v=71"></script>
 <!-- /Dear Life Reels UI Patch -->
 </body>
 </html>

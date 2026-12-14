@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Charmonman:wght@400;700&family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@300;400;500;600&family=Mitr:wght@400;500&family=Noto+Serif+Thai:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;600&family=Sriracha&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js" onerror="window.DEARLIFE_SUPABASE_CONFIG={}"></script>
+  <script src="./supabase-config.js?v=72" onerror="window.DEARLIFE_SUPABASE_CONFIG={}"></script>
   <style>
     :root {
       --bg: #f5f0e6;
@@ -361,7 +361,7 @@
       <div class="brand-icon"><img src="./icon-512.png" alt="Logo" onerror="this.style.display='none'" /></div>
       <div>
         <div class="brand-title">🎬 สตูดิโอ Reels &amp; คลังวิดีโอพื้นหลัง</div>
-        <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. V7.1 REELS LIBRARY &amp; STUDIO (9:16)</div>
+        <div class="brand-sub">เขียนถึงชีวิต — DEAR LIFE. V7.2 REELS LIBRARY &amp; STUDIO (9:16)</div>
       </div>
     </div>
     <a class="btn-back" href="./index.html">← กลับหน้าคิวอัตโนมัติ</a>
@@ -1922,11 +1922,9 @@
       if (fname.toLowerCase().endsWith('-cover.jpg')) {
         const directName = fname.slice(0, -10) + '.mp4';
         const directUrl = base + dateFolder + '/' + directName;
-        if (await probeHeadOk(directUrl)) {
-          const out = { url: directUrl, filename: dateFolder + '-' + directName };
-          dailyMp4Cache.set(cleanUrl, out);
-          return out;
-        }
+        const out = { url: directUrl, filename: dateFolder + '-' + directName };
+        dailyMp4Cache.set(cleanUrl, out);
+        return out;
       }
 
       // 2) V4-V6 format: ...-cover-ZZZZ.jpg
@@ -2013,7 +2011,7 @@
         mask.innerHTML = `<div class="daily-play-circle">▶</div><div style="color:#fff;font-size:12px;font-weight:600;background:rgba(0,0,0,0.62);padding:4px 12px;border-radius:999px;">กดเพื่อเล่นวิดีโอพร้อมเสียง</div>`;
         mask.addEventListener('click', async () => {
           mask.innerHTML = `<div style="color:#fff;font-size:13px;background:rgba(0,0,0,0.75);padding:8px 16px;border-radius:999px;">⏳ กำลังโหลดวิดีโอ .MP4...</div>`;
-          const info = await resolveDailyMp4(row.image_url);
+          const info = row.direct_mp4_url ? { url: row.direct_mp4_url, filename: (row.drop_date || 'reel') + '-' + (row.storage_name || 'video.mp4') } : await resolveDailyMp4(row.image_url);
           if (!info) {
             mask.innerHTML = `<div style="color:#fff;font-size:12px;background:rgba(192,57,43,0.92);padding:8px 14px;border-radius:999px;">ไม่พบไฟล์ .mp4 ของคลิปนี้</div>`;
             return;
@@ -2054,7 +2052,7 @@
           const orig = dlBtn.textContent;
           dlBtn.textContent = '⏳ กำลังเตรียมไฟล์ .MP4...';
           try {
-            const info = await resolveDailyMp4(row.image_url);
+            const info = row.direct_mp4_url ? { url: row.direct_mp4_url, filename: (row.drop_date || 'reel') + '-' + (row.storage_name || 'video.mp4') } : await resolveDailyMp4(row.image_url);
             if (!info) throw new Error('ไม่พบไฟล์ .mp4 ใน Supabase Storage');
             triggerDirectMp4Download(info.url, info.filename);
             dlBtn.textContent = '✅ เริ่มดาวน์โหลดแล้ว!';
@@ -2157,6 +2155,44 @@
         return style.startsWith('ig-reel') || img.includes('-reel-');
       });
 
+      // Fallback: ถ้ายังดึงจากตาราง daily_drops ไม่ได้ ให้สแกนไฟล์ .mp4 ในโฟลเดอร์วันที่จาก Supabase Storage โดยตรง
+      if (allDailyReelRows.length === 0) {
+        try {
+          const { data: rootFolders } = await sbClient.storage.from('quote-images').list('', { limit: 60 });
+          const dateFolders = (rootFolders || [])
+            .map((f) => f.name)
+            .filter((n) => /^\d{4}-\d{2}-\d{2}$/.test(n))
+            .sort()
+            .reverse()
+            .slice(0, 7);
+
+          for (const d of dateFolders) {
+            const { data: dayFiles } = await sbClient.storage.from('quote-images').list(d, { limit: 100 });
+            const mp4s = (dayFiles || []).filter((f) => f.name && f.name.toLowerCase().endsWith('.mp4'));
+            for (const f of mp4s) {
+              const mp4Url = sbClient.storage.from('quote-images').getPublicUrl(`${d}/${f.name}`).data.publicUrl;
+              const coverCandidate = f.name.replace(/\.mp4$/i, '-cover.jpg');
+              const hasCover = (dayFiles || []).some((x) => x.name === coverCandidate);
+              const coverUrl = hasCover
+                ? sbClient.storage.from('quote-images').getPublicUrl(`${d}/${coverCandidate}`).data.publicUrl
+                : '';
+              allDailyReelRows.push({
+                id: 'storage-' + d + '-' + f.name,
+                drop_date: d,
+                slot_number: 0,
+                title: `🎬 ${f.name}`,
+                body: '',
+                caption_ready: '(ดึงตรงจากคลังไฟล์ Supabase Storage — กดเล่นและดาวน์โหลด .MP4 ได้ทันที)',
+                image_url: coverUrl,
+                direct_mp4_url: mp4Url,
+                storage_name: f.name,
+                status: 'ready'
+              });
+            }
+          }
+        } catch {}
+      }
+
       const dates = [...new Set(allDailyReelRows.map((r) => r.drop_date).filter(Boolean))];
       if (dates.length === 0) {
         dailyDateSelect.innerHTML = '<option value="">ยังไม่มีคลิป Reels</option>';
@@ -2183,6 +2219,7 @@
 
     (async () => {
       await Promise.all([loadLogo(), document.fonts.ready]);
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.update())).catch(() => {}); }
       initSupabaseClient();
       loadDailyAutoReels().catch(() => {});
       loadVaultVideos().catch(() => {});

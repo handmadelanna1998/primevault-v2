@@ -42,7 +42,7 @@ const DEFAULT_TOTAL_SLOTS = 9;
 const REEL_AUDIO_PLAN = ['voiceover', 'ambient-only', 'ambient-only'];
 
 const REEL_DURATION_SEC = 15;
-const REEL_FPS = 30;
+const REEL_FPS = 24;
 
 // โควต้าความยาวบทความ 3 ระดับต่อวัน (สั้น - กลาง - ยาว สลับกัน 1 บทความต่อ 1 คลิป)
 const REEL_LENGTH_TIERS = [
@@ -776,18 +776,28 @@ async function synthesizeSingleBeatAudio(text, outMp3, profile, elevenVoice, use
       return { ok: true, engine: 'elevenlabs', modelId: res.modelId };
     }
   }
-  await execFileAsync('python3', [
-    '-m', 'edge_tts',
-    '--voice', profile.edgeVoice,
-    `--rate=${profile.edgeRate}`,
-    `--pitch=${profile.edgePitch}`,
-    '--text', text,
-    '--write-media', outMp3
-  ], { timeout: 35000 });
 
-  if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 800) {
-    return { ok: true, engine: 'edge-tts', modelId: profile.edgeVoice };
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await execFileAsync('python3', [
+        '-m', 'edge_tts',
+        '--voice', profile.edgeVoice,
+        `--rate=${profile.edgeRate}`,
+        `--pitch=${profile.edgePitch}`,
+        '--text', text,
+        '--write-media', outMp3
+      ], { timeout: 40000 });
+
+      if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 800) {
+        return { ok: true, engine: 'edge-tts', modelId: profile.edgeVoice };
+      }
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await sleep(attempt * 1500);
+    }
   }
+  if (lastErr) throw lastErr;
   return { ok: false };
 }
 
@@ -823,6 +833,7 @@ async function synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, da
   let actualModel = '';
 
   for (let i = 0; i < rawBeats.length; i++) {
+    if (i > 0) await sleep(450);
     const item = rawBeats[i];
     const outMp3 = path.join(tmpDir, `vo_seg_${i + 1}.mp3`);
     let res = { ok: false };
@@ -1784,16 +1795,16 @@ function buildOrganicLivingCameraFilter(motionType, durationSec, fps) {
   const N = Math.round(durationSec * fps);
   // ใช้ภาพ oversample 1920x3414 เพื่อความลื่นระดับกล้อง Gimbal
   if (motionType === 'slow-pull-back') {
-    return `scale=1920:3414,zoompan=z='1.18-0.12*on/${N}':x='(iw-iw/zoom)*(0.52+0.12*sin(PI*on/${N}))':y='(ih-ih/zoom)*(0.50-0.08*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1350:2400,zoompan=z='1.18-0.12*on/${N}':x='(iw-iw/zoom)*(0.52+0.12*sin(PI*on/${N}))':y='(ih-ih/zoom)*(0.50-0.08*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
   }
   if (motionType === 'gentle-drift-right') {
-    return `scale=1920:3414,zoompan=z='1.08+0.09*on/${N}':x='(iw-iw/zoom)*(0.26+0.48*on/${N})':y='(ih-ih/zoom)*(0.48+0.08*sin(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1350:2400,zoompan=z='1.08+0.09*on/${N}':x='(iw-iw/zoom)*(0.26+0.48*on/${N})':y='(ih-ih/zoom)*(0.48+0.08*sin(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
   }
   if (motionType === 'breathing-handheld') {
-    return `scale=1920:3414,zoompan=z='1.06+0.10*on/${N}+0.012*sin(4*PI*on/${N})':x='(iw-iw/zoom)*(0.50+0.20*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.16*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1350:2400,zoompan=z='1.06+0.10*on/${N}+0.012*sin(4*PI*on/${N})':x='(iw-iw/zoom)*(0.50+0.20*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.16*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
   }
   // organic-dolly-in
-  return `scale=1920:3414,zoompan=z='1.04+0.13*on/${N}':x='(iw-iw/zoom)*(0.50+0.14*sin(1.5*PI*on/${N}))':y='(ih-ih/zoom)*(0.54-0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+  return `scale=1350:2400,zoompan=z='1.04+0.13*on/${N}':x='(iw-iw/zoom)*(0.50+0.14*sin(1.5*PI*on/${N}))':y='(ih-ih/zoom)*(0.54-0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
 }
 
 function formatParagraphWithHighlight(text, highlightPhrase, enableHighlight, accentColor) {
@@ -2276,11 +2287,11 @@ async function renderEditorialCinemaReelMp4({
         `[${b3BlurIdx}:v]format=rgba,fade=t=in:st=${b3Start}:d=0.45:alpha=1,fade=t=out:st=${b3BlurOut}:d=0.55:alpha=1[b3b]`,
         `[${b3SharpIdx}:v]format=rgba,fade=t=in:st=${b3SharpIn}:d=0.75:alpha=1[b3s]`,
         `[v2][b3b]overlay=x=0:y='24*(1-min(max(t-${b3Start},0)/1.0,1))':shortest=1[v3a]`,
-        `[v3a][b3s]overlay=x=0:y='24*(1-min(max(t-${b3Start},0)/1.0,1))':shortest=1,fade=t=in:st=0:d=0.45,fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[vout]`
+        `[v3a][b3s]overlay=x=0:y='24*(1-min(max(t-${b3Start},0)/1.0,1))':shortest=1,fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[vout]`
       );
     } else {
       videoGraph.push(
-        `[v2]fade=t=in:st=0:d=0.45,fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[vout]`
+        `[v2]fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[vout]`
       );
     }
 
@@ -2395,7 +2406,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V7 EDITORIAL LIVING CINEMA (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V7.2 EDITORIAL LIVING CINEMA (24fps Fast + Bulletproof Voiceover) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);

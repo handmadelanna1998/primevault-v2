@@ -1,25 +1,25 @@
-const CACHE_NAME = 'dearlife-studio-v7-1';
+const CACHE_NAME = 'dearlife-studio-v7-2';
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((key) => caches.delete(key)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Network-First: ดึงไฟล์ล่าสุดจาก Netlify เสมอ เพื่อให้หน้าเว็บอัปเดตทันทีทั้งคอมและมือถือ
+// Network-First: ดึงไฟล์ล่าสุดจาก Netlify เสมอ ป้องกันค้างเวอร์ชันเก่าทั้งคอมและมือถือ
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-store' })
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
