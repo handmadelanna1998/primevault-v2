@@ -71,7 +71,7 @@ const clientUiBody = String.raw`(function () {
   'use strict';
 
   const REEL_URL = './reel-studio.html';
-  const AUDIO_TAGS = ['vo', 'rain', 'ocean', 'vinyl', 'forest', 'fireplace'];
+  const AUDIO_TAGS = ['vo', 'vo-f', 'vo-m', 'rain', 'ocean', 'vinyl', 'forest', 'fireplace'];
   const FILM_SVG_INNER =
     '<rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"></rect>' +
     '<polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"></polygon>';

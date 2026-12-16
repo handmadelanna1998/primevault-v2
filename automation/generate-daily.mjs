@@ -21,6 +21,8 @@ const ELEVENLABS_API_KEY = (process.env.ELEVENLABS_API_KEY || '').trim();
 const ELEVENLABS_MODEL = (process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2').trim();
 const ELEVENLABS_VOICE_OVERRIDE = (process.env.ELEVENLABS_VOICE_OVERRIDE || '').trim();
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+const GEMINI_TTS_MODEL = (process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts').trim();
+const GEMINI_TTS_VOICE_OVERRIDE = (process.env.GEMINI_TTS_VOICE_OVERRIDE || '').trim();
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
 
@@ -38,8 +40,8 @@ const IG_CAROUSEL_SLOTS = [4, 5, 6];
 const IG_REEL_SLOTS = [7, 8, 9];
 const DEFAULT_TOTAL_SLOTS = 9;
 
-// ตั้งค่าโหมดเสียงของคลิป Reels ทั้ง 3 คลิปต่อวัน ('voiceover' หรือ 'ambient-only')
-const REEL_AUDIO_PLAN = ['voiceover', 'ambient-only', 'ambient-only'];
+// ตั้งค่าโหมดเสียงของคลิป Reels ทั้ง 3 คลิปต่อวัน: หญิงพากย์ 1 + ชายพากย์ 1 + ดนตรีบรรยากาศล้วน 1
+const REEL_AUDIO_PLAN = ['voiceover-female', 'voiceover-male', 'ambient-only'];
 
 const REEL_DURATION_SEC = 15;
 const REEL_FPS = 24;
@@ -557,59 +559,111 @@ function generateCinemaSoundtrackWav(outPath, durationSec, ambienceId, seedIndex
 }
 
 // =========================================================
-// V6 CINEMA VOICE PRO ENGINE (10/10):
-// 1. แคสติ้งโทนเสียงอัตโนมัติ 4 อารมณ์ ตาม 12 หมวดหมู่คอนเทนต์
-// 2. เอนจินหลัก: ElevenLabs (eleven_multilingual_v2 / flash_v2_5) — ฟรี 10,000 ตัวอักษร/เดือน
-// 3. ตัวสำรองอัตโนมัติ: Edge-TTS ปรับอารมณ์ 4 สไตล์ (ทำงานแทนทันทีหากยังไม่ใส่คีย์หรือโควต้าหมด)
+// V7.3 GEMINI TTS CINEMA VOICE ENGINE (ฟรีด้วย GEMINI_API_KEY เดิม + แคสติ้ง 4 อารมณ์):
+// 1. เอนจินหลัก: Gemini TTS (ค้นหารุ่น TTS ล่าสุดอัตโนมัติ — 1 API call/คลิป พากย์ต่อเนื่องเป็นธรรมชาติ)
+// 2. ตัวสำรอง 1: ElevenLabs (หากใส่ ELEVENLABS_API_KEY ไว้และ Gemini TTS ติดโควต้า)
+// 3. ตัวสำรอง 2: Edge-TTS 4 อารมณ์ + Retry 3 รอบ (ฟรีไม่จำกัด งานตอน 06:00 น. ไม่มีวันล่ม)
 // =========================================================
 const VOICE_CASTING_PROFILES = {
   soft_healing: {
     id: 'soft_healing',
     label: 'นุ่มนวล อบอุ่น พอดแคสต์ดึก',
-    preferredIds: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'XB0fDUnXU5powFXDhCwa'],
-    matchKeywords: ['soft', 'warm', 'calm', 'gentle', 'soothing', 'whisper', 'female', 'sarah', 'rachel', 'bella'],
+    geminiVoices: {
+      female: ['Sulafat', 'Vindemiatrix', 'Achernar'],
+      male: ['Enceladus', 'Charon', 'Achird']
+    },
+    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงนุ่มนวล อบอุ่น ช้าๆ ผ่อนคลายเหมือนรายการพอดแคสต์ยามดึก มีจังหวะหยุดหายใจเบาๆ หลังจบบรรทัดและย่อหน้า ไม่เร่งรีบ ห้ามอ่านคำสั่งนี้:',
+    preferredIds: {
+      female: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'XB0fDUnXU5powFXDhCwa'],
+      male: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4']
+    },
+    matchKeywords: {
+      female: ['soft', 'warm', 'calm', 'gentle', 'soothing', 'female', 'sarah', 'rachel'],
+      male: ['soft', 'warm', 'calm', 'gentle', 'deep', 'male', 'adam', 'daniel']
+    },
     elevenSettings: { stability: 0.70, similarity_boost: 0.78, style: 0.20, use_speaker_boost: true },
     speed: 0.80,
-    edgeVoice: 'th-TH-PremwadeeNeural',
     edgeRate: '-18%',
-    edgePitch: '-1Hz',
-    eqChain: 'highpass=f=85,equalizer=f=185:width_type=o:width=1.2:g=3.2,equalizer=f=3600:width_type=o:width=1.4:g=2.2,treble=g=2.0:f=8500'
+    edgePitch: { female: '-1Hz', male: '-2Hz' },
+    eqChain: {
+      female: 'highpass=f=90,equalizer=f=195:width_type=o:width=1.2:g=3.0,equalizer=f=3600:width_type=o:width=1.4:g=2.2,treble=g=2.0:f=8500',
+      male:   'highpass=f=75,equalizer=f=150:width_type=o:width=1.1:g=3.6,equalizer=f=3100:width_type=o:width=1.3:g=2.4,treble=g=1.4:f=8000'
+    }
   },
   deep_wisdom: {
     id: 'deep_wisdom',
     label: 'สุขุม นุ่มลึก จริงจัง',
-    preferredIds: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4'],
-    matchKeywords: ['deep', 'authoritative', 'wise', 'resonant', 'narrative', 'male', 'adam', 'daniel', 'bill'],
+    geminiVoices: {
+      female: ['Vindemiatrix', 'Gacrux', 'Kore'],
+      male: ['Charon', 'Enceladus', 'Algenib']
+    },
+    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงสุขุม นุ่มลึก อบอุ่น จริงจังและมีน้ำหนักเหมือนนักเล่าเรื่องมืออาชีพ จังหวะช้าพอดี ชัดถ้อยชัดคำ เว้นจังหวะหายใจหลังจบแต่ละย่อหน้า ห้ามอ่านคำสั่งนี้:',
+    preferredIds: {
+      female: ['XB0fDUnXU5powFXDhCwa', '21m00Tcm4TlvDq8ikWAM', 'EXAVITQu4vr4xnSDxMaL'],
+      male: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4']
+    },
+    matchKeywords: {
+      female: ['calm', 'mature', 'wise', 'narrative', 'female', 'charlotte', 'rachel'],
+      male: ['deep', 'authoritative', 'wise', 'resonant', 'narrative', 'male', 'adam', 'daniel']
+    },
     elevenSettings: { stability: 0.74, similarity_boost: 0.80, style: 0.16, use_speaker_boost: true },
     speed: 0.82,
-    edgeVoice: 'th-TH-NiwatNeural',
     edgeRate: '-16%',
-    edgePitch: '-2Hz',
-    eqChain: 'highpass=f=75,equalizer=f=145:width_type=o:width=1.1:g=4.0,equalizer=f=3000:width_type=o:width=1.3:g=2.6,treble=g=1.2:f=8000'
+    edgePitch: { female: '-2Hz', male: '-3Hz' },
+    eqChain: {
+      female: 'highpass=f=88,equalizer=f=190:width_type=o:width=1.2:g=3.2,equalizer=f=3400:width_type=o:width=1.3:g=2.4,treble=g=1.6:f=8200',
+      male:   'highpass=f=75,equalizer=f=145:width_type=o:width=1.1:g=4.0,equalizer=f=3000:width_type=o:width=1.3:g=2.6,treble=g=1.2:f=8000'
+    }
   },
   bold_fire: {
     id: 'bold_fire',
     label: 'เข้มแข็ง มั่นใจ ปลุกไฟ',
-    preferredIds: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'pNInz6obpgDQGcFmaJgB'],
-    matchKeywords: ['confident', 'energetic', 'strong', 'dynamic', 'bold', 'intense', 'antoni', 'josh', 'brian'],
+    geminiVoices: {
+      female: ['Kore', 'Aoede', 'Zephyr'],
+      male: ['Fenrir', 'Alnilam', 'Orus']
+    },
+    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงมั่นใจ เข้มแข็ง มีพลังปลุกไฟและจริงใจ เน้นจังหวะคำสำคัญอย่างเป็นธรรมชาติ ไม่พูดรัว เว้นจังหวะหยุดสั้นๆ หลังจบแต่ละย่อหน้า ห้ามอ่านคำสั่งนี้:',
+    preferredIds: {
+      female: ['21m00Tcm4TlvDq8ikWAM', 'EXAVITQu4vr4xnSDxMaL', 'XB0fDUnXU5powFXDhCwa'],
+      male: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'pNInz6obpgDQGcFmaJgB']
+    },
+    matchKeywords: {
+      female: ['confident', 'strong', 'clear', 'expressive', 'female', 'rachel', 'sarah'],
+      male: ['confident', 'energetic', 'strong', 'dynamic', 'bold', 'male', 'antoni', 'josh']
+    },
     elevenSettings: { stability: 0.66, similarity_boost: 0.82, style: 0.28, use_speaker_boost: true },
     speed: 0.86,
-    edgeVoice: 'th-TH-NiwatNeural',
     edgeRate: '-12%',
-    edgePitch: '+0Hz',
-    eqChain: 'highpass=f=90,equalizer=f=210:width_type=o:width=1.1:g=2.5,equalizer=f=4200:width_type=o:width=1.4:g=3.2,treble=g=2.0:f=9000'
+    edgePitch: { female: '+0Hz', male: '+0Hz' },
+    eqChain: {
+      female: 'highpass=f=95,equalizer=f=220:width_type=o:width=1.1:g=2.4,equalizer=f=4200:width_type=o:width=1.4:g=3.0,treble=g=2.0:f=9000',
+      male:   'highpass=f=85,equalizer=f=200:width_type=o:width=1.1:g=2.8,equalizer=f=4000:width_type=o:width=1.4:g=3.2,treble=g=1.8:f=9000'
+    }
   },
   playful_warm: {
     id: 'playful_warm',
     label: 'สบายๆ อบอุ่น เป็นกันเอง',
-    preferredIds: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'jBpfuIE2acCO8z3wKNLl'],
-    matchKeywords: ['friendly', 'warm', 'natural', 'conversational', 'sarah', 'rachel', 'gigi', 'jessica'],
+    geminiVoices: {
+      female: ['Aoede', 'Zephyr', 'Leda'],
+      male: ['Puck', 'Achird', 'Fenrir']
+    },
+    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงสบายๆ สดใส อบอุ่น เป็นกันเองเหมือนเพื่อนสนิทเล่าเรื่องให้ฟัง จังหวะลื่นไหลเป็นธรรมชาติ ไม่เร่งเกินไป ห้ามอ่านคำสั่งนี้:',
+    preferredIds: {
+      female: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'jBpfuIE2acCO8z3wKNLl'],
+      male: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'onwK4e9ZLuTAKqWW03F9']
+    },
+    matchKeywords: {
+      female: ['friendly', 'warm', 'bright', 'conversational', 'female', 'sarah', 'gigi'],
+      male: ['friendly', 'warm', 'casual', 'conversational', 'male', 'antoni', 'josh']
+    },
     elevenSettings: { stability: 0.66, similarity_boost: 0.78, style: 0.25, use_speaker_boost: true },
     speed: 0.86,
-    edgeVoice: 'th-TH-PremwadeeNeural',
     edgeRate: '-12%',
-    edgePitch: '+0Hz',
-    eqChain: 'highpass=f=90,equalizer=f=220:width_type=o:width=1.2:g=2.0,equalizer=f=4200:width_type=o:width=1.4:g=2.6,treble=g=2.0:f=9000'
+    edgePitch: { female: '+0Hz', male: '+0Hz' },
+    eqChain: {
+      female: 'highpass=f=95,equalizer=f=225:width_type=o:width=1.2:g=2.0,equalizer=f=4300:width_type=o:width=1.4:g=2.6,treble=g=2.0:f=9000',
+      male:   'highpass=f=82,equalizer=f=185:width_type=o:width=1.2:g=2.6,equalizer=f=3800:width_type=o:width=1.4:g=2.6,treble=g=1.6:f=8500'
+    }
   }
 };
 
@@ -628,9 +682,26 @@ const THEME_TO_VOICE_PROFILE = {
   humor: 'playful_warm'
 };
 
-function getVoiceProfileForTheme(themeId) {
+function getVoiceProfileForTheme(themeId, gender = 'female') {
+  const g = gender === 'male' ? 'male' : 'female';
   const key = THEME_TO_VOICE_PROFILE[themeId] || 'soft_healing';
-  return VOICE_CASTING_PROFILES[key] || VOICE_CASTING_PROFILES.soft_healing;
+  const base = VOICE_CASTING_PROFILES[key] || VOICE_CASTING_PROFILES.soft_healing;
+  return {
+    id: base.id,
+    gender: g,
+    genderLabel: g === 'male' ? 'ชาย' : 'หญิง',
+    label: base.label,
+    geminiVoices: base.geminiVoices[g],
+    geminiStylePrompt: base.geminiStylePrompt,
+    preferredIds: base.preferredIds[g],
+    matchKeywords: base.matchKeywords[g],
+    elevenSettings: base.elevenSettings,
+    speed: base.speed,
+    edgeVoice: g === 'male' ? 'th-TH-NiwatNeural' : 'th-TH-PremwadeeNeural',
+    edgeRate: base.edgeRate,
+    edgePitch: base.edgePitch[g],
+    eqChain: base.eqChain[g]
+  };
 }
 
 let elevenLabsVoicesCache = null;
@@ -801,10 +872,223 @@ async function synthesizeSingleBeatAudio(text, outMp3, profile, elevenVoice, use
   return { ok: false };
 }
 
-// พากย์ทีละจังหวะ (หัวข้อ -> เว้นหายใจ 0.75 วิ -> ย่อหน้า 1 -> เว้นหายใจ 0.85 วิ -> ย่อหน้า 2 / ปิดท้าย)
-// เพื่อจังหวะพูดที่ช้า ละเมียด และซิงก์ตัวอักษรขึ้นตรงตามเสียงพูดจริง 100%
-async function synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, daySeed = 0) {
-  const profile = getVoiceProfileForTheme(themeId);
+let discoveredTtsModelsCache = null;
+
+async function discoverGeminiTtsModels() {
+  if (!GEMINI_API_KEY) return [];
+  if (discoveredTtsModelsCache !== null) return discoveredTtsModelsCache;
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': GEMINI_API_KEY },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!res.ok) {
+      discoveredTtsModelsCache = [];
+      return [];
+    }
+    const data = await res.json();
+    const models = (data.models || [])
+      .filter((m) =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        /gemini-.*tts/i.test(m.name)
+      )
+      .map((m) => m.name.replace(/^models\//, ''))
+      .sort((a, b) => {
+        const aFlash = a.includes('flash') ? 1 : 0;
+        const bFlash = b.includes('flash') ? 1 : 0;
+        if (aFlash !== bFlash) return bFlash - aFlash;
+        return b.localeCompare(a, undefined, { numeric: true });
+      });
+
+    discoveredTtsModelsCache = models.slice(0, 8);
+    if (discoveredTtsModelsCache.length > 0) {
+      console.log(`🎙️ Discovered Gemini TTS model(s): ${discoveredTtsModelsCache.join(', ')}`);
+    }
+    return discoveredTtsModelsCache;
+  } catch (err) {
+    console.warn(`⚠️ Gemini TTS model discovery failed: ${err.message}`);
+    discoveredTtsModelsCache = [];
+    return [];
+  }
+}
+
+// ห่อหุ้มข้อมูลเสียง PCM ดิบ (audio/L16;rate=24000) จาก Gemini TTS เป็นไฟล์ WAV มาตรฐาน 100%
+function wrapRawPcmToWavBuffer(pcmBuffer, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
+  const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+  const blockAlign = numChannels * (bitsPerSample / 8);
+  const dataSize = pcmBuffer.length;
+  const header = Buffer.alloc(44);
+
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + dataSize, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(numChannels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(dataSize, 40);
+
+  return Buffer.concat([header, pcmBuffer]);
+}
+
+async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed = 0) {
+  if (!GEMINI_API_KEY) return null;
+
+  const hText = cleanNarrationSegment(essayData.headline);
+  const p1Text = cleanNarrationSegment(essayData.paragraphs?.[0] || '');
+  const p2Text = cleanNarrationSegment(essayData.paragraphs?.[1] || '');
+  const cText = cleanNarrationSegment(essayData.closing || '');
+
+  const scriptBlocks = [hText, p1Text, p2Text, cText].filter(Boolean);
+  if (scriptBlocks.length === 0) return null;
+
+  const geminiVoice = GEMINI_TTS_VOICE_OVERRIDE
+    || (profile.geminiVoices?.[daySeed % profile.geminiVoices.length] || 'Sulafat');
+
+  const promptText = `${profile.geminiStylePrompt}\n\n${scriptBlocks.join('\n\n')}`;
+
+  // ลำดับรุ่นโมเดล: ค้นหาจาก API จริงก่อน + รุ่นที่กำหนดในตัวแปร + รุ่นสำรองมาตรฐาน
+  const discovered = await discoverGeminiTtsModels();
+  const candidateModels = [...new Set([
+    GEMINI_TTS_MODEL,
+    ...discovered,
+    'gemini-3.8-flash-tts',
+    'gemini-3.6-flash-tts',
+    'gemini-2.5-flash-preview-tts',
+    'gemini-2.5-pro-preview-tts'
+  ].filter(Boolean))];
+
+  for (const modelName of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': GEMINI_API_KEY
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: geminiVoice }
+                }
+              }
+            }
+          }),
+          signal: AbortSignal.timeout(45000)
+        });
+
+        if (!res.ok) {
+          const errBody = (await res.text()).slice(0, 180);
+          if (res.status === 404 || res.status === 400 || res.status === 429) {
+            console.warn(`⏭️ Gemini TTS skipping ${modelName} (HTTP ${res.status}): ${errBody.split('\n')[0]}`);
+            break;
+          }
+          if (attempt < 2) {
+            await sleep(2500);
+            continue;
+          }
+          break;
+        }
+
+        const data = await res.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find((p) => p?.inlineData?.data);
+        if (!audioPart?.inlineData?.data) {
+          console.warn(`⚠️ Gemini TTS (${modelName}) returned no audio payload`);
+          break;
+        }
+
+        const mimeType = String(audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+        const rawBuf = Buffer.from(audioPart.inlineData.data, 'base64');
+        if (rawBuf.length < 2000) break;
+
+        let outPath;
+        if (/audio\/(l16|pcm)/i.test(mimeType)) {
+          const rateMatch = mimeType.match(/rate=(\d+)/i);
+          const chMatch = mimeType.match(/channels=(\d+)/i);
+          const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+          const channels = chMatch ? parseInt(chMatch[1], 10) : 1;
+          outPath = path.join(tmpDir, 'vo_gemini.wav');
+          fs.writeFileSync(outPath, wrapRawPcmToWavBuffer(rawBuf, sampleRate, channels, 16));
+        } else {
+          const ext = mimeType.includes('mpeg') || mimeType.includes('mp3') ? '.mp3'
+            : mimeType.includes('ogg') ? '.ogg'
+            : '.wav';
+          outPath = path.join(tmpDir, `vo_gemini${ext}`);
+          fs.writeFileSync(outPath, rawBuf);
+        }
+
+        const dur = await probeMediaDurationSec(outPath);
+        if (dur > 0.5) {
+          // คำนวณเวลาขึ้นข้อความ Beat 1 / 2 / 3 ตามสัดส่วนความยาวตัวอักษรของแต่ละส่วนให้ซิงก์กับเสียงพูด
+          const l1 = Math.max(8, hText.length);
+          const l2 = Math.max(12, p1Text.length);
+          const l3 = Math.max(0, p2Text.length + cText.length);
+          const totalChars = l1 + l2 + l3;
+
+          const startSec = 0.65;
+          const b1Start = 0.45;
+          const b2Start = Math.max(1.35, startSec + dur * (l1 / totalChars));
+          const b3Start = l3 > 0
+            ? Math.max(b2Start + 1.4, startSec + dur * ((l1 + l2) / totalChars))
+            : Math.max(b2Start + 2.0, 4.4);
+
+          return {
+            segments: [{
+              path: outPath,
+              startSec,
+              delayMs: Math.round(startSec * 1000),
+              duration: dur,
+              beat: 1
+            }],
+            totalDuration: startSec + dur,
+            beatStartSec: { 1: b1Start, 2: b2Start, 3: b3Start },
+            profile,
+            engine: 'gemini-tts',
+            voiceLabel: `Gemini TTS ${profile.genderLabel} (${geminiVoice} • ${profile.label}) [${modelName}]`
+          };
+        }
+      } catch (err) {
+        console.warn(`⚠️ Gemini TTS error on ${modelName}: ${err.message.split('\n')[0]}`);
+        if (attempt < 2) await sleep(2000);
+      }
+    }
+  }
+
+  return null;
+}
+
+// ลำดับการพากย์ V7.3:
+// 1) Gemini TTS (1 API call/คลิป ฟรีด้วย GEMINI_API_KEY เดิม + อารมณ์พอดแคสต์ธรรมชาติ)
+// 2) ElevenLabs / Edge-TTS แบบพากย์ทีละจังหวะเว้นลมหายใจ (ตัวสำรองอัตโนมัติ ไม่มีวันล่ม)
+async function synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, daySeed = 0, gender = 'female') {
+  const profile = getVoiceProfileForTheme(themeId, gender);
+
+  // ขั้นที่ 1: ใช้ Gemini TTS เป็นตัวหลัก (ฟรีด้วยคีย์เดิมที่มีอยู่แล้ว)
+  if (GEMINI_API_KEY) {
+    try {
+      const geminiRes = await synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed);
+      if (geminiRes && geminiRes.segments.length > 0) {
+        return geminiRes;
+      }
+      console.warn('⚠️ Gemini TTS unavailable this run, falling back to ElevenLabs / Edge-TTS.');
+    } catch (err) {
+      console.warn(`⚠️ Gemini TTS failed (${err.message}), falling back to ElevenLabs / Edge-TTS.`);
+    }
+  }
+
+  // ขั้นที่ 2: ตัวสำรองอัตโนมัติ (ElevenLabs -> Edge-TTS 4 อารมณ์ทีละจังหวะ)
   const rawBeats = [
     { beat: 1, text: cleanNarrationSegment(essayData.headline), pauseAfter: 0.75 },
     { beat: 2, text: cleanNarrationSegment(essayData.paragraphs?.[0] || ''), pauseAfter: 0.85 },
@@ -882,7 +1166,7 @@ async function synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, da
   if (beatStartSec[3] === null) beatStartSec[3] = Math.max(beatStartSec[2] + 2.2, 4.4);
 
   const voiceLabel = actualEngine === 'elevenlabs'
-    ? `ElevenLabs (${elevenVoice?.voiceName || profile.id} • ${profile.label}) [${actualModel}]`
+    ? `ElevenLabs ${profile.genderLabel} (${elevenVoice?.voiceName || profile.id} • ${profile.label}) [${actualModel}]`
     : `Edge-TTS (${profile.edgeVoice.includes('Premwadee') ? 'หญิง' : 'ชาย'} • ${profile.label})`;
 
   return {
@@ -1339,8 +1623,12 @@ async function generateEditorialEssayReelWithGemini(
   const paragraphRule = lengthTier.id === 'short'
     ? 'paragraphs ต้องมีจำนวน 1 ย่อหน้ากระชับ (3-4 ประโยคต่อเนื่องเป็นบทความสั้น ไม่ใช่กลอน)'
     : 'paragraphs ต้องมีจำนวน 2 ย่อหน้า (ย่อหน้าละ 2-4 ประโยค ร้อยเรียงเป็นบทความเดียวต่อเนื่องกัน สั้น-ยาวสลับจังหวะ)';
-  const voiceHint = audioMode === 'voiceover'
-    ? 'คลิปนี้จะมีเสียงพากย์ภาษาไทยอ่านบทความนี้ต่อเนื่องรวดเดียวตั้งแต่ต้นจนจบ ให้ใช้ภาษาไทยล้วนที่อ่านออกเสียงลื่นหูเหมือนรายการพอดแคสต์คุณภาพสูง'
+  const isVoMode = String(audioMode || '').startsWith('voiceover');
+  const voGender = audioMode === 'voiceover-male' ? 'male' : 'female';
+  const voiceHint = isVoMode
+    ? (voGender === 'male'
+      ? 'คลิปนี้จะมีนักพากย์ผู้ชายอ่านออกเสียงภาษาไทยต่อเนื่องรวดเดียวตั้งแต่ต้นจนจบ ให้ใช้ภาษาไทยล้วนที่อ่านลื่นหูเหมือนพอดแคสต์คุณภาพสูง (หากมีคำลงท้ายให้ใช้ภาษาผู้ชาย เช่น ครับ/นะครับ หรือใช้ภาษากลางสุภาพ)'
+      : 'คลิปนี้จะมีนักพากย์ผู้หญิงอ่านออกเสียงภาษาไทยต่อเนื่องรวดเดียวตั้งแต่ต้นจนจบ ให้ใช้ภาษาไทยล้วนที่อ่านลื่นหูเหมือนพอดแคสต์คุณภาพสูง (หากมีคำลงท้ายให้ใช้ภาษาผู้หญิง เช่น ค่ะ/นะคะ หรือใช้ภาษากลางสุภาพ)')
     : `คลิปนี้เน้นดนตรีและเสียงบรรยากาศ "${ambience.label}" แบบไม่มีคนพูด ให้เขียนด้วยภาษาความเรียงที่ละเมียดและอ่านสบายตาบนจอมือถือ`;
 
   const prompt = `คุณคือนักเขียนความเรียงและบรรณาธิการนิตยสารชีวิตชื่อดัง ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
@@ -2006,12 +2294,14 @@ async function renderEditorialCinemaReelMp4({
     let voSegments = [];
     let voTotalDuration = 0;
     let beatStartSec = { 1: 0.45, 2: 1.55, 3: lengthTier.id === 'long' ? 4.8 : 4.0 };
-    let voProfile = getVoiceProfileForTheme(themeId);
+    const isVoMode = String(audioMode || '').startsWith('voiceover');
+    const voGender = audioMode === 'voiceover-male' ? 'male' : 'female';
+    let voProfile = getVoiceProfileForTheme(themeId, voGender);
     let voiceLabel = 'ไม่มีเสียงคนพูด (Music + Ambience)';
     let voiceEngine = 'none';
 
-    if (audioMode === 'voiceover') {
-      const voRes = await synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, daySeed + reelIndex);
+    if (isVoMode) {
+      const voRes = await synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, daySeed + reelIndex, voGender);
       voSegments = voRes.segments || [];
       voTotalDuration = voRes.totalDuration || 0;
       voProfile = voRes.profile || voProfile;
@@ -2119,7 +2409,7 @@ async function renderEditorialCinemaReelMp4({
 
     // ภาพหน้าปกบนหน้าแอพ
     const badgeText = hasVo
-      ? `▶ ${writingStyle.label} ${clipDurationSec}s • 🎙️`
+      ? `▶ ${writingStyle.label} ${clipDurationSec}s • 🎙️${voProfile.genderLabel}`
       : `▶ ${writingStyle.label} ${clipDurationSec}s • ♫`;
     await page.setContent(
       buildEditorialEssayLayerHtml({
@@ -2362,6 +2652,7 @@ async function renderEditorialCinemaReelMp4({
       voiceLabel,
       hasVo,
       voiceEngine,
+      voiceGenderLabel: voProfile.genderLabel,
       voiceMoodLabel: voProfile.label
     };
   } finally {
@@ -2406,7 +2697,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V7.2 EDITORIAL LIVING CINEMA (24fps Fast + Bulletproof Voiceover) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V7.4 GEMINI TTS (1 Female + 1 Male + 1 Music Editorial Reels) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
@@ -2751,7 +3042,7 @@ async function main() {
       // เตรียมภาพวิวความละเอียดสูง 1 ฉากต่อเนื่อง (ใช้เมื่อไม่มีวิดีโอจากคลังหรือ Pixabay)
       const bgPhoto = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920);
 
-      const { videoBuffer, coverBuffer, clipDurationSec, trackLabel, voiceLabel, hasVo, voiceEngine, voiceMoodLabel } =
+      const { videoBuffer, coverBuffer, clipDurationSec, trackLabel, voiceLabel, hasVo, voiceEngine, voiceGenderLabel, voiceMoodLabel } =
         await renderEditorialCinemaReelMp4({
           page,
           layoutStyle,
@@ -2775,7 +3066,7 @@ async function main() {
         });
 
       const ts = Date.now().toString().slice(-4);
-      const tagAudio = hasVo ? 'vo' : ambience.id;
+      const tagAudio = hasVo ? (audioMode === 'voiceover-male' ? 'vo-m' : 'vo-f') : ambience.id;
       const baseSlug = `pro-reel-${rIdx + 1}-slot-${slot}-${tagAudio}-${ts}`;
       const videoPath = `${today}/${baseSlug}.mp4`;
       const coverPath = `${today}/${baseSlug}-cover.jpg`;
@@ -2805,8 +3096,13 @@ async function main() {
         .trim();
 
       const styleRecord = `ig-reel|${layoutStyle.id}|${grade.id}|${bgPhoto?.key || 'vid'}|${tagAudio}|${theme.id}`;
+      const engineTag = voiceEngine === 'gemini-tts'
+        ? 'Gemini TTS'
+        : voiceEngine === 'elevenlabs'
+          ? 'ElevenLabs'
+          : 'พากย์ไทย';
       const audioBadge = hasVo
-        ? `🎙️ ${voiceEngine === 'elevenlabs' ? 'ElevenLabs' : 'พากย์ไทย'} (${voiceMoodLabel})`
+        ? `🎙️ ${engineTag} เสียง${voiceGenderLabel} • ${voiceMoodLabel}`
         : `♫ ${ambience.label}`;
       const displayTitle = `[Reel #${rIdx + 1} • ${writingStyle.label} ${clipDurationSec} วิ (${audioBadge})] ${essayData.title}`;
 

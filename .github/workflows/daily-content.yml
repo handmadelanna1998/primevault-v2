@@ -53,7 +53,7 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate Daily Content (FB 3 + IG 3 + V7 Editorial Cinema Reels)
+      - name: Generate Daily Content (FB 3 + IG 3 + V7.4 Female + Male + Music Editorial Reels)
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -65,6 +65,8 @@ jobs:
           ELEVENLABS_MODEL: ${{ vars.ELEVENLABS_MODEL || 'eleven_multilingual_v2' }}
           ELEVENLABS_VOICE_OVERRIDE: ${{ vars.ELEVENLABS_VOICE_OVERRIDE || '' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE_OVERRIDE: ${{ vars.GEMINI_TTS_VOICE_OVERRIDE || '' }}
           FORCE_QUOTA: ${{ github.event.inputs.quota }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate }}
         run: npm run generate
