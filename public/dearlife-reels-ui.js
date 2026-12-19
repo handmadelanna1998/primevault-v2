@@ -1,4 +1,4 @@
-// Dear Life 3-Tab Daily Content Hub UI (V7.6)
+// Dear Life 3-Tab Daily Content Hub UI (V7.7)
 window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
   url: "https://thzjnghpcqbtsryuydxz.supabase.co",
   anonKey: "sb_publishable_ibU4TKtgXERsF2Odjj5QqQ_gQgmXkkG"
@@ -269,28 +269,33 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       '  .dl-bottom-nav-5 > button, .dl-bottom-nav-5 > a { min-width: 0 !important; width: 100% !important; padding-left: 2px !important; padding-right: 2px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; font-size: 11px !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; }',
       '  .dl-bottom-nav-5 > button svg, .dl-bottom-nav-5 > a svg { width: 20px !important; height: 20px !important; flex-shrink: 0 !important; }',
       '}',
-      '#dl-daily-3tab-hub { margin: 16px 0 28px; border-radius: 22px; padding: 18px; border: 1px solid rgba(200,90,50,0.28); background: rgba(255,255,255,0.88); backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0,0,0,0.06); font-family: "Kanit","Prompt",sans-serif; color: #221f1c; }',
+      '#dl-daily-3tab-hub { margin: 16px 0 36px; border-radius: 22px; padding: 18px; border: 1px solid rgba(200,90,50,0.28); background: rgba(255,255,255,0.90); backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0,0,0,0.06); font-family: "Kanit","Prompt",sans-serif; color: #221f1c; box-sizing: border-box; }',
+      '#dl-daily-3tab-hub *, #dl-daily-3tab-hub *::before, #dl-daily-3tab-hub *::after { box-sizing: border-box; }',
       '#dl-daily-3tab-hub.dl-dark { background: rgba(22,25,34,0.92); border-color: rgba(229,193,88,0.26); color: #f4f4f5; }',
-      '.dl-hub-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }',
-      '.dl-tabs-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin-bottom: 14px; }',
-      '.dl-tab-btn { border: 1px solid rgba(120,110,100,0.22); border-radius: 14px; padding: 11px 10px; background: rgba(255,255,255,0.85); color: #3a342e; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.16s; }',
-      '#dl-daily-3tab-hub.dl-dark .dl-tab-btn { background: rgba(36,40,54,0.85); color: #e4e4e7; border-color: rgba(255,255,255,0.14); }',
+      '.dl-tabs-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; margin-bottom: 14px; }',
+      '.dl-tab-btn { min-width: 0; width: 100%; overflow: hidden; border: 1px solid rgba(120,110,100,0.22); border-radius: 16px; padding: 11px 10px; background: rgba(255,255,255,0.92); color: #3a342e; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.16s; text-align: center; }',
+      '.dl-tab-main { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }',
+      '.dl-tab-icon { font-size: 17px; line-height: 1; flex-shrink: 0; }',
+      '.dl-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }',
+      '#dl-daily-3tab-hub.dl-dark .dl-tab-btn { background: rgba(36,40,54,0.88); color: #e4e4e7; border-color: rgba(255,255,255,0.14); }',
       '.dl-tab-btn.active { background: linear-gradient(135deg, #c85a32, #a64623) !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 6px 18px rgba(200,90,50,0.32); }',
-      '.dl-tab-count { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.10); }',
-      '.dl-tab-btn.active .dl-tab-count { background: rgba(255,255,255,0.24); color: #fff; }',
-      '.dl-hub-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }',
+      '.dl-tab-count { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.08); white-space: nowrap; flex-shrink: 0; line-height: 1.3; }',
+      '#dl-daily-3tab-hub.dl-dark .dl-tab-count { background: rgba(255,255,255,0.12); color: #f4f4f5; }',
+      '.dl-tab-btn.active .dl-tab-count { background: rgba(255,255,255,0.24) !important; color: #fff !important; }',
+      '.dl-hub-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }',
       '.dl-hub-left, .dl-hub-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
-      '.dl-select, .dl-ctl-btn { padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(120,110,100,0.26); background: rgba(255,255,255,0.95); color: #221f1c; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }',
+      '.dl-select, .dl-ctl-btn { height: 38px; padding: 0 12px; border-radius: 11px; border: 1px solid rgba(120,110,100,0.24); background: rgba(255,255,255,0.96); color: #221f1c; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }',
       '#dl-daily-3tab-hub.dl-dark .dl-select, #dl-daily-3tab-hub.dl-dark .dl-ctl-btn { background: rgba(38,42,56,0.92); color: #f4f4f5; border-color: rgba(255,255,255,0.16); }',
-      '.dl-ctl-btn.active-pill { background: #c85a32; color: #fff; border-color: #c85a32; }',
+      '.dl-ctl-btn.active-pill { background: #c85a32 !important; color: #fff !important; border-color: #c85a32 !important; }',
       '.dl-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }',
       '.dl-card { border-radius: 18px; overflow: hidden; border: 1px solid rgba(120,110,100,0.22); background: #ffffff; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }',
       '#dl-daily-3tab-hub.dl-dark .dl-card { background: #141720; border-color: rgba(255,255,255,0.12); }',
-      '.dl-card-media { position: relative; width: 100%; background: #0e0e11; overflow: hidden; }',
+      '.dl-card-media { position: relative; width: 100%; background: #0c0d10; overflow: hidden; }',
       '.dl-card-media.ratio-sq { aspect-ratio: 1 / 1; }',
       '.dl-card-media.ratio-ig { aspect-ratio: 4 / 5; }',
       '.dl-card-media.ratio-reel { aspect-ratio: 9 / 14; }',
-      '.dl-card-media img, .dl-card-media video { width: 100%; height: 100%; object-fit: cover; display: block; }',
+      '.dl-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }',
+      '.dl-card-media video { width: 100%; height: 100%; object-fit: contain; background: #0c0d10; display: block; }',
       '.dl-badge-status { position: absolute; top: 10px; right: 10px; z-index: 12; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; background: #c85a32; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }',
       '.dl-badge-status.posted { background: #2c7a5b; }',
       '.dl-badge-kind { position: absolute; top: 10px; left: 10px; z-index: 12; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; background: rgba(16,18,24,0.78); backdrop-filter: blur(6px); }',
@@ -315,6 +320,23 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       '.dl-act-sec { border: 1px solid rgba(120,110,100,0.28); border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }',
       '.dl-act-sec.posted { background: rgba(44,122,91,0.14); border-color: #2c7a5b; color: #2c7a5b; }',
       '#dl-daily-3tab-hub.dl-dark .dl-act-sec.posted { color: #6ee7b7; border-color: #34d399; }',
+      '@media (max-width: 640px) {',
+      '  #dl-daily-3tab-hub { margin: 10px 0 112px; padding: 12px; border-radius: 18px; }',
+      '  .dl-tabs-bar { gap: 7px; margin-bottom: 12px; }',
+      '  .dl-tab-btn { flex-direction: column; padding: 10px 4px; gap: 4px; border-radius: 14px; font-size: 12.5px; }',
+      '  .dl-tab-main { flex-direction: column; gap: 3px; width: 100%; }',
+      '  .dl-tab-icon { font-size: 19px; }',
+      '  .dl-tab-name { font-size: 12.5px; width: 100%; }',
+      '  .dl-tab-count { font-size: 10.5px; padding: 2px 8px; }',
+      '  .dl-hub-controls { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 14px; }',
+      '  .dl-hub-left { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; }',
+      '  .dl-hub-left .dl-select { width: 100%; min-width: 0; }',
+      '  .dl-hub-right { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }',
+      '  .dl-hub-right .dl-ctl-btn { width: 100%; padding: 0 4px; font-size: 12.5px; }',
+      '  .dl-cards-grid { grid-template-columns: 1fr; gap: 14px; }',
+      '  .dl-card-media.ratio-reel { aspect-ratio: 9 / 13; max-height: 56vh; }',
+      '  .dl-card-body { padding: 12px; gap: 8px; }',
+      '}',
       '.dl-legacy-hidden { display: none !important; }'
     ].join('\n');
     document.head.appendChild(style);
@@ -901,16 +923,18 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     tabsBar.className = 'dl-tabs-bar';
 
     const tabDefs = [
-      { id: 'fb',    label: '📘 Facebook',  count: fbList.length },
-      { id: 'ig',    label: '📸 Instagram', count: igList.length },
-      { id: 'reels', label: '🎬 คลิป Reels', count: reelsList.length }
+      { id: 'fb',    icon: '📘', name: 'Facebook',  count: fbList.length,    unit: 'โพสต์' },
+      { id: 'ig',    icon: '📸', name: 'Instagram', count: igList.length,    unit: 'โพสต์' },
+      { id: 'reels', icon: '🎬', name: 'Reels',     count: reelsList.length, unit: 'คลิป' }
     ];
 
     tabDefs.forEach((t) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dl-tab-btn' + (activeTab === t.id ? ' active' : '');
-      btn.innerHTML = '<span>' + t.label + '</span><span class="dl-tab-count">' + t.count + ' โพสต์</span>';
+      btn.innerHTML =
+        '<span class="dl-tab-main"><span class="dl-tab-icon">' + t.icon + '</span><span class="dl-tab-name">' + t.name + '</span></span>' +
+        '<span class="dl-tab-count">' + t.count + ' ' + t.unit + '</span>';
       btn.addEventListener('click', () => {
         activeTab = t.id;
         renderHub(hub);

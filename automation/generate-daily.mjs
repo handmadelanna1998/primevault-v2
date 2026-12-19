@@ -1017,11 +1017,13 @@ async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed 
         if (rawBuf.length < 2000) break;
 
         let outPath;
+        let exactPcmDur = 0;
         if (/audio\/(l16|pcm)/i.test(mimeType)) {
           const rateMatch = mimeType.match(/rate=(\d+)/i);
           const chMatch = mimeType.match(/channels=(\d+)/i);
           const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
           const channels = chMatch ? parseInt(chMatch[1], 10) : 1;
+          exactPcmDur = rawBuf.length / (sampleRate * channels * 2);
           outPath = path.join(tmpDir, 'vo_gemini.wav');
           fs.writeFileSync(outPath, wrapRawPcmToWavBuffer(rawBuf, sampleRate, channels, 16));
         } else {
@@ -1032,12 +1034,13 @@ async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed 
           fs.writeFileSync(outPath, rawBuf);
         }
 
-        const dur = await probeMediaDurationSec(outPath);
+        const probedDur = await probeMediaDurationSec(outPath);
+        const dur = Math.max(probedDur, exactPcmDur);
         if (dur > 0.5) {
           const tempo = profile.geminiTempo || 0.95;
           const effectiveDur = dur / tempo;
 
-          // คำนวณเวลาขึ้นข้อความ Beat 1 / 2 / 3 ตามสัดส่วนความยาว (เกริ่นนำ -> หัวข้อ -> ย่อหน้า 1 -> ย่อหน้า 2)
+          // คำนวณเวลาขึ้นข้อความ Beat 1 / 2 / 3 ให้นำหน้าจังหวะเสียงอ่านเล็กน้อย (~0.55 วิ) เพื่อให้ข้อความทุกตัวขึ้นครบและจบพร้อมเสียงอ่าน
           const l0 = introText.length;
           const l1 = Math.max(8, hText.length);
           const l2 = Math.max(12, p1Text.length);
@@ -1047,9 +1050,9 @@ async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed 
           const startSec = 0.55;
           // โชว์หัวข้อบนจอทันทีที่ 0.45s ระหว่างพูดเกริ่นนำ เพื่อให้คนไถฟีดหยุดดูตั้งแต่วินาทีแรก
           const b1Start = 0.45;
-          const b2Start = Math.max(1.60, startSec + effectiveDur * ((l0 + l1) / totalChars) - 0.30);
+          const b2Start = Math.max(1.60, startSec + effectiveDur * ((l0 + l1) / totalChars) - 0.55);
           const b3Start = l3 > 0
-            ? Math.max(b2Start + 1.40, startSec + effectiveDur * ((l0 + l1 + l2) / totalChars) - 0.30)
+            ? Math.max(b2Start + 1.40, startSec + effectiveDur * ((l0 + l1 + l2) / totalChars) - 0.65)
             : Math.max(b2Start + 2.0, 4.4);
 
           return {
@@ -2334,14 +2337,15 @@ async function renderEditorialCinemaReelMp4({
       }
     }
 
-    // คำนวณความยาวคลิปจริง (15-44 วินาที เพื่อให้เกริ่นนำ + บทความเต็มอ่านจบครบทุกคำพร้อมดนตรีปิดท้าย 2 วิ)
+    // คำนวณความยาวคลิปจริงแบบไดนามิก (สูงสุด 120 วิ) ไม่มีวันตัดจบก่อนอ่านข้อความหมด!
+    // จบเสียงคำสุดท้าย + พักอ่านข้อความเต็ม ~2 วิ + ค่อยๆ เฟดเอาท์ดนตรีและภาพอย่างละมุน
     const hasVo = voSegments.length > 0;
     const clipDurationSec = hasVo && voTotalDuration > 1
-      ? Math.max(lengthTier.targetSec, Math.min(44, Math.ceil(voTotalDuration + 2.0)))
+      ? Math.max(lengthTier.targetSec, Math.min(120, Math.ceil(voTotalDuration + 2.8)))
       : lengthTier.targetSec;
     const durStr = String(clipDurationSec);
-    const fadeOutStart = (clipDurationSec - 0.85).toFixed(2);
-    const musicFadeStart = Math.max(1, clipDurationSec - 2.0).toFixed(2);
+    const fadeOutStart = Math.max(1, clipDurationSec - 0.90).toFixed(2);
+    const musicFadeStart = Math.max(1, clipDurationSec - 2.20).toFixed(2);
 
     // 2) เตรียมพื้นหลังเคลื่อนไหวจริง (วิดีโอจากคลังผู้ใช้งาน / Pixabay / Pexels หรือ 2.5D Living Scene)
     const livingVideo = await resolveLivingBackgroundVideo(moodKey, tmpDir, customVideoLoops, usedBgKeys7d);
@@ -2499,7 +2503,7 @@ async function renderEditorialCinemaReelMp4({
       '-pix_fmt', 'yuv420p',
       '-t', durStr,
       baseMp4
-    ], { timeout: 240000 });
+    ], { timeout: 360000 });
 
     // 6) เตรียมเสียงดนตรี + บรรยากาศความยาวตรงกับ clipDurationSec
     const soundtrackPath = path.join(tmpDir, 'soundtrack.wav');
@@ -2566,11 +2570,11 @@ async function renderEditorialCinemaReelMp4({
     const b1BlurOut = (parseFloat(b1Start) + 0.45).toFixed(2);
     const b1SharpIn = (parseFloat(b1Start) + 0.25).toFixed(2);
 
-    const b2Start = Math.min(clipDurationSec - 5.0, Math.max(parseFloat(b1Start) + 1.0, beatStartSec[2] || 1.55)).toFixed(2);
+    const b2Start = Math.min(clipDurationSec - 6.0, Math.max(parseFloat(b1Start) + 1.0, beatStartSec[2] || 1.55)).toFixed(2);
     const b2BlurOut = (parseFloat(b2Start) + 0.45).toFixed(2);
     const b2SharpIn = (parseFloat(b2Start) + 0.25).toFixed(2);
 
-    const b3Start = Math.min(clipDurationSec - 3.2, Math.max(parseFloat(b2Start) + 1.2, beatStartSec[3] || 4.40)).toFixed(2);
+    const b3Start = Math.min(clipDurationSec - 4.2, Math.max(parseFloat(b2Start) + 1.2, beatStartSec[3] || 4.40)).toFixed(2);
     const b3BlurOut = (parseFloat(b3Start) + 0.45).toFixed(2);
     const b3SharpIn = (parseFloat(b3Start) + 0.25).toFixed(2);
 
@@ -2662,7 +2666,7 @@ async function renderEditorialCinemaReelMp4({
       '-movflags', '+faststart',
       '-t', durStr,
       outMp4
-    ], { timeout: 240000 });
+    ], { timeout: 360000 });
 
     const videoBuffer = fs.readFileSync(outMp4);
     return {
@@ -2718,7 +2722,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V7.6 (FB 3 + IG 2 Single + IG 1 Carousel(3) + 3 Reels Clean Gemini TTS) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V7.7 (Full-Read Dynamic Duration up to 120s + Clean Gemini TTS + FB 3 / IG 3 / Reels 3) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);

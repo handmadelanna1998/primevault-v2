@@ -53,7 +53,7 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: 'Generate Daily Content V7.6 (FB 3 + IG 2 Single + IG 1 Carousel 3 + 3 Reels)'
+      - name: 'Generate Daily Content V7.7 (Full Read Voiceover + FB 3 + IG 2 Single + IG 1 Carousel 3 + 3 Reels)'
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

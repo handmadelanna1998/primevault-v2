@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dearlife-studio-v7-6';
+const CACHE_NAME = 'dearlife-studio-v7-7';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
