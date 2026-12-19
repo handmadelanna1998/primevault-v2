@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       quota:
-        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 9 สล็อต: FB 3 + IG 3 + Editorial Cinema Reels 3 คลิป (1 บทความ/คลิป))'
+        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 11 สล็อต: FB 3 + IG เดี่ยว 2 + IG ชุด 3 รูป + Reels 3 คลิป)'
         required: false
         default: ''
       force_regenerate:
@@ -53,7 +53,7 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate Daily Content (FB 3 + IG 3 + V7.4 Female + Male + Music Editorial Reels)
+      - name: Generate Daily Content (V7.6: FB 3 + IG 2 Single + IG 1 Carousel(3) + 3 Reels)
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

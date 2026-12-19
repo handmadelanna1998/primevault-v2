@@ -36,9 +36,10 @@ const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase(
 //   * คลิปที่ 3 (สล็อต 9): เน้นดนตรี + เสียงบรรยากาศล้วน (ไม่มีคนพูด)
 // =========================================================
 const FB_SLOTS = [1, 2, 3];
-const IG_CAROUSEL_SLOTS = [4, 5, 6];
-const IG_REEL_SLOTS = [7, 8, 9];
-const DEFAULT_TOTAL_SLOTS = 9;
+const IG_SINGLE_SLOTS = [4, 5];
+const IG_CAROUSEL_SLOTS = [6, 7, 8];
+const IG_REEL_SLOTS = [9, 10, 11];
+const DEFAULT_TOTAL_SLOTS = 11;
 
 // ตั้งค่าโหมดเสียงของคลิป Reels ทั้ง 3 คลิปต่อวัน: หญิงพากย์ 1 + ชายพากย์ 1 + ดนตรีบรรยากาศล้วน 1
 const REEL_AUDIO_PLAN = ['voiceover-female', 'voiceover-male', 'ambient-only'];
@@ -572,7 +573,7 @@ const VOICE_CASTING_PROFILES = {
       female: ['Sulafat', 'Vindemiatrix', 'Achernar'],
       male: ['Enceladus', 'Charon', 'Achird']
     },
-    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงนุ่มนวล อบอุ่น ช้าๆ ผ่อนคลายเหมือนรายการพอดแคสต์ยามดึก มีจังหวะหยุดหายใจเบาๆ หลังจบบรรทัดและย่อหน้า ไม่เร่งรีบ ห้ามอ่านคำสั่งนี้:',
+    geminiTempo: 0.93,
     preferredIds: {
       female: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'XB0fDUnXU5powFXDhCwa'],
       male: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4']
@@ -597,7 +598,7 @@ const VOICE_CASTING_PROFILES = {
       female: ['Vindemiatrix', 'Gacrux', 'Kore'],
       male: ['Charon', 'Enceladus', 'Algenib']
     },
-    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงสุขุม นุ่มลึก อบอุ่น จริงจังและมีน้ำหนักเหมือนนักเล่าเรื่องมืออาชีพ จังหวะช้าพอดี ชัดถ้อยชัดคำ เว้นจังหวะหายใจหลังจบแต่ละย่อหน้า ห้ามอ่านคำสั่งนี้:',
+    geminiTempo: 0.94,
     preferredIds: {
       female: ['XB0fDUnXU5powFXDhCwa', '21m00Tcm4TlvDq8ikWAM', 'EXAVITQu4vr4xnSDxMaL'],
       male: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'pqHfZKP75CvOlQylNhV4']
@@ -622,7 +623,7 @@ const VOICE_CASTING_PROFILES = {
       female: ['Kore', 'Aoede', 'Zephyr'],
       male: ['Fenrir', 'Alnilam', 'Orus']
     },
-    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงมั่นใจ เข้มแข็ง มีพลังปลุกไฟและจริงใจ เน้นจังหวะคำสำคัญอย่างเป็นธรรมชาติ ไม่พูดรัว เว้นจังหวะหยุดสั้นๆ หลังจบแต่ละย่อหน้า ห้ามอ่านคำสั่งนี้:',
+    geminiTempo: 0.97,
     preferredIds: {
       female: ['21m00Tcm4TlvDq8ikWAM', 'EXAVITQu4vr4xnSDxMaL', 'XB0fDUnXU5powFXDhCwa'],
       male: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'pNInz6obpgDQGcFmaJgB']
@@ -647,7 +648,7 @@ const VOICE_CASTING_PROFILES = {
       female: ['Aoede', 'Zephyr', 'Leda'],
       male: ['Puck', 'Achird', 'Fenrir']
     },
-    geminiStylePrompt: 'อ่านออกเสียงบทความภาษาไทยต่อไปนี้ด้วยน้ำเสียงสบายๆ สดใส อบอุ่น เป็นกันเองเหมือนเพื่อนสนิทเล่าเรื่องให้ฟัง จังหวะลื่นไหลเป็นธรรมชาติ ไม่เร่งเกินไป ห้ามอ่านคำสั่งนี้:',
+    geminiTempo: 0.97,
     preferredIds: {
       female: ['EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM', 'jBpfuIE2acCO8z3wKNLl'],
       male: ['ErXwobaYiN019PkySvjV', 'TxGEqnHWrfWFTfGW9XjX', 'onwK4e9ZLuTAKqWW03F9']
@@ -692,7 +693,7 @@ function getVoiceProfileForTheme(themeId, gender = 'female') {
     genderLabel: g === 'male' ? 'ชาย' : 'หญิง',
     label: base.label,
     geminiVoices: base.geminiVoices[g],
-    geminiStylePrompt: base.geminiStylePrompt,
+    geminiTempo: base.geminiTempo || 0.95,
     preferredIds: base.preferredIds[g],
     matchKeywords: base.matchKeywords[g],
     elevenSettings: base.elevenSettings,
@@ -940,18 +941,20 @@ function wrapRawPcmToWavBuffer(pcmBuffer, sampleRate = 24000, numChannels = 1, b
 async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed = 0) {
   if (!GEMINI_API_KEY) return null;
 
+  const introText = cleanNarrationSegment(essayData.spokenIntro || '');
   const hText = cleanNarrationSegment(essayData.headline);
   const p1Text = cleanNarrationSegment(essayData.paragraphs?.[0] || '');
   const p2Text = cleanNarrationSegment(essayData.paragraphs?.[1] || '');
   const cText = cleanNarrationSegment(essayData.closing || '');
 
-  const scriptBlocks = [hText, p1Text, p2Text, cText].filter(Boolean);
+  // ส่งเฉพาะบทพูดภาษาไทยล้วน (ประโยคเกริ่นนำที่มีความหมาย + ข้อความบนภาพ) ไม่มีคำสั่งกำกับปะปนเด็ดขาด
+  const scriptBlocks = [introText, hText, p1Text, p2Text, cText].filter(Boolean);
   if (scriptBlocks.length === 0) return null;
 
   const geminiVoice = GEMINI_TTS_VOICE_OVERRIDE
     || (profile.geminiVoices?.[daySeed % profile.geminiVoices.length] || 'Sulafat');
 
-  const promptText = `${profile.geminiStylePrompt}\n\n${scriptBlocks.join('\n\n')}`;
+  const promptText = scriptBlocks.join('\n\n');
 
   // ลำดับรุ่นโมเดล: ค้นหาจาก API จริงก่อน + รุ่นที่กำหนดในตัวแปร + รุ่นสำรองมาตรฐาน
   const discovered = await discoverGeminiTtsModels();
@@ -1031,17 +1034,22 @@ async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed 
 
         const dur = await probeMediaDurationSec(outPath);
         if (dur > 0.5) {
-          // คำนวณเวลาขึ้นข้อความ Beat 1 / 2 / 3 ตามสัดส่วนความยาวตัวอักษรของแต่ละส่วนให้ซิงก์กับเสียงพูด
+          const tempo = profile.geminiTempo || 0.95;
+          const effectiveDur = dur / tempo;
+
+          // คำนวณเวลาขึ้นข้อความ Beat 1 / 2 / 3 ตามสัดส่วนความยาว (เกริ่นนำ -> หัวข้อ -> ย่อหน้า 1 -> ย่อหน้า 2)
+          const l0 = introText.length;
           const l1 = Math.max(8, hText.length);
           const l2 = Math.max(12, p1Text.length);
           const l3 = Math.max(0, p2Text.length + cText.length);
-          const totalChars = l1 + l2 + l3;
+          const totalChars = l0 + l1 + l2 + l3;
 
-          const startSec = 0.65;
+          const startSec = 0.55;
+          // โชว์หัวข้อบนจอทันทีที่ 0.45s ระหว่างพูดเกริ่นนำ เพื่อให้คนไถฟีดหยุดดูตั้งแต่วินาทีแรก
           const b1Start = 0.45;
-          const b2Start = Math.max(1.35, startSec + dur * (l1 / totalChars));
+          const b2Start = Math.max(1.60, startSec + effectiveDur * ((l0 + l1) / totalChars) - 0.30);
           const b3Start = l3 > 0
-            ? Math.max(b2Start + 1.4, startSec + dur * ((l1 + l2) / totalChars))
+            ? Math.max(b2Start + 1.40, startSec + effectiveDur * ((l0 + l1 + l2) / totalChars) - 0.30)
             : Math.max(b2Start + 2.0, 4.4);
 
           return {
@@ -1049,10 +1057,11 @@ async function synthesizeEssayWithGeminiTts(essayData, tmpDir, profile, daySeed 
               path: outPath,
               startSec,
               delayMs: Math.round(startSec * 1000),
-              duration: dur,
+              duration: effectiveDur,
+              tempo,
               beat: 1
             }],
-            totalDuration: startSec + dur,
+            totalDuration: startSec + effectiveDur,
             beatStartSec: { 1: b1Start, 2: b2Start, 3: b3Start },
             profile,
             engine: 'gemini-tts',
@@ -1090,6 +1099,7 @@ async function synthesizeBeatSyncedEssayVoiceover(essayData, tmpDir, themeId, da
 
   // ขั้นที่ 2: ตัวสำรองอัตโนมัติ (ElevenLabs -> Edge-TTS 4 อารมณ์ทีละจังหวะ)
   const rawBeats = [
+    { beat: 1, text: cleanNarrationSegment(essayData.spokenIntro || ''), pauseAfter: 0.65 },
     { beat: 1, text: cleanNarrationSegment(essayData.headline), pauseAfter: 0.75 },
     { beat: 2, text: cleanNarrationSegment(essayData.paragraphs?.[0] || ''), pauseAfter: 0.85 },
     { beat: 3, text: cleanNarrationSegment(essayData.paragraphs?.[1] || ''), pauseAfter: 0.75 },
@@ -1646,9 +1656,13 @@ ${avoidList || '(ยังไม่มี)'}
 2. ห้ามเขียนเป็นบทกลอนสัมผัสคล้องจอง ให้เขียนเป็น **"ประโยคบทความ / ความเรียง / เรื่องเล่า"** ที่เป็นธรรมชาติเหมือนอ่านหนังสือจริง ๆ
 3. ห้ามใส่เครดิตหรืออีโมจิในเนื้อหาบทความ (kicker, headline, paragraphs, closing)
 4. ระบุ "highlight_phrase" คือวลีสั้น ๆ 1 วลีที่ปรากฏอยู่จริงในย่อหน้าแรกหรือย่อหน้าสอง (ความยาว 5-14 คำ) ที่เป็นใจความสำคัญที่สุด เพื่อนำไปทำไฮไลต์สีทองบนภาพ
-5. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ห้ามก๊อปบทความในคลิปมาวางซ้ำเฉย ๆ ใช้ \\n\\n คั่นย่อหน้า)
-6. ตอบกลับเป็น JSON เท่านั้น:
+5. ระบุ "spoken_intro": ${isVoMode
+    ? `ประโยคพูดเกริ่นนำสั้น ๆ ที่มีความหมาย 1 ประโยค (10-18 คำ) สำหรับให้นักพากย์${voGender === 'male' ? 'ผู้ชาย (ลงท้ายครับ/นะครับ หรือภาษากลาง)' : 'ผู้หญิง (ลงท้ายค่ะ/นะคะ หรือภาษากลาง)'} พูดเปิดคลิปก่อนจะเริ่มอ่านข้อความบนภาพ โดยเนื้อหาต้องเชื่อมโยงกับหัวข้อบทความนี้โดยตรง เช่น คำถามชวนคิด หรือคำทักทายอบอุ่นที่เข้ากับเรื่อง (ห้ามใช้คำสั่งระบบ เช่น อ่านออกเสียง / บทความต่อไปนี้ / พอดแคสต์ / น้ำเสียง เด็ดขาด)`
+    : 'ใส่เป็นค่าว่าง "" ได้เลยเพราะคลิปนี้เป็นดนตรีบรรยากาศล้วน'}
+6. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ห้ามก๊อปบทความในคลิปมาวางซ้ำเฉย ๆ ใช้ \\n\\n คั่นย่อหน้า)
+7. ตอบกลับเป็น JSON เท่านั้น:
 {
+  "spoken_intro": "${isVoMode ? (voGender === 'male' ? 'ประโยคเกริ่นนำอบอุ่นที่เข้ากับเรื่อง 1 ประโยคสั้น ๆ เช่น เคยรู้สึกไหมครับว่าบางวันใจเราเหนื่อยกว่าที่คิด ลองฟังเรื่องนี้ดูนะครับ' : 'ประโยคเกริ่นนำอบอุ่นที่เข้ากับเรื่อง 1 ประโยคสั้น ๆ เช่น เคยรู้สึกไหมคะว่าบางคืนใจเรายังไม่เคยได้พักเลย ลองฟังเรื่องนี้ดูนะคะ') : ''}",
   "kicker": "หมวด/คำโปรยสั้น ๆ 2-4 คำ เช่น บันทึกคืนวันจันทร์ หรือ จดหมายถึงตัวเอง",
   "headline": "ชื่อบทความหรือประโยคเปิดที่ดึงดูดใจ (4-10 คำ)",
   "paragraphs": [${lengthTier.id === 'short' ? '"ย่อหน้าบทความสั้นกระชับ 3-4 ประโยค"' : '"ย่อหน้าที่ 1 (2-4 ประโยค)", "ย่อหน้าที่ 2 (2-4 ประโยค)"'}],
@@ -1672,10 +1686,15 @@ ${avoidList || '(ยังไม่มี)'}
   const kicker = String(parsed.kicker || writingStyle.label).trim();
   const closing = String(parsed.closing || '').trim();
   const highlightPhrase = String(parsed.highlight_phrase || '').trim();
+  let spokenIntro = isVoMode ? String(parsed.spoken_intro || '').trim() : '';
+  if (/อ่านออกเสียง|ห้ามอ่านคำสั่ง|บทความภาษาไทยต่อไปนี้|พอดแคสต์ยามดึก/.test(spokenIntro)) {
+    spokenIntro = '';
+  }
   const fullBody = [headline, ...paragraphs, closing].filter(Boolean).join('\n\n');
 
   return {
     title: headline,
+    spokenIntro,
     kicker,
     headline,
     paragraphs,
@@ -1716,6 +1735,7 @@ async function fallbackFromVault(defaultCredit) {
       { headline: pick.body, subtext: '' },
       { headline: 'ขอให้วันนี้ใจดีกับคุณมากกว่าเมื่อวาน', subtext: 'เซฟเก็บไว้อ่านในวันที่เหนื่อย' }
     ],
+    spokenIntro: 'ก่อนจะผ่านวันนี้ไป ลองหยุดพักใจสักครู่แล้วฟังข้อความสั้นๆ นี้ดูนะ',
     kicker: 'บันทึกถึงชีวิต',
     headline: pick.title || 'อนุญาตให้ตัวเองได้พักบ้างในวันธรรมดา',
     paragraphs: [
@@ -2314,10 +2334,10 @@ async function renderEditorialCinemaReelMp4({
       }
     }
 
-    // คำนวณความยาวคลิปจริง (15-36 วินาที เพื่อให้เสียงอ่านช้า ละเมียด จบครบทุกคำพร้อมดนตรีปิดท้าย 2 วิ)
+    // คำนวณความยาวคลิปจริง (15-44 วินาที เพื่อให้เกริ่นนำ + บทความเต็มอ่านจบครบทุกคำพร้อมดนตรีปิดท้าย 2 วิ)
     const hasVo = voSegments.length > 0;
     const clipDurationSec = hasVo && voTotalDuration > 1
-      ? Math.max(lengthTier.targetSec, Math.min(36, Math.ceil(voTotalDuration + 2.0)))
+      ? Math.max(lengthTier.targetSec, Math.min(44, Math.ceil(voTotalDuration + 2.0)))
       : lengthTier.targetSec;
     const durStr = String(clipDurationSec);
     const fadeOutStart = (clipDurationSec - 0.85).toFixed(2);
@@ -2539,7 +2559,7 @@ async function renderEditorialCinemaReelMp4({
     const voInputRefs = [];
     for (const seg of voSegments) {
       stage2Inputs.push('-i', seg.path);
-      voInputRefs.push({ idx: nextIdx++, delayMs: seg.delayMs });
+      voInputRefs.push({ idx: nextIdx++, delayMs: seg.delayMs, tempo: seg.tempo || 1.0 });
     }
 
     const b1Start = Math.max(0.40, beatStartSec[1] || 0.45).toFixed(2);
@@ -2605,9 +2625,10 @@ async function renderEditorialCinemaReelMp4({
     } else {
       const segLabels = [];
       for (let k = 0; k < voInputRefs.length; k++) {
-        const { idx, delayMs } = voInputRefs[k];
+        const { idx, delayMs, tempo } = voInputRefs[k];
+        const tempoChain = tempo && Math.abs(tempo - 1.0) > 0.005 ? `,atempo=${tempo.toFixed(2)}` : '';
         audioGraph.push(
-          `[${idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,afade=t=in:st=0:d=0.04,adelay=${delayMs}|${delayMs},apad=whole_dur=${durStr},atrim=0:${durStr},asetpts=PTS-STARTPTS[voseg${k}]`
+          `[${idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo${tempoChain},afade=t=in:st=0:d=0.04,adelay=${delayMs}|${delayMs},apad=whole_dur=${durStr},atrim=0:${durStr},asetpts=PTS-STARTPTS[voseg${k}]`
         );
         segLabels.push(`[voseg${k}]`);
       }
@@ -2697,7 +2718,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V7.4 GEMINI TTS (1 Female + 1 Male + 1 Music Editorial Reels) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V7.6 (FB 3 + IG 2 Single + IG 1 Carousel(3) + 3 Reels Clean Gemini TTS) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
@@ -2859,7 +2880,114 @@ async function main() {
     }
 
     // =========================================================
-    // 2) IG CAROUSEL: สล็อต 4-6 (3 รูป ปัดซ้าย 3 สไลด์ต่อเนื่อง)
+    // 2A) IG SINGLE POSTS: สล็อต 4-5 (โพสต์เดี่ยว 2 โพสต์ ขนาด 4:5 Portrait)
+    // =========================================================
+    const activeIgSingleSlots = IG_SINGLE_SLOTS.filter((s) => s <= maxSlot);
+    if (activeIgSingleSlots.length > 0) {
+      await page.setViewportSize({ width: 1080, height: 1350 });
+    }
+    for (const slot of activeIgSingleSlots) {
+      if (doneSlots.has(slot)) {
+        console.log(`⏭️ IG Single Slot ${slot} already exists for ${today}, skipping.`);
+        continue;
+      }
+
+      const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
+      const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
+      usedIgGradesToday.add(grade.id);
+      const captionGuide = FB_CAPTION_GUIDES[(slot - 1) % FB_CAPTION_GUIDES.length];
+      const igFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai', 'Mitr'];
+      const fontFamily = igFonts[Math.floor(Math.random() * igFonts.length)];
+      const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
+      const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
+
+      console.log(`📸 Slot ${slot}/${maxSlot} [IG Single • ${theme.label} / โทน: ${grade.id}]`);
+
+      let generated = null;
+      try {
+        generated = await generateFbWithGemini(theme, captionGuide, 'th', recentSamples, defaultCredit);
+      } catch (err) {
+        console.warn(`⚠️ Gemini failed on IG Single slot ${slot}: ${err.message}. Falling back to vault.`);
+      }
+      if (!generated) generated = await fallbackFromVault(defaultCredit);
+      if (!generated) continue;
+
+      let contentId = generated.existingContentId || null;
+      if (!contentId) {
+        const { data: inserted, error: insErr } = await supabase
+          .from('contents')
+          .upsert({
+            category_id: theme.dbCategoryId,
+            content_type: theme.contentType || 'article',
+            title: `[IG เดี่ยว • ${theme.label}] ${generated.title}`,
+            body: generated.body,
+            author_credit: generated.author_credit,
+            status: 'queued',
+            source: 'ai_auto',
+            content_hash: hashText(generated.body)
+          }, { onConflict: 'content_hash' })
+          .select('id')
+          .single();
+
+        if (!insErr && inserted) {
+          contentId = inserted.id;
+          recentSamples.unshift(generated.body);
+        }
+      }
+
+      const photo = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1350);
+      const html = buildIgCarouselSlideHtml({
+        slideIndex: 0,
+        totalSlides: 1,
+        slide: { headline: generated.body, subtext: generated.title || 'เซฟเก็บไว้อ่านในวันที่เหนื่อย' },
+        photoDataUri: photo.dataUri,
+        grade,
+        fontFamily,
+        brandName,
+        logoDataUri
+      });
+
+      await page.setContent(html, { waitUntil: 'networkidle' });
+      await waitForPageAssets(page, [fontFamily, 'Prompt']);
+
+      const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
+      const imagePath = `${today}/ig-single-slot-${slot}-${Date.now().toString().slice(-4)}.jpg`;
+
+      const { error: uploadErr } = await supabase.storage
+        .from('quote-images')
+        .upload(imagePath, imageBuffer, { contentType: 'image/jpeg', upsert: true });
+      if (uploadErr) { console.error(`❌ Upload IG Single slot ${slot} failed:`, uploadErr.message); continue; }
+
+      const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(imagePath);
+      const captionReady = [generated.caption, generated.hashtags]
+        .filter((s) => Boolean(s && String(s).trim()))
+        .join('\n\n')
+        .trim();
+      const styleRecord = `ig-single|single|${grade.id}|${photo.key}|th|${theme.id}`;
+      const displayTitle = `[IG โพสต์เดี่ยว • ${theme.label}] ${generated.title}`;
+
+      const { error: dropErr } = await supabase.from('daily_drops').insert({
+        drop_date: today,
+        slot_number: slot,
+        content_id: contentId,
+        content_type: theme.contentType || 'article',
+        category_id: theme.dbCategoryId,
+        title: displayTitle,
+        body: generated.body,
+        caption_ready: captionReady,
+        hashtags: generated.hashtags,
+        template_style: styleRecord,
+        image_path: imagePath,
+        image_url: pub.publicUrl,
+        status: 'ready'
+      });
+      if (dropErr) { console.error(`❌ Insert IG Single slot ${slot} failed:`, dropErr.message); continue; }
+      createdCount++;
+      console.log(`✅ IG Single (Slot ${slot}) ready: ${pub.publicUrl}`);
+    }
+
+    // =========================================================
+    // 2B) IG CAROUSEL: สล็อต 6-8 (1 โพสต์ชุด 3 รูป ปัดซ้ายต่อเนื่อง + แคปชันเดียว)
     // =========================================================
     const activeCarouselSlots = IG_CAROUSEL_SLOTS.filter((s) => s <= maxSlot);
     const missingCarouselSlots = activeCarouselSlots.filter((s) => !doneSlots.has(s));
