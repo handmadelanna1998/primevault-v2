@@ -19,7 +19,7 @@ on:
 jobs:
   generate-daily-drops:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: write
 
@@ -53,7 +53,7 @@ jobs:
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: Generate Daily Content (V7.6: FB 3 + IG 2 Single + IG 1 Carousel(3) + 3 Reels)
+      - name: 'Generate Daily Content V7.6 (FB 3 + IG 2 Single + IG 1 Carousel 3 + 3 Reels)'
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
