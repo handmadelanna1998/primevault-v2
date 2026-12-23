@@ -41,8 +41,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: automation/package-lock.json
 
       - name: Ensure FFmpeg is installed
         run: |
@@ -59,7 +57,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: automation
-        run: npm ci || npm install
+        run: npm install
 
       - name: Install Chromium for rendering
         working-directory: automation
@@ -97,7 +95,6 @@ jobs:
             git push
           fi
 
-  # รันขนานพร้อมกันกับ FB/IG/Reels เพื่อให้ทุกช่องทางเสร็จเร็วขึ้นเกือบ 2 เท่า!
   generate-tiktok:
     if: github.event_name == 'schedule' || github.event.inputs.channel_scope == '' || github.event.inputs.channel_scope == 'all' || github.event.inputs.channel_scope == 'tiktok'
     runs-on: ubuntu-latest
@@ -113,8 +110,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: automation/package-lock.json
 
       - name: Ensure FFmpeg is installed
         run: |
@@ -131,7 +126,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: automation
-        run: npm ci || npm install
+        run: npm install
 
       - name: Install Chromium for rendering
         working-directory: automation
