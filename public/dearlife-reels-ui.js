@@ -1,4 +1,4 @@
-// Dear Life V8.0 Omnichannel Hub UI (FB + IG + Reels + TikTok + Calendar + DIY TikTok Studio)
+// Dear Life V8.1 PRO TURBO Command Center (Instant SWR Cache + World-Class Clean UI)
 window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
   url: "https://thzjnghpcqbtsryuydxz.supabase.co",
   anonKey: "sb_publishable_ibU4TKtgXERsF2Odjj5QqQ_gQgmXkkG"
@@ -9,26 +9,30 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
 
   const REEL_URL = './reel-studio.html';
   const TIKTOK_STUDIO_URL = './tiktok-studio.html';
+  const CACHE_KEY = 'dearlife_drops_cache_v81';
   const AUDIO_TAGS = ['vo', 'vo-f', 'vo-m', 'rain', 'ocean', 'vinyl', 'forest', 'fireplace'];
   const FILM_SVG_INNER =
     '<rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"></rect>' +
     '<polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"></polygon>';
+  const MUSIC_SVG_INNER =
+    '<path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path>' +
+    '<circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.9"></circle>' +
+    '<circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.9"></circle>';
 
-  // Default Optimal Thai Posting Schedule (13 Posts/Day across 4 Channels)
   const DEFAULT_SCHEDULE = [
-    { id: 'fb1', time: '07:30', channel: 'fb',    label: 'Facebook โพสต์ที่ 1 (เช้าเติมพลัง)',       matchSlots: [1],       tip: 'เปิดฟีดเช้าก่อนเข้างาน ยอดแชร์สูง' },
-    { id: 'ig1', time: '08:30', channel: 'ig',    label: 'Instagram โพสต์เดี่ยวที่ 1 (4:5)',         matchSlots: [4],       tip: 'กลุ่มคนเช็ก IG ระหว่างเดินทาง' },
-    { id: 'tt1', time: '11:30', channel: 'tiktok',label: 'TikTok รูปฟิล์ม #1 (แบ่งช่อง 2/3/4)',     matchSlots: [12],      tip: 'พักเที่ยงคนไถรูปสั้นและเซฟไว้อ่าน' },
-    { id: 'rl1', time: '12:00', channel: 'reels', label: 'Reels คลิปที่ 1 (เสียงพากย์ผู้หญิง)',      matchSlots: [9],       tip: 'ยอดดูช่วงพักกลางวัน 12:00-13:00 น.' },
-    { id: 'fb2', time: '12:30', channel: 'fb',    label: 'Facebook โพสต์ที่ 2 (พักเที่ยง)',         matchSlots: [2],       tip: 'ข้อความสั้นสะกิดใจระหว่างพักเที่ยง' },
-    { id: 'ig2', time: '15:30', channel: 'ig',    label: 'Instagram โพสต์เดี่ยวที่ 2 (4:5)',         matchSlots: [5],       tip: 'ช่วงบ่ายแก่ง่วง คนไถฟีดพักสายตา' },
-    { id: 'tt2', time: '17:30', channel: 'tiktok',label: 'TikTok คลิปที่ 1 (พากย์พอดแคสต์อินดี้)',   matchSlots: [14],      tip: 'ช่วงเลิกงาน 17:30-19:00 น. เปิดเสียงฟังดีมาก' },
-    { id: 'rl2', time: '18:30', channel: 'reels', label: 'Reels คลิปที่ 2 (เสียงพากย์ผู้ชาย)',       matchSlots: [10],      tip: 'หลังเลิกงาน คนดู Reels นานขึ้น' },
-    { id: 'ig3', time: '19:30', channel: 'ig',    label: 'Instagram โพสต์ชุด 3 รูป (ปัดซ้าย)',       matchSlots: [6, 7, 8], tip: 'Prime Time IG ยอดกดเซฟ Carousel สูงสุด' },
-    { id: 'fb3', time: '20:00', channel: 'fb',    label: 'Facebook โพสต์ที่ 3 (ฮีลใจก่อนนอน)',      matchSlots: [3],       tip: 'ช่วงค่ำยอดคอมเมนต์และแชร์สูงสุดของ FB' },
-    { id: 'tt3', time: '20:30', channel: 'tiktok',label: 'TikTok รูปฟิล์ม #2 (ภาพเดี่ยวมินิมอล)',     matchSlots: [13],      tip: 'ลงคู่เพลงชิลๆ ยอดรีโพสต์หน้าโปรไฟล์สูง' },
-    { id: 'rl3', time: '21:00', channel: 'reels', label: 'Reels คลิปที่ 3 (ดนตรี + บรรยากาศล้วน)',   matchSlots: [11],      tip: 'ผ่อนคลายก่อนนอน ฟังดนตรีสบายตา' },
-    { id: 'tt4', time: '21:30', channel: 'tiktok',label: 'TikTok คลิปที่ 2 (ฟิล์มมู้ด ใส่เพลงฮิตได้)', matchSlots: [15],      tip: 'ดึกสายอินดี้ 21:30-23:00 น. คนดูวนซ้ำเยอะ' }
+    { id: 'fb1', time: '07:30', channel: 'fb',     label: 'Facebook โพสต์ที่ 1 (เช้าเติมพลัง)',       matchSlots: [1],       tip: 'เปิดฟีดเช้าก่อนเข้างาน ยอดแชร์สูง' },
+    { id: 'ig1', time: '08:30', channel: 'ig',     label: 'Instagram โพสต์เดี่ยวที่ 1 (4:5)',         matchSlots: [4],       tip: 'กลุ่มคนเช็ก IG ระหว่างเดินทาง' },
+    { id: 'tt1', time: '11:30', channel: 'tiktok', label: 'TikTok รูปฟิล์ม #1 (แบ่งช่อง 2/3/4)',     matchSlots: [12],      tip: 'พักเที่ยงคนไถรูปสั้นและเซฟไว้อ่าน' },
+    { id: 'rl1', time: '12:00', channel: 'reels',  label: 'Reels คลิปที่ 1 (เสียงพากย์ผู้หญิง)',      matchSlots: [9],       tip: 'ยอดดูช่วงพักกลางวัน 12:00-13:00 น.' },
+    { id: 'fb2', time: '12:30', channel: 'fb',     label: 'Facebook โพสต์ที่ 2 (พักเที่ยง)',         matchSlots: [2],       tip: 'ข้อความสั้นสะกิดใจระหว่างพักเที่ยง' },
+    { id: 'ig2', time: '15:30', channel: 'ig',     label: 'Instagram โพสต์เดี่ยวที่ 2 (4:5)',         matchSlots: [5],       tip: 'ช่วงบ่ายพักสายตาจากงาน' },
+    { id: 'tt2', time: '17:30', channel: 'tiktok', label: 'TikTok คลิปที่ 1 (พากย์พอดแคสต์อินดี้)',   matchSlots: [14],      tip: 'ช่วงเลิกงาน 17:30-19:00 น. เปิดเสียงฟังดีมาก' },
+    { id: 'rl2', time: '18:30', channel: 'reels',  label: 'Reels คลิปที่ 2 (เสียงพากย์ผู้ชาย)',       matchSlots: [10],      tip: 'หลังเลิกงาน คนดู Reels นานขึ้น' },
+    { id: 'ig3', time: '19:30', channel: 'ig',     label: 'Instagram โพสต์ชุด 3 รูป (ปัดซ้าย)',       matchSlots: [6, 7, 8], tip: 'Prime Time IG ยอดกดเซฟ Carousel สูงสุด' },
+    { id: 'fb3', time: '20:00', channel: 'fb',     label: 'Facebook โพสต์ที่ 3 (ฮีลใจก่อนนอน)',      matchSlots: [3],       tip: 'ช่วงค่ำยอดคอมเมนต์และแชร์สูงสุดของ FB' },
+    { id: 'tt3', time: '20:30', channel: 'tiktok', label: 'TikTok รูปฟิล์ม #2 (ภาพเดี่ยวมินิมอล)',     matchSlots: [13],      tip: 'ลงคู่เพลงชิลๆ ยอดรีโพสต์หน้าโปรไฟล์สูง' },
+    { id: 'rl3', time: '21:00', channel: 'reels',  label: 'Reels คลิปที่ 3 (ดนตรี + บรรยากาศล้วน)',   matchSlots: [11],      tip: 'ผ่อนคลายก่อนนอน ฟังดนตรีสบายตา' },
+    { id: 'tt4', time: '21:30', channel: 'tiktok', label: 'TikTok คลิปที่ 2 (ฟิล์มมู้ด ใส่เพลงฮิตได้)', matchSlots: [15],      tip: 'ดึกสายอินดี้ 21:30-23:00 น. คนดูวนซ้ำเยอะ' }
   ];
 
   const WEEKLY_THEMES = [
@@ -44,13 +48,15 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
   const folderCache = new Map();
   const mp4ResolveCache = new Map();
   let allDailyRows = [];
-  let activeTab = 'fb'; // 'fb' | 'ig' | 'reels' | 'tiktok' | 'calendar'
-  let tiktokSubTab = 'queue'; // 'queue' | 'studio'
-  let tiktokTypeFilter = 'all'; // 'all' | 'video' | 'photo'
+  let activeTab = 'fb';
+  let tiktokSubTab = 'queue';
+  let tiktokTypeFilter = 'all';
   let selectedDate = '';
-  let statusFilter = 'all'; // 'all' | 'ready' | 'posted'
+  let statusFilter = 'all';
   let isFetching = false;
   let hasLoadedOnce = false;
+  let lastDataSig = '';
+  let rafScheduled = false;
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations()
@@ -58,26 +64,54 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       .catch(() => {});
   }
 
-  function cleanText(str) {
-    return String(str || '').replace(/\s+/g, ' ').trim();
+  function cleanText(str) { return String(str || '').replace(/\s+/g, ' ').trim(); }
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function showToast(msg, isError) {
+    let el = document.getElementById('dl-toast-v81');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dl-toast-v81';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = 'dl-toast show' + (isError ? ' err' : '');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.classList.remove('show'); }, 2200);
+  }
+
+  function readCachedDrops() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function writeCachedDrops(rows) {
+    try {
+      if (Array.isArray(rows) && rows.length > 0) {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(rows.slice(0, 180)));
+      }
+    } catch (e) {}
+  }
+
+  function computeSig(rows) {
+    if (!rows || rows.length === 0) return 'empty';
+    return rows.length + ':' + rows.slice(0, 20).map((r) => r.id + '_' + r.status).join(',');
   }
 
   function loadCustomTimes() {
     try { return JSON.parse(localStorage.getItem('dearlife_schedule_times_v8') || '{}'); } catch (e) { return {}; }
   }
-
   function saveCustomTime(id, val) {
     const cur = loadCustomTimes();
     cur[id] = val;
     try { localStorage.setItem('dearlife_schedule_times_v8', JSON.stringify(cur)); } catch (e) {}
+    showToast('✅ บันทึกเวลาโพสต์ใหม่แล้ว');
   }
 
   function getSupabaseConfig() {
@@ -157,11 +191,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     try {
       const res = await fetch(cfg.url + '/storage/v1/object/list/quote-images', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: cfg.anonKey,
-          Authorization: 'Bearer ' + token
-        },
+        headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + token },
         body: JSON.stringify({ prefix: prefix, limit: 100 })
       });
       if (!res.ok) return [];
@@ -169,18 +199,11 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       const list = Array.isArray(data) ? data : [];
       if (list.length > 0) folderCache.set(prefix, list);
       return list;
-    } catch (e) {
-      return [];
-    }
+    } catch (e) { return []; }
   }
 
   async function probeUrlExists(url) {
-    try {
-      const res = await fetch(url, { method: 'HEAD' });
-      return res.ok;
-    } catch (e) {
-      return false;
-    }
+    try { const res = await fetch(url, { method: 'HEAD' }); return res.ok; } catch (e) { return false; }
   }
 
   async function resolveMp4FromCoverUrl(coverUrl) {
@@ -202,21 +225,18 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
 
     if (filename.toLowerCase().endsWith('-cover.jpg')) {
       const directName = filename.slice(0, -10) + '.mp4';
-      const directUrl = base + dateFolder + '/' + directName;
-      const res = { url: directUrl, filename: dateFolder + '-' + directName };
+      const res = { url: base + dateFolder + '/' + directName, filename: dateFolder + '-' + directName };
       mp4ResolveCache.set(cleanUrl, res);
       return res;
     }
 
     const coverIdx = filename.indexOf('-cover-');
     if (coverIdx === -1) return null;
-
     const prefix = filename.slice(0, coverIdx);
     const ts = filename.slice(coverIdx + 7).replace(/\.jpe?g$/i, '');
 
     if (prefix.toLowerCase().startsWith('ig-reel-')) {
-      const url = base + dateFolder + '/' + prefix + '-' + ts + '.mp4';
-      const res = { url: url, filename: dateFolder + '-' + prefix + '.mp4' };
+      const res = { url: base + dateFolder + '/' + prefix + '-' + ts + '.mp4', filename: dateFolder + '-' + prefix + '.mp4' };
       mp4ResolveCache.set(cleanUrl, res);
       return res;
     }
@@ -234,16 +254,11 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     const probes = AUDIO_TAGS.map(async (tag) => {
       const fname = prefix + '-' + tag + '-' + ts + '.mp4';
       const url = base + dateFolder + '/' + fname;
-      const ok = await probeUrlExists(url);
-      return ok ? { url: url, filename: dateFolder + '-' + fname } : null;
+      return (await probeUrlExists(url)) ? { url: url, filename: dateFolder + '-' + fname } : null;
     });
-    const probeResults = await Promise.all(probes);
-    const found = probeResults.find(Boolean);
-    if (found) {
-      mp4ResolveCache.set(cleanUrl, found);
-      return found;
-    }
-    return null;
+    const found = (await Promise.all(probes)).find(Boolean);
+    if (found) mp4ResolveCache.set(cleanUrl, found);
+    return found || null;
   }
 
   function classifyRow(row) {
@@ -263,12 +278,15 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     const token = getAuthToken(cfg.anonKey);
     try {
       const res = await fetch(
-        cfg.url + '/rest/v1/daily_drops?select=id,drop_date,slot_number,content_id,title,body,caption_ready,template_style,image_path,image_url,status&order=drop_date.desc,slot_number.asc&limit=260',
+        cfg.url + '/rest/v1/daily_drops?select=id,drop_date,slot_number,content_id,title,body,caption_ready,template_style,image_path,image_url,status&order=drop_date.desc,slot_number.asc&limit=180',
         { headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + token } }
       );
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) return data;
+        if (Array.isArray(data)) {
+          writeCachedDrops(data);
+          return data;
+        }
       }
     } catch (e) {}
     return [];
@@ -285,61 +303,62 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
         validIds.map((id) =>
           fetch(cfg.url + '/rest/v1/daily_drops?id=eq.' + encodeURIComponent(id), {
             method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: cfg.anonKey,
-              Authorization: 'Bearer ' + token,
-              Prefer: 'return=minimal'
-            },
+            headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + token, Prefer: 'return=minimal' },
             body: JSON.stringify({ status: nextStatus })
           }).then((r) => r.ok)
         )
       );
       return results.every(Boolean);
-    } catch (e) {
-      return false;
-    }
+    } catch (e) { return false; }
   }
 
   function injectStyles() {
-    if (document.getElementById('dl-v80-hub-styles')) return;
+    if (document.getElementById('dl-v81-hub-styles')) return;
     const style = document.createElement('style');
-    style.id = 'dl-v80-hub-styles';
+    style.id = 'dl-v81-hub-styles';
     style.textContent = [
       '@media (max-width: 900px) {',
       '  .dl-bottom-nav-5 { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; align-items: center !important; gap: 2px !important; padding-left: 6px !important; padding-right: 6px !important; }',
       '  .dl-bottom-nav-5 > button, .dl-bottom-nav-5 > a { min-width: 0 !important; width: 100% !important; padding-left: 2px !important; padding-right: 2px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; font-size: 11px !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; }',
       '  .dl-bottom-nav-5 > button svg, .dl-bottom-nav-5 > a svg { width: 20px !important; height: 20px !important; flex-shrink: 0 !important; }',
       '}',
-      '#dl-daily-3tab-hub { margin: 16px 0 36px; border-radius: 22px; padding: 18px; border: 1px solid rgba(200,90,50,0.28); background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0,0,0,0.06); font-family: "Kanit","Prompt",sans-serif; color: #221f1c; box-sizing: border-box; }',
+      '#dl-daily-3tab-hub { margin: 14px 0 40px; border-radius: 24px; padding: 20px; border: 1px solid rgba(180,145,120,0.24); background: rgba(255,255,255,0.94); box-shadow: 0 12px 34px rgba(24,18,12,0.06); font-family: "Kanit","Prompt",sans-serif; color: #1f1c19; box-sizing: border-box; contain: layout style; }',
       '#dl-daily-3tab-hub *, #dl-daily-3tab-hub *::before, #dl-daily-3tab-hub *::after { box-sizing: border-box; }',
-      '#dl-daily-3tab-hub.dl-dark { background: rgba(22,25,34,0.94); border-color: rgba(229,193,88,0.26); color: #f4f4f5; }',
-      '.dl-tabs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; width: 100%; margin-bottom: 9px; }',
-      '.dl-cal-banner-btn { width: 100%; border: 1px solid rgba(200,90,50,0.32); border-radius: 14px; padding: 10px 14px; background: rgba(200,90,50,0.08); color: #8c3a1d; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; transition: all 0.16s; }',
-      '#dl-daily-3tab-hub.dl-dark .dl-cal-banner-btn { background: rgba(229,193,88,0.10); color: #f3d27a; border-color: rgba(229,193,88,0.28); }',
-      '.dl-cal-banner-btn.active { background: linear-gradient(135deg, #2c7a5b, #1f5c44) !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 6px 16px rgba(44,122,91,0.30); }',
-      '.dl-tab-btn { min-width: 0; width: 100%; overflow: hidden; border: 1px solid rgba(120,110,100,0.22); border-radius: 15px; padding: 10px 8px; background: rgba(255,255,255,0.94); color: #3a342e; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.16s; text-align: center; }',
+      '#dl-daily-3tab-hub.dl-dark { background: rgba(20,23,32,0.96); border-color: rgba(255,255,255,0.12); color: #f4f4f5; box-shadow: 0 14px 38px rgba(0,0,0,0.38); }',
+      '.dl-exec-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(120,110,100,0.14); }',
+      '.dl-exec-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }',
+      '.dl-exec-sub { font-size: 12px; opacity: 0.72; }',
+      '.dl-prog-wrap { display: flex; align-items: center; gap: 10px; min-width: 210px; }',
+      '.dl-prog-track { flex: 1; height: 8px; border-radius: 999px; background: rgba(120,110,100,0.16); overflow: hidden; }',
+      '.dl-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #c85a32, #2c7a5b); transition: width 0.25s ease; }',
+      '.dl-prog-lbl { font-size: 12px; font-weight: 700; white-space: nowrap; color: #2c7a5b; }',
+      '#dl-daily-3tab-hub.dl-dark .dl-prog-lbl { color: #6ee7b7; }',
+      '.dl-tabs-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; margin-bottom: 14px; }',
+      '.dl-tab-btn { min-width: 0; width: 100%; overflow: hidden; border: 1px solid rgba(120,110,100,0.20); border-radius: 14px; padding: 11px 10px; background: rgba(250,247,242,0.92); color: #3a342e; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.14s, transform 0.1s; text-align: center; }',
+      '.dl-tab-btn:active { transform: scale(0.98); }',
       '.dl-tab-main { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; }',
       '.dl-tab-icon { font-size: 16px; line-height: 1; flex-shrink: 0; }',
       '.dl-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }',
-      '#dl-daily-3tab-hub.dl-dark .dl-tab-btn { background: rgba(36,40,54,0.88); color: #e4e4e7; border-color: rgba(255,255,255,0.14); }',
-      '.dl-tab-btn.active { background: linear-gradient(135deg, #c85a32, #a64623) !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 6px 18px rgba(200,90,50,0.32); }',
-      '.dl-tab-count { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.08); white-space: nowrap; flex-shrink: 0; line-height: 1.3; }',
+      '#dl-daily-3tab-hub.dl-dark .dl-tab-btn { background: rgba(34,38,52,0.90); color: #e4e4e7; border-color: rgba(255,255,255,0.12); }',
+      '.dl-tab-btn.active { background: linear-gradient(135deg, #c85a32, #a64623) !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 6px 18px rgba(200,90,50,0.30); }',
+      '.dl-tab-btn.cal-tab.active { background: linear-gradient(135deg, #2c7a5b, #1f5c44) !important; box-shadow: 0 6px 18px rgba(44,122,91,0.30); }',
+      '.dl-tab-count { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.08); white-space: nowrap; flex-shrink: 0; }',
       '#dl-daily-3tab-hub.dl-dark .dl-tab-count { background: rgba(255,255,255,0.12); color: #f4f4f5; }',
       '.dl-tab-btn.active .dl-tab-count { background: rgba(255,255,255,0.24) !important; color: #fff !important; }',
       '.dl-subtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }',
-      '.dl-subtab-btn { border: 1px solid rgba(120,110,100,0.24); border-radius: 12px; padding: 10px 8px; background: rgba(255,255,255,0.85); color: inherit; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }',
-      '#dl-daily-3tab-hub.dl-dark .dl-subtab-btn { background: rgba(36,40,54,0.85); border-color: rgba(255,255,255,0.15); }',
+      '.dl-subtab-btn { border: 1px solid rgba(120,110,100,0.22); border-radius: 12px; padding: 10px 8px; background: rgba(250,247,242,0.88); color: inherit; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }',
+      '#dl-daily-3tab-hub.dl-dark .dl-subtab-btn { background: rgba(34,38,52,0.88); border-color: rgba(255,255,255,0.14); }',
       '.dl-subtab-btn.active { background: #18181b !important; color: #fff !important; border-color: #18181b !important; }',
       '#dl-daily-3tab-hub.dl-dark .dl-subtab-btn.active { background: #e5c158 !important; color: #18181b !important; border-color: #e5c158 !important; }',
       '.dl-hub-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }',
       '.dl-hub-left, .dl-hub-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
-      '.dl-select, .dl-ctl-btn { height: 38px; padding: 0 12px; border-radius: 11px; border: 1px solid rgba(120,110,100,0.24); background: rgba(255,255,255,0.96); color: #221f1c; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }',
-      '#dl-daily-3tab-hub.dl-dark .dl-select, #dl-daily-3tab-hub.dl-dark .dl-ctl-btn { background: rgba(38,42,56,0.92); color: #f4f4f5; border-color: rgba(255,255,255,0.16); }',
+      '.dl-select, .dl-ctl-btn { height: 38px; padding: 0 12px; border-radius: 11px; border: 1px solid rgba(120,110,100,0.22); background: rgba(255,255,255,0.98); color: #221f1c; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }',
+      '#dl-daily-3tab-hub.dl-dark .dl-select, #dl-daily-3tab-hub.dl-dark .dl-ctl-btn { background: rgba(34,38,52,0.95); color: #f4f4f5; border-color: rgba(255,255,255,0.14); }',
       '.dl-ctl-btn.active-pill { background: #c85a32 !important; color: #fff !important; border-color: #c85a32 !important; }',
-      '.dl-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }',
-      '.dl-card { border-radius: 18px; overflow: hidden; border: 1px solid rgba(120,110,100,0.22); background: #ffffff; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }',
-      '#dl-daily-3tab-hub.dl-dark .dl-card { background: #141720; border-color: rgba(255,255,255,0.12); }',
+      '.dl-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 18px; }',
+      '.dl-card { border-radius: 18px; overflow: hidden; border: 1px solid rgba(120,110,100,0.18); background: #ffffff; display: flex; flex-direction: column; box-shadow: 0 6px 20px rgba(0,0,0,0.05); transition: transform 0.16s ease, box-shadow 0.16s ease; }',
+      '.dl-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,0.09); }',
+      '#dl-daily-3tab-hub.dl-dark .dl-card { background: #141722; border-color: rgba(255,255,255,0.11); }',
       '.dl-card-media { position: relative; width: 100%; background: #0c0d10; overflow: hidden; }',
       '.dl-card-media.ratio-sq { aspect-ratio: 1 / 1; }',
       '.dl-card-media.ratio-ig { aspect-ratio: 4 / 5; }',
@@ -355,42 +374,45 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       '.dl-slide-dots { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 14; display: flex; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,0.52); }',
       '.dl-slide-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.45); cursor: pointer; border: none; padding: 0; }',
       '.dl-slide-dot.active { background: #ffffff; transform: scale(1.2); }',
-      '.dl-play-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.22); cursor: pointer; transition: background 0.15s; }',
-      '.dl-play-overlay:hover { background: rgba(0,0,0,0.38); }',
-      '.dl-play-circle { width: 64px; height: 64px; border-radius: 50%; background: rgba(200,90,50,0.92); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); border: 2px solid rgba(255,255,255,0.65); padding-left: 4px; }',
-      '.dl-card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }',
-      '.dl-card-meta { font-size: 11px; font-weight: 600; opacity: 0.72; display: flex; justify-content: space-between; gap: 6px; }',
+      '.dl-play-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.20); cursor: pointer; }',
+      '.dl-play-circle { width: 62px; height: 62px; border-radius: 50%; background: rgba(200,90,50,0.92); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); border: 2px solid rgba(255,255,255,0.65); padding-left: 4px; }',
+      '.dl-card-body { padding: 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }',
+      '.dl-card-meta { font-size: 11px; font-weight: 600; opacity: 0.68; display: flex; justify-content: space-between; gap: 6px; }',
       '.dl-card-title { font-size: 13.5px; font-weight: 700; line-height: 1.4; }',
-      '.dl-card-caption { font-size: 12px; line-height: 1.55; opacity: 0.86; max-height: 92px; overflow-y: auto; white-space: pre-wrap; padding: 8px 10px; border-radius: 10px; background: rgba(120,110,100,0.08); }',
+      '.dl-card-caption { font-size: 12px; line-height: 1.55; opacity: 0.88; max-height: 86px; overflow-y: auto; white-space: pre-wrap; padding: 8px 10px; border-radius: 10px; background: rgba(120,110,100,0.07); }',
       '#dl-daily-3tab-hub.dl-dark .dl-card-caption { background: rgba(255,255,255,0.06); }',
       '.dl-card-actions { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }',
       '.dl-act-primary { width: 100%; border: none; border-radius: 11px; padding: 10px 12px; background: linear-gradient(135deg, #c85a32, #a64623); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }',
       '.dl-act-primary:disabled { opacity: 0.6; cursor: wait; }',
       '.dl-act-row { display: grid; grid-template-columns: 1fr auto; gap: 7px; }',
-      '.dl-act-sec { border: 1px solid rgba(120,110,100,0.28); border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }',
+      '.dl-act-sec { border: 1px solid rgba(120,110,100,0.24); border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }',
       '.dl-act-sec.posted { background: rgba(44,122,91,0.14); border-color: #2c7a5b; color: #2c7a5b; }',
       '#dl-daily-3tab-hub.dl-dark .dl-act-sec.posted { color: #6ee7b7; border-color: #34d399; }',
-      '.dl-studio-frame { width: 100%; height: 920px; border: 1px solid rgba(120,110,100,0.22); border-radius: 16px; background: transparent; }',
+      '.dl-studio-frame { width: 100%; height: 900px; border: 1px solid rgba(120,110,100,0.20); border-radius: 16px; background: transparent; }',
       '.dl-cal-section { display: flex; flex-direction: column; gap: 16px; }',
       '.dl-cal-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }',
-      '.dl-cal-stat { padding: 12px; border-radius: 14px; border: 1px solid rgba(120,110,100,0.20); background: rgba(255,255,255,0.75); text-align: center; }',
+      '.dl-cal-stat { padding: 12px; border-radius: 14px; border: 1px solid rgba(120,110,100,0.18); background: rgba(250,247,242,0.86); text-align: center; }',
       '#dl-daily-3tab-hub.dl-dark .dl-cal-stat { background: rgba(34,38,52,0.85); border-color: rgba(255,255,255,0.12); }',
       '.dl-timeline { display: flex; flex-direction: column; gap: 8px; }',
-      '.dl-tl-row { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 13px; border: 1px solid rgba(120,110,100,0.18); background: rgba(255,255,255,0.82); }',
-      '#dl-daily-3tab-hub.dl-dark .dl-tl-row { background: rgba(30,34,46,0.86); border-color: rgba(255,255,255,0.10); }',
+      '.dl-tl-row { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 13px; border: 1px solid rgba(120,110,100,0.16); background: rgba(255,255,255,0.88); }',
+      '#dl-daily-3tab-hub.dl-dark .dl-tl-row { background: rgba(30,34,46,0.88); border-color: rgba(255,255,255,0.10); }',
       '.dl-tl-row.done { border-color: rgba(44,122,91,0.45); background: rgba(44,122,91,0.08); }',
-      '.dl-time-inp { width: 78px; padding: 5px 6px; border-radius: 8px; border: 1px solid rgba(120,110,100,0.26); background: transparent; color: inherit; font-family: inherit; font-size: 13px; font-weight: 700; text-align: center; }',
+      '.dl-time-inp { width: 78px; padding: 5px 6px; border-radius: 8px; border: 1px solid rgba(120,110,100,0.24); background: transparent; color: inherit; font-family: inherit; font-size: 13px; font-weight: 700; text-align: center; }',
       '.dl-week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }',
-      '.dl-week-card { padding: 11px; border-radius: 13px; border: 1px solid rgba(120,110,100,0.20); background: rgba(255,255,255,0.78); }',
+      '.dl-week-card { padding: 11px; border-radius: 13px; border: 1px solid rgba(120,110,100,0.18); background: rgba(250,247,242,0.82); }',
       '#dl-daily-3tab-hub.dl-dark .dl-week-card { background: rgba(30,34,46,0.86); border-color: rgba(255,255,255,0.12); }',
       '.dl-hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }',
-      '.dl-hist-pill { padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(120,110,100,0.20); text-align: center; font-size: 12px; cursor: pointer; background: rgba(255,255,255,0.75); }',
+      '.dl-hist-pill { padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(120,110,100,0.18); text-align: center; font-size: 12px; cursor: pointer; background: rgba(250,247,242,0.80); }',
       '#dl-daily-3tab-hub.dl-dark .dl-hist-pill { background: rgba(30,34,46,0.86); }',
-      '@media (max-width: 640px) {',
-      '  #dl-daily-3tab-hub { margin: 10px 0 116px; padding: 12px; border-radius: 18px; }',
+      '.dl-toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(18px); z-index: 99999; background: #18181b; color: #fff; padding: 10px 18px; border-radius: 999px; font-family: "Kanit","Prompt",sans-serif; font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; }',
+      '.dl-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }',
+      '.dl-toast.err { background: #dc2626; }',
+      '@media (max-width: 720px) {',
+      '  #dl-daily-3tab-hub { margin: 8px 0 118px; padding: 13px; border-radius: 18px; }',
+      '  .dl-exec-bar { flex-direction: column; align-items: stretch; gap: 8px; }',
       '  .dl-tabs-grid { grid-template-columns: 1fr 1fr; gap: 7px; }',
-      '  .dl-tab-btn { flex-direction: row; justify-content: space-between; padding: 10px 10px; border-radius: 13px; font-size: 13px; }',
-      '  .dl-cal-banner-btn { font-size: 12.5px; padding: 10px 12px; }',
+      '  .dl-tab-btn.cal-tab { grid-column: 1 / -1; }',
+      '  .dl-tab-btn { justify-content: space-between; padding: 10px 11px; border-radius: 13px; font-size: 13px; }',
       '  .dl-cal-summary { grid-template-columns: 1fr 1fr; }',
       '  .dl-tl-row { grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }',
       '  .dl-tl-act { grid-column: 1 / -1; display: flex; justify-content: flex-end; }',
@@ -400,7 +422,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       '  .dl-hub-right { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }',
       '  .dl-hub-right .dl-ctl-btn { width: 100%; padding: 0 4px; font-size: 12.5px; }',
       '  .dl-cards-grid { grid-template-columns: 1fr; gap: 14px; }',
-      '  .dl-card-media.ratio-reel { aspect-ratio: 9 / 13; max-height: 56vh; }',
+      '  .dl-card-media.ratio-reel { aspect-ratio: 9 / 13; max-height: 55vh; }',
       '  .dl-card-body { padding: 12px; gap: 8px; }',
       '  .dl-studio-frame { height: 1180px; }',
       '}',
@@ -419,21 +441,16 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
         if (node.nodeValue.includes('แต่งรูป')) break;
       }
     }
-    if (targetNode) {
-      targetNode.nodeValue = newLabel;
-    } else {
-      const span = document.createElement('span');
-      span.textContent = newLabel;
-      el.appendChild(span);
-    }
+    if (targetNode) targetNode.nodeValue = newLabel;
+    else { const span = document.createElement('span'); span.textContent = newLabel; el.appendChild(span); }
   }
 
-  function replaceButtonIcon(el) {
+  function replaceButtonIcon(el, svgInner) {
     const svg = el.querySelector('svg');
     if (svg) {
       svg.setAttribute('viewBox', '0 0 24 24');
       svg.setAttribute('fill', 'none');
-      svg.innerHTML = FILM_SVG_INNER;
+      svg.innerHTML = svgInner || FILM_SVG_INNER;
       return;
     }
     const iconEl = el.querySelector('i, .icon');
@@ -443,12 +460,12 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       newSvg.setAttribute('width', '20');
       newSvg.setAttribute('height', '20');
       newSvg.setAttribute('fill', 'none');
-      newSvg.innerHTML = FILM_SVG_INNER;
+      newSvg.innerHTML = svgInner || FILM_SVG_INNER;
       iconEl.replaceWith(newSvg);
     }
   }
 
-  function buildClonedReelButton(sourceBtn, newId, newLabel, targetUrl) {
+  function buildClonedReelButton(sourceBtn, newId, newLabel, targetUrl, svgInner) {
     const clone = sourceBtn.cloneNode(true);
     clone.id = newId;
     clone.removeAttribute('onclick');
@@ -459,7 +476,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     clone.removeAttribute('aria-current');
     clone.classList.remove('active', 'is-active', 'selected');
     clone.querySelectorAll('.badge, [class*="badge"], [class*="count"]').forEach((b) => b.remove());
-    replaceButtonIcon(clone);
+    replaceButtonIcon(clone, svgInner);
     replaceButtonLabel(clone, newLabel);
     clone.addEventListener('click', function (e) {
       e.preventDefault();
@@ -474,26 +491,21 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     if (!document.getElementById('dl-nav-reel-mobile')) {
       const mobilePhotoBtn = candidates.find((el) => {
         const txt = cleanText(el.textContent);
-        if (txt !== 'แต่งรูป' && !(txt.includes('แต่งรูป') && !txt.includes('สตูดิโอ') && txt.length <= 12)) {
-          return false;
-        }
+        if (txt !== 'แต่งรูป' && !(txt.includes('แต่งรูป') && !txt.includes('สตูดิโอ') && txt.length <= 12)) return false;
         const parent = el.parentElement;
         return parent && parent.querySelectorAll(':scope > button, :scope > a').length >= 3;
       });
       if (mobilePhotoBtn && mobilePhotoBtn.parentElement) {
-        const reelMobileBtn = buildClonedReelButton(mobilePhotoBtn, 'dl-nav-reel-mobile', 'สร้างคลิป', REEL_URL);
+        const reelMobileBtn = buildClonedReelButton(mobilePhotoBtn, 'dl-nav-reel-mobile', 'สร้างคลิป', REEL_URL, FILM_SVG_INNER);
         mobilePhotoBtn.insertAdjacentElement('afterend', reelMobileBtn);
         mobilePhotoBtn.parentElement.classList.add('dl-bottom-nav-5');
       }
     }
     if (!document.getElementById('dl-nav-reel-desktop')) {
-      const desktopPhotoBtn = candidates.find((el) => {
-        const txt = cleanText(el.textContent);
-        return txt.includes('สตูดิโอแต่งรูป');
-      });
+      const desktopPhotoBtn = candidates.find((el) => cleanText(el.textContent).includes('สตูดิโอแต่งรูป'));
       if (desktopPhotoBtn && desktopPhotoBtn.parentElement) {
-        const reelDesktopBtn = buildClonedReelButton(desktopPhotoBtn, 'dl-nav-reel-desktop', 'สตูดิโอสร้างคลิป', REEL_URL);
-        const ttDesktopBtn = buildClonedReelButton(desktopPhotoBtn, 'dl-nav-tiktok-desktop', 'สตูดิโอ TikTok', TIKTOK_STUDIO_URL);
+        const reelDesktopBtn = buildClonedReelButton(desktopPhotoBtn, 'dl-nav-reel-desktop', 'สตูดิโอสร้างคลิป', REEL_URL, FILM_SVG_INNER);
+        const ttDesktopBtn = buildClonedReelButton(desktopPhotoBtn, 'dl-nav-tiktok-desktop', 'สตูดิโอ TikTok', TIKTOK_STUDIO_URL, MUSIC_SVG_INNER);
         desktopPhotoBtn.insertAdjacentElement('afterend', reelDesktopBtn);
         reelDesktopBtn.insertAdjacentElement('afterend', ttDesktopBtn);
       }
@@ -503,19 +515,13 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
   function buildIgPosts(rows) {
     const posts = [];
     const carouselGroups = new Map();
-
     rows.forEach((r) => {
       const kind = classifyRow(r);
       if (kind === 'ig-single') {
         posts.push({
-          type: 'ig-single',
-          drop_date: r.drop_date,
-          slot_label: 'สล็อต ' + r.slot_number,
-          title: r.title || 'โพสต์ IG เดี่ยว',
-          caption: r.caption_ready || r.body || '',
-          slides: [r],
-          ids: [r.id],
-          status: r.status
+          type: 'ig-single', drop_date: r.drop_date, slot_label: 'สล็อต ' + r.slot_number,
+          title: r.title || 'โพสต์ IG เดี่ยว', caption: r.caption_ready || r.body || '',
+          slides: [r], ids: [r.id], status: r.status
         });
       } else if (kind === 'ig-carousel') {
         const key = r.drop_date + '::' + (r.content_id || 'carousel');
@@ -531,13 +537,10 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       const cleanGroupTitle = String(first.title || 'โพสต์ IG ชุดหลายรูป')
         .replace(/\[IG ปัดซ้าย \d+\/\d+ • /g, '[IG ชุด ' + groupRows.length + ' รูป • ');
       posts.push({
-        type: 'ig-carousel',
-        drop_date: first.drop_date,
+        type: 'ig-carousel', drop_date: first.drop_date,
         slot_label: 'สล็อต ' + groupRows.map((x) => x.slot_number).join('-'),
-        title: cleanGroupTitle,
-        caption: first.caption_ready || first.body || '',
-        slides: groupRows,
-        ids: groupRows.map((x) => x.id),
+        title: cleanGroupTitle, caption: first.caption_ready || first.body || '',
+        slides: groupRows, ids: groupRows.map((x) => x.id),
         status: allPosted ? 'posted' : 'ready'
       });
     });
@@ -551,107 +554,82 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     return posts;
   }
 
-  function buildSimpleImageCard(row, badgeText, ratioClass, prefixName) {
+  function buildSimpleImageCard(row, badgeText, ratioClass, prefixName, onStatusChanged) {
     const card = document.createElement('div');
     card.className = 'dl-card';
     const isPosted = row.status === 'posted';
 
     const media = document.createElement('div');
     media.className = 'dl-card-media ' + ratioClass;
-
-    const kindBadge = document.createElement('div');
-    kindBadge.className = 'dl-badge-kind';
-    kindBadge.textContent = badgeText;
-    media.appendChild(kindBadge);
-
-    const statusBadge = document.createElement('div');
-    statusBadge.className = 'dl-badge-status' + (isPosted ? ' posted' : '');
-    statusBadge.textContent = isPosted ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
-    media.appendChild(statusBadge);
-
-    const img = document.createElement('img');
-    img.src = row.image_url;
-    img.alt = row.title || badgeText;
-    media.appendChild(img);
+    media.innerHTML =
+      '<div class="dl-badge-kind">' + escapeHtml(badgeText) + '</div>' +
+      '<div class="dl-badge-status' + (isPosted ? ' posted' : '') + '">' + (isPosted ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์') + '</div>' +
+      '<img loading="lazy" decoding="async" src="' + escapeHtml(row.image_url) + '" alt="' + escapeHtml(row.title || badgeText) + '">';
+    const statusBadge = media.querySelector('.dl-badge-status');
 
     const body = document.createElement('div');
     body.className = 'dl-card-body';
-
-    const meta = document.createElement('div');
-    meta.className = 'dl-card-meta';
-    meta.innerHTML = '<span>' + escapeHtml(row.drop_date || '') + ' • สล็อต ' + escapeHtml(row.slot_number) + '</span><span>' + (ratioClass === 'ratio-reel' ? '9:16 TikTok Photo' : 'โพสต์เดี่ยว') + '</span>';
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'dl-card-title';
-    titleEl.textContent = row.title || badgeText;
-
-    const capEl = document.createElement('div');
-    capEl.className = 'dl-card-caption';
-    capEl.textContent = row.caption_ready || row.body || '(ไม่มีแคปชัน)';
+    body.innerHTML =
+      '<div class="dl-card-meta"><span>' + escapeHtml(row.drop_date || '') + ' • สล็อต ' + escapeHtml(row.slot_number) + '</span><span>' + (ratioClass === 'ratio-reel' ? '9:16 TikTok' : 'โพสต์เดี่ยว') + '</span></div>' +
+      '<div class="dl-card-title">' + escapeHtml(row.title || badgeText) + '</div>' +
+      '<div class="dl-card-caption">' + escapeHtml(row.caption_ready || row.body || '(ไม่มีแคปชัน)') + '</div>';
 
     const actions = document.createElement('div');
     actions.className = 'dl-card-actions';
 
     const dlBtn = document.createElement('button');
-    dlBtn.type = 'button';
-    dlBtn.className = 'dl-act-primary';
+    dlBtn.type = 'button'; dlBtn.className = 'dl-act-primary';
     dlBtn.textContent = '⬇ โหลดรูปภาพ (.JPG)';
     dlBtn.addEventListener('click', () => {
       triggerNativeDownload(row.image_url, (row.drop_date || prefixName) + '-' + prefixName + '-slot-' + row.slot_number + '.jpg');
-      dlBtn.textContent = '✅ กำลังโหลด...';
-      setTimeout(() => { dlBtn.textContent = '⬇ โหลดรูปภาพ (.JPG)'; }, 1800);
+      showToast('⬇ กำลังดาวน์โหลดรูปภาพ...');
     });
 
     const rowBtns = document.createElement('div');
     rowBtns.className = 'dl-act-row';
 
     const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'dl-act-sec';
+    copyBtn.type = 'button'; copyBtn.className = 'dl-act-sec';
     copyBtn.textContent = '📋 ก๊อปแคปชัน';
     copyBtn.addEventListener('click', async () => {
       await copyTextToClipboard(row.caption_ready || row.body || '');
-      copyBtn.textContent = '✅ คัดลอกแล้ว!';
-      setTimeout(() => { copyBtn.textContent = '📋 ก๊อปแคปชัน'; }, 1800);
+      showToast('✅ คัดลอกแคปชันแล้ว!');
     });
 
     const markBtn = document.createElement('button');
-    markBtn.type = 'button';
-    markBtn.className = 'dl-act-sec' + (isPosted ? ' posted' : '');
+    markBtn.type = 'button'; markBtn.className = 'dl-act-sec' + (isPosted ? ' posted' : '');
     markBtn.textContent = isPosted ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
     markBtn.addEventListener('click', async () => {
-      const next = row.status === 'posted' ? 'ready' : 'posted';
-      markBtn.disabled = true;
+      const prev = row.status;
+      const next = prev === 'posted' ? 'ready' : 'posted';
+      // Optimistic instant update (0ms!)
+      row.status = next;
+      const p = next === 'posted';
+      statusBadge.className = 'dl-badge-status' + (p ? ' posted' : '');
+      statusBadge.textContent = p ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
+      markBtn.className = 'dl-act-sec' + (p ? ' posted' : '');
+      markBtn.textContent = p ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
+      writeCachedDrops(allDailyRows);
+      if (onStatusChanged) onStatusChanged();
+
       const ok = await updateRowsPostedStatus([row.id], next);
-      markBtn.disabled = false;
       if (ok) {
-        row.status = next;
-        const p = next === 'posted';
-        statusBadge.className = 'dl-badge-status' + (p ? ' posted' : '');
-        statusBadge.textContent = p ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
-        markBtn.className = 'dl-act-sec' + (p ? ' posted' : '');
-        markBtn.textContent = p ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
+        showToast(p ? '✅ บันทึกสถานะ "โพสต์แล้ว"' : '↩ เปลี่ยนกลับเป็น "พร้อมโพสต์"');
       } else {
-        alert('อัปเดตสถานะไม่สำเร็จ (กรุณาล็อกอินก่อนครับ)');
+        row.status = prev;
+        if (onStatusChanged) onStatusChanged();
+        showToast('❌ อัปเดตไม่สำเร็จ (กรุณาล็อกอินก่อน)', true);
       }
     });
 
-    rowBtns.appendChild(copyBtn);
-    rowBtns.appendChild(markBtn);
-    actions.appendChild(dlBtn);
-    actions.appendChild(rowBtns);
-
-    body.appendChild(meta);
-    body.appendChild(titleEl);
-    body.appendChild(capEl);
+    rowBtns.appendChild(copyBtn); rowBtns.appendChild(markBtn);
+    actions.appendChild(dlBtn); actions.appendChild(rowBtns);
     body.appendChild(actions);
-
-    card.appendChild(media);
-    card.appendChild(body);
+    card.appendChild(media); card.appendChild(body);
     return card;
   }
 
-  function buildIgCard(post) {
+  function buildIgCard(post, onStatusChanged) {
     const card = document.createElement('div');
     card.className = 'dl-card';
     const isMulti = post.slides.length > 1;
@@ -672,6 +650,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     media.appendChild(statusBadge);
 
     const img = document.createElement('img');
+    img.loading = 'lazy'; img.decoding = 'async';
     img.src = post.slides[0].image_url;
     img.alt = post.title;
     media.appendChild(img);
@@ -686,151 +665,103 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
 
     if (isMulti) {
       const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'dl-slide-nav prev';
-      prevBtn.textContent = '‹';
+      prevBtn.type = 'button'; prevBtn.className = 'dl-slide-nav prev'; prevBtn.textContent = '‹';
       prevBtn.addEventListener('click', () => showSlide(curIdx - 1));
-
       const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'dl-slide-nav next';
-      nextBtn.textContent = '›';
+      nextBtn.type = 'button'; nextBtn.className = 'dl-slide-nav next'; nextBtn.textContent = '›';
       nextBtn.addEventListener('click', () => showSlide(curIdx + 1));
 
       const dotsWrap = document.createElement('div');
       dotsWrap.className = 'dl-slide-dots';
       post.slides.forEach((_, i) => {
         const dot = document.createElement('button');
-        dot.type = 'button';
-        dot.className = 'dl-slide-dot' + (i === 0 ? ' active' : '');
+        dot.type = 'button'; dot.className = 'dl-slide-dot' + (i === 0 ? ' active' : '');
         dot.addEventListener('click', () => showSlide(i));
-        dotEls.push(dot);
-        dotsWrap.appendChild(dot);
+        dotEls.push(dot); dotsWrap.appendChild(dot);
       });
-
-      media.appendChild(prevBtn);
-      media.appendChild(nextBtn);
-      media.appendChild(dotsWrap);
+      media.appendChild(prevBtn); media.appendChild(nextBtn); media.appendChild(dotsWrap);
     }
 
     const body = document.createElement('div');
     body.className = 'dl-card-body';
-
-    const meta = document.createElement('div');
-    meta.className = 'dl-card-meta';
-    meta.innerHTML = '<span>' + escapeHtml(post.drop_date || '') + ' • ' + escapeHtml(post.slot_label) + '</span><span>' + (isMulti ? '1 โพสต์ • แคปชันเดียว' : 'โพสต์เดี่ยว 4:5') + '</span>';
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'dl-card-title';
-    titleEl.textContent = post.title;
-
-    const capEl = document.createElement('div');
-    capEl.className = 'dl-card-caption';
-    capEl.textContent = post.caption || '(ไม่มีแคปชัน)';
+    body.innerHTML =
+      '<div class="dl-card-meta"><span>' + escapeHtml(post.drop_date || '') + ' • ' + escapeHtml(post.slot_label) + '</span><span>' + (isMulti ? '1 โพสต์ • แคปชันเดียว' : 'โพสต์เดี่ยว 4:5') + '</span></div>' +
+      '<div class="dl-card-title">' + escapeHtml(post.title) + '</div>' +
+      '<div class="dl-card-caption">' + escapeHtml(post.caption || '(ไม่มีแคปชัน)') + '</div>';
 
     const actions = document.createElement('div');
     actions.className = 'dl-card-actions';
 
     const dlBtn = document.createElement('button');
-    dlBtn.type = 'button';
-    dlBtn.className = 'dl-act-primary';
+    dlBtn.type = 'button'; dlBtn.className = 'dl-act-primary';
     dlBtn.textContent = isMulti ? ('⬇ โหลดครบทั้งชุด (' + post.slides.length + ' รูป)') : '⬇ โหลดรูปภาพ (.JPG)';
     dlBtn.addEventListener('click', () => {
-      if (!isMulti) {
-        triggerNativeDownload(post.slides[0].image_url, (post.drop_date || 'ig') + '-single.jpg');
-      } else {
-        post.slides.forEach((s, idx) => {
-          setTimeout(() => {
-            triggerNativeDownload(s.image_url, (post.drop_date || 'ig') + '-carousel-' + (idx + 1) + '.jpg');
-          }, idx * 450);
-        });
-      }
-      const orig = dlBtn.textContent;
-      dlBtn.textContent = '✅ กำลังโหลด...';
-      setTimeout(() => { dlBtn.textContent = orig; }, 2200);
+      if (!isMulti) triggerNativeDownload(post.slides[0].image_url, (post.drop_date || 'ig') + '-single.jpg');
+      else post.slides.forEach((s, idx) => setTimeout(() => triggerNativeDownload(s.image_url, (post.drop_date || 'ig') + '-carousel-' + (idx + 1) + '.jpg'), idx * 420));
+      showToast(isMulti ? '⬇ กำลังโหลดครบทั้ง ' + post.slides.length + ' รูป...' : '⬇ กำลังดาวน์โหลดรูปภาพ...');
     });
 
     const rowBtns = document.createElement('div');
     rowBtns.className = 'dl-act-row';
 
     const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'dl-act-sec';
+    copyBtn.type = 'button'; copyBtn.className = 'dl-act-sec';
     copyBtn.textContent = '📋 ก๊อปแคปชันเดียว';
     copyBtn.addEventListener('click', async () => {
       await copyTextToClipboard(post.caption || '');
-      copyBtn.textContent = '✅ คัดลอกแล้ว!';
-      setTimeout(() => { copyBtn.textContent = '📋 ก๊อปแคปชันเดียว'; }, 1800);
+      showToast('✅ คัดลอกแคปชัน IG แล้ว!');
     });
 
     const markBtn = document.createElement('button');
-    markBtn.type = 'button';
-    markBtn.className = 'dl-act-sec' + (isPosted ? ' posted' : '');
+    markBtn.type = 'button'; markBtn.className = 'dl-act-sec' + (isPosted ? ' posted' : '');
     markBtn.textContent = isPosted ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
     markBtn.addEventListener('click', async () => {
-      const next = post.status === 'posted' ? 'ready' : 'posted';
-      markBtn.disabled = true;
+      const prev = post.status;
+      const next = prev === 'posted' ? 'ready' : 'posted';
+      post.status = next;
+      post.slides.forEach((s) => { s.status = next; });
+      const p = next === 'posted';
+      statusBadge.className = 'dl-badge-status' + (p ? ' posted' : '');
+      statusBadge.textContent = p ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
+      markBtn.className = 'dl-act-sec' + (p ? ' posted' : '');
+      markBtn.textContent = p ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
+      writeCachedDrops(allDailyRows);
+      if (onStatusChanged) onStatusChanged();
+
       const ok = await updateRowsPostedStatus(post.ids, next);
-      markBtn.disabled = false;
-      if (ok) {
-        post.status = next;
-        post.slides.forEach((s) => { s.status = next; });
-        const p = next === 'posted';
-        statusBadge.className = 'dl-badge-status' + (p ? ' posted' : '');
-        statusBadge.textContent = p ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
-        markBtn.className = 'dl-act-sec' + (p ? ' posted' : '');
-        markBtn.textContent = p ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
-      } else {
-        alert('อัปเดตสถานะไม่สำเร็จ (กรุณาล็อกอินก่อนครับ)');
+      if (ok) showToast(p ? '✅ บันทึกสถานะโพสต์ IG แล้ว' : '↩ เปลี่ยนกลับเป็น "พร้อมโพสต์"');
+      else {
+        post.status = prev; post.slides.forEach((s) => { s.status = prev; });
+        if (onStatusChanged) onStatusChanged();
+        showToast('❌ อัปเดตไม่สำเร็จ (กรุณาล็อกอินก่อน)', true);
       }
     });
 
-    rowBtns.appendChild(copyBtn);
-    rowBtns.appendChild(markBtn);
-    actions.appendChild(dlBtn);
-    actions.appendChild(rowBtns);
-
-    body.appendChild(meta);
-    body.appendChild(titleEl);
-    body.appendChild(capEl);
+    rowBtns.appendChild(copyBtn); rowBtns.appendChild(markBtn);
+    actions.appendChild(dlBtn); actions.appendChild(rowBtns);
     body.appendChild(actions);
-
-    card.appendChild(media);
-    card.appendChild(body);
+    card.appendChild(media); card.appendChild(body);
     return card;
   }
 
-  function buildVideoCard(row, badgeText) {
+  function buildVideoCard(row, badgeText, onStatusChanged) {
     const card = document.createElement('div');
     card.className = 'dl-card';
     const isPosted = row.status === 'posted';
 
     const media = document.createElement('div');
     media.className = 'dl-card-media ratio-reel';
-
-    const kindBadge = document.createElement('div');
-    kindBadge.className = 'dl-badge-kind';
-    kindBadge.textContent = badgeText;
-    media.appendChild(kindBadge);
-
-    const statusBadge = document.createElement('div');
-    statusBadge.className = 'dl-badge-status' + (isPosted ? ' posted' : '');
-    statusBadge.textContent = isPosted ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
-    media.appendChild(statusBadge);
-
-    if (row.image_url) {
-      const coverImg = document.createElement('img');
-      coverImg.src = row.image_url;
-      coverImg.alt = row.title || badgeText;
-      media.appendChild(coverImg);
-    }
+    media.innerHTML =
+      '<div class="dl-badge-kind">' + escapeHtml(badgeText) + '</div>' +
+      '<div class="dl-badge-status' + (isPosted ? ' posted' : '') + '">' + (isPosted ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์') + '</div>' +
+      (row.image_url ? '<img loading="lazy" decoding="async" src="' + escapeHtml(row.image_url) + '" alt="' + escapeHtml(row.title || badgeText) + '">' : '');
+    const statusBadge = media.querySelector('.dl-badge-status');
 
     const playOverlay = document.createElement('div');
     playOverlay.className = 'dl-play-overlay';
-    playOverlay.title = 'กดเพื่อเล่นคลิปวิดีโอพร้อมเสียง';
     playOverlay.innerHTML = '<div class="dl-play-circle">▶</div>';
     playOverlay.addEventListener('click', async () => {
-      playOverlay.innerHTML = '<div style="color:#fff;font-size:13px;background:rgba(0,0,0,0.72);padding:8px 14px;border-radius:999px;">⏳ กำลังโหลดวิดีโอ...</div>';
+      playOverlay.innerHTML = '<div style="color:#fff;font-size:13px;background:rgba(0,0,0,0.75);padding:8px 14px;border-radius:999px;">⏳ กำลังเปิดวิดีโอ...</div>';
       const info = await resolveMp4FromCoverUrl(row.image_url);
       if (!info) {
         playOverlay.innerHTML = '<div style="color:#fff;font-size:12px;background:rgba(180,40,30,0.9);padding:8px 14px;border-radius:999px;">ไม่พบไฟล์ .mp4</div>';
@@ -839,9 +770,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       const vid = document.createElement('video');
       vid.src = info.url;
       if (row.image_url) vid.poster = row.image_url;
-      vid.controls = true;
-      vid.playsInline = true;
-      vid.autoplay = true;
+      vid.controls = true; vid.playsInline = true; vid.autoplay = true; vid.preload = 'metadata';
       media.querySelectorAll('img').forEach((el) => el.remove());
       playOverlay.remove();
       media.appendChild(vid);
@@ -850,41 +779,30 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
 
     const body = document.createElement('div');
     body.className = 'dl-card-body';
-
-    const meta = document.createElement('div');
-    meta.className = 'dl-card-meta';
-    meta.innerHTML = '<span>' + escapeHtml(row.drop_date || '') + ' • สล็อต ' + escapeHtml(row.slot_number) + '</span><span>9:16 Full HD</span>';
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'dl-card-title';
-    titleEl.textContent = row.title || (badgeText + ' สล็อต ' + row.slot_number);
-
-    const capEl = document.createElement('div');
-    capEl.className = 'dl-card-caption';
-    capEl.textContent = row.caption_ready || row.body || '(ไม่มีแคปชัน)';
+    body.innerHTML =
+      '<div class="dl-card-meta"><span>' + escapeHtml(row.drop_date || '') + ' • สล็อต ' + escapeHtml(row.slot_number) + '</span><span>9:16 Full HD</span></div>' +
+      '<div class="dl-card-title">' + escapeHtml(row.title || (badgeText + ' สล็อต ' + row.slot_number)) + '</div>' +
+      '<div class="dl-card-caption">' + escapeHtml(row.caption_ready || row.body || '(ไม่มีแคปชัน)') + '</div>';
 
     const actions = document.createElement('div');
     actions.className = 'dl-card-actions';
 
     const dlBtn = document.createElement('button');
-    dlBtn.type = 'button';
-    dlBtn.className = 'dl-act-primary';
+    dlBtn.type = 'button'; dlBtn.className = 'dl-act-primary';
     dlBtn.textContent = '⬇ ดาวน์โหลดวิดีโอ .MP4';
     dlBtn.addEventListener('click', async () => {
       dlBtn.disabled = true;
       const orig = dlBtn.textContent;
-      dlBtn.textContent = '⏳ กำลังเตรียมไฟล์ .MP4...';
+      dlBtn.textContent = '⏳ กำลังเตรียม .MP4...';
       try {
         const info = await resolveMp4FromCoverUrl(row.image_url);
-        if (!info) throw new Error('ไม่พบไฟล์ .mp4 ใน Supabase Storage');
+        if (!info) throw new Error('ไม่พบไฟล์ .mp4');
         triggerNativeDownload(info.url, info.filename);
-        dlBtn.textContent = '✅ เริ่มดาวน์โหลดแล้ว!';
-        setTimeout(() => { dlBtn.textContent = orig; }, 2200);
+        showToast('⬇ เริ่มดาวน์โหลดวิดีโอ .MP4 แล้ว!');
       } catch (err) {
-        alert('ดาวน์โหลดไม่สำเร็จ: ' + err.message);
-        dlBtn.textContent = orig;
+        showToast('❌ ดาวน์โหลดไม่สำเร็จ: ' + err.message, true);
       } finally {
-        dlBtn.disabled = false;
+        dlBtn.textContent = orig; dlBtn.disabled = false;
       }
     });
 
@@ -892,48 +810,41 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     rowBtns.className = 'dl-act-row';
 
     const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'dl-act-sec';
+    copyBtn.type = 'button'; copyBtn.className = 'dl-act-sec';
     copyBtn.textContent = '📋 ก๊อปแคปชัน';
     copyBtn.addEventListener('click', async () => {
       await copyTextToClipboard(row.caption_ready || row.body || '');
-      copyBtn.textContent = '✅ คัดลอกแล้ว!';
-      setTimeout(() => { copyBtn.textContent = '📋 ก๊อปแคปชัน'; }, 1800);
+      showToast('✅ คัดลอกแคปชันแล้ว!');
     });
 
     const markBtn = document.createElement('button');
-    markBtn.type = 'button';
-    markBtn.className = 'dl-act-sec' + (isPosted ? ' posted' : '');
+    markBtn.type = 'button'; markBtn.className = 'dl-act-sec' + (isPosted ? ' posted' : '');
     markBtn.textContent = isPosted ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
     markBtn.addEventListener('click', async () => {
-      const next = row.status === 'posted' ? 'ready' : 'posted';
-      markBtn.disabled = true;
+      const prev = row.status;
+      const next = prev === 'posted' ? 'ready' : 'posted';
+      row.status = next;
+      const p = next === 'posted';
+      statusBadge.className = 'dl-badge-status' + (p ? ' posted' : '');
+      statusBadge.textContent = p ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
+      markBtn.className = 'dl-act-sec' + (p ? ' posted' : '');
+      markBtn.textContent = p ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
+      writeCachedDrops(allDailyRows);
+      if (onStatusChanged) onStatusChanged();
+
       const ok = await updateRowsPostedStatus([row.id], next);
-      markBtn.disabled = false;
-      if (ok) {
-        row.status = next;
-        const p = next === 'posted';
-        statusBadge.className = 'dl-badge-status' + (p ? ' posted' : '');
-        statusBadge.textContent = p ? '✅ โพสต์แล้ว' : '⚡ พร้อมโพสต์';
-        markBtn.className = 'dl-act-sec' + (p ? ' posted' : '');
-        markBtn.textContent = p ? '✓ โพสต์แล้ว' : 'ติ๊กโพสต์แล้ว';
-      } else {
-        alert('อัปเดตสถานะไม่สำเร็จ (กรุณาล็อกอินก่อนครับ)');
+      if (ok) showToast(p ? '✅ บันทึกสถานะคลิปแล้ว' : '↩ เปลี่ยนกลับเป็น "พร้อมโพสต์"');
+      else {
+        row.status = prev;
+        if (onStatusChanged) onStatusChanged();
+        showToast('❌ อัปเดตไม่สำเร็จ (กรุณาล็อกอินก่อน)', true);
       }
     });
 
-    rowBtns.appendChild(copyBtn);
-    rowBtns.appendChild(markBtn);
-    actions.appendChild(dlBtn);
-    actions.appendChild(rowBtns);
-
-    body.appendChild(meta);
-    body.appendChild(titleEl);
-    body.appendChild(capEl);
+    rowBtns.appendChild(copyBtn); rowBtns.appendChild(markBtn);
+    actions.appendChild(dlBtn); actions.appendChild(rowBtns);
     body.appendChild(actions);
-
-    card.appendChild(media);
-    card.appendChild(body);
+    card.appendChild(media); card.appendChild(body);
     return card;
   }
 
@@ -954,11 +865,9 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       const isReady = matched.length > 0;
       const isDone = isReady && matched.every((r) => r.status === 'posted');
       if (isDone) doneScheduleCount++;
-      const tVal = customTimes[item.id] || item.time;
-      return { item, isReady, isDone, tVal };
+      return { item, isReady, isDone, tVal: customTimes[item.id] || item.time };
     });
 
-    // 1) Daily Channel Quota Summary
     const sumGrid = document.createElement('div');
     sumGrid.className = 'dl-cal-summary';
     [
@@ -978,7 +887,6 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     });
     wrap.appendChild(sumGrid);
 
-    // 2) Live Daily Posting Timeline (Editable Times + Jump to Tab)
     const tlTitle = document.createElement('div');
     tlTitle.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:14.5px;font-weight:700;';
     tlTitle.innerHTML =
@@ -993,9 +901,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       row.className = 'dl-tl-row' + (isDone ? ' done' : '');
 
       const timeInp = document.createElement('input');
-      timeInp.type = 'time';
-      timeInp.className = 'dl-time-inp';
-      timeInp.value = tVal;
+      timeInp.type = 'time'; timeInp.className = 'dl-time-inp'; timeInp.value = tVal;
       timeInp.addEventListener('change', () => saveCustomTime(item.id, timeInp.value));
 
       const info = document.createElement('div');
@@ -1013,9 +919,7 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       badge.textContent = isDone ? '✅ โพสต์แล้ว' : (isReady ? '⚡ พร้อมโพสต์' : '⏳ รอรอบสร้าง');
 
       const goBtn = document.createElement('button');
-      goBtn.type = 'button';
-      goBtn.className = 'dl-act-sec';
-      goBtn.textContent = 'ไปที่โพสต์ →';
+      goBtn.type = 'button'; goBtn.className = 'dl-act-sec'; goBtn.textContent = 'ไปที่โพสต์ →';
       goBtn.addEventListener('click', () => {
         activeTab = item.channel;
         if (item.channel === 'tiktok') tiktokSubTab = 'queue';
@@ -1023,19 +927,14 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
         renderHub(hub);
       });
 
-      act.appendChild(badge);
-      act.appendChild(goBtn);
-
-      row.appendChild(timeInp);
-      row.appendChild(info);
-      row.appendChild(act);
+      act.appendChild(badge); act.appendChild(goBtn);
+      row.appendChild(timeInp); row.appendChild(info); row.appendChild(act);
       tlList.appendChild(row);
     });
     wrap.appendChild(tlList);
 
-    // 3) 7-Day Weekly Content Calendar
     const wkTitle = document.createElement('div');
-    wkTitle.style.cssText = 'font-size:14.5px;font-weight:700;margin-top:6px;';
+    wkTitle.style.cssText = 'font-size:14.5px;font-weight:700;margin-top:4px;';
     wkTitle.textContent = '🗓️ ปฏิทินธีมคอนเทนต์รายสัปดาห์ (จันทร์ – อาทิตย์)';
     wrap.appendChild(wkTitle);
 
@@ -1052,11 +951,10 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     });
     wrap.appendChild(wkGrid);
 
-    // 4) 14-Day History Consistency Tracker
     if (dates.length > 0) {
       const hTitle = document.createElement('div');
-      hTitle.style.cssText = 'font-size:14.5px;font-weight:700;margin-top:6px;';
-      hTitle.textContent = '📊 ปฏิทินความสม่ำเสมอย้อนหลัง (กดวันที่เพื่อดูคิววันนั้น)';
+      hTitle.style.cssText = 'font-size:14.5px;font-weight:700;margin-top:4px;';
+      hTitle.textContent = '📊 ประวัติความสม่ำเสมอย้อนหลัง (กดวันที่เพื่อดูคิววันนั้น)';
       wrap.appendChild(hTitle);
 
       const hGrid = document.createElement('div');
@@ -1066,17 +964,11 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
         const postedCnt = dRows.filter((r) => r.status === 'posted').length;
         const pill = document.createElement('div');
         pill.className = 'dl-hist-pill';
-        if (postedCnt > 0 && postedCnt === dRows.length) {
-          pill.style.borderColor = '#2c7a5b';
-        }
+        if (postedCnt > 0 && postedCnt === dRows.length) pill.style.borderColor = '#2c7a5b';
         pill.innerHTML =
           '<div style="font-weight:700;">' + escapeHtml(d) + '</div>' +
           '<div style="font-size:11.5px;margin-top:2px;color:' + (postedCnt === dRows.length ? '#2c7a5b' : '#c85a32') + ';font-weight:700;">โพสต์แล้ว ' + postedCnt + '/' + dRows.length + '</div>';
-        pill.addEventListener('click', () => {
-          selectedDate = d;
-          activeTab = 'fb';
-          renderHub(hub);
-        });
+        pill.addEventListener('click', () => { selectedDate = d; activeTab = 'fb'; renderHub(hub); });
         hGrid.appendChild(pill);
       });
       wrap.appendChild(hGrid);
@@ -1085,8 +977,9 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     return wrap;
   }
 
-  function hideLegacyFlatGrid(hubEl) {
-    if (!hubEl || !hasLoadedOnce || allDailyRows.length === 0) return;
+  function hideLegacyClutter(hubEl) {
+    if (!hubEl || (!hasLoadedOnce && allDailyRows.length === 0)) return;
+    // 1) Hide old flat grid below hub
     let sib = hubEl.nextElementSibling;
     while (sib) {
       if (sib.querySelector && sib.querySelector('img[src*="quote-images"]')) {
@@ -1094,6 +987,37 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       }
       sib = sib.nextElementSibling;
     }
+    // 2) Hide redundant old header card right above hub so there is ONLY ONE clean Command Center!
+    const prev = hubEl.previousElementSibling;
+    if (prev && prev.textContent && prev.textContent.includes('คิวภาพคอนเทนต์อัตโนมัติรายวัน')) {
+      prev.classList.add('dl-legacy-hidden');
+    }
+  }
+
+  function updateProgressHeader(hub) {
+    const dates = [];
+    for (let i = 0; i < allDailyRows.length; i++) {
+      const d = allDailyRows[i].drop_date;
+      if (d && !dates.includes(d)) dates.push(d);
+    }
+    const curDate = (selectedDate && selectedDate !== 'all') ? selectedDate : (dates[0] || '');
+    const dayRows = curDate ? allDailyRows.filter((r) => r.drop_date === curDate) : allDailyRows;
+    const fbN = dayRows.filter((r) => classifyRow(r) === 'fb');
+    const igN = buildIgPosts(dayRows.filter((r) => { const k = classifyRow(r); return k === 'ig-single' || k === 'ig-carousel'; }));
+    const rlN = dayRows.filter((r) => classifyRow(r) === 'reels');
+    const ttN = dayRows.filter((r) => { const k = classifyRow(r); return k === 'tiktok-video' || k === 'tiktok-photo'; });
+    const totalPosts = fbN.length + igN.length + rlN.length + ttN.length;
+    const postedPosts =
+      fbN.filter((x) => x.status === 'posted').length +
+      igN.filter((x) => x.status === 'posted').length +
+      rlN.filter((x) => x.status === 'posted').length +
+      ttN.filter((x) => x.status === 'posted').length;
+    const pct = totalPosts > 0 ? Math.round((postedPosts / totalPosts) * 100) : 0;
+
+    const fill = hub.querySelector('.dl-prog-fill');
+    const lbl = hub.querySelector('.dl-prog-lbl');
+    if (fill) fill.style.width = pct + '%';
+    if (lbl) lbl.textContent = 'โพสต์แล้ว ' + postedPosts + '/' + totalPosts + ' (' + pct + '%)';
   }
 
   function renderHub(hub) {
@@ -1109,20 +1033,11 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       selectedDate = dates[0] || 'all';
     }
 
-    const byDate = selectedDate === 'all'
-      ? allDailyRows
-      : allDailyRows.filter((r) => r.drop_date === selectedDate);
-
+    const byDate = selectedDate === 'all' ? allDailyRows : allDailyRows.filter((r) => r.drop_date === selectedDate);
     const fbAll = byDate.filter((r) => classifyRow(r) === 'fb');
-    const igAll = buildIgPosts(byDate.filter((r) => {
-      const k = classifyRow(r);
-      return k === 'ig-single' || k === 'ig-carousel';
-    }));
+    const igAll = buildIgPosts(byDate.filter((r) => { const k = classifyRow(r); return k === 'ig-single' || k === 'ig-carousel'; }));
     const reelsAll = byDate.filter((r) => classifyRow(r) === 'reels');
-    const tiktokAll = byDate.filter((r) => {
-      const k = classifyRow(r);
-      return k === 'tiktok-video' || k === 'tiktok-photo';
-    });
+    const tiktokAll = byDate.filter((r) => { const k = classifyRow(r); return k === 'tiktok-video' || k === 'tiktok-photo'; });
 
     function applyStatus(list) {
       if (statusFilter === 'ready') return list.filter((x) => x.status !== 'posted');
@@ -1135,97 +1050,94 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     const reelsList = applyStatus(reelsAll);
     const tiktokList = applyStatus(tiktokAll);
 
-    hub.innerHTML = '';
+    const frag = document.createDocumentFragment();
 
-    // 1) 4 Platform Tabs (2x2 on mobile, 4-col on desktop — ZERO overlap!)
+    // 1) Executive Command Bar (Single Clean Header + Live Progress)
+    const execBar = document.createElement('div');
+    execBar.className = 'dl-exec-bar';
+    execBar.innerHTML =
+      '<div>' +
+        '<div class="dl-exec-title">✨ ศูนย์ควบคุมคอนเทนต์รายวัน (V8.1 Turbo)</div>' +
+        '<div class="dl-exec-sub">แยก 4 ช่องทางชัดเจน • ฝังโลโก้+ชื่อแบรนด์ครบทุกรูปและวิดีโอ • แคปชันสลับสั้น-ยาว</div>' +
+      '</div>' +
+      '<div class="dl-prog-wrap">' +
+        '<div class="dl-prog-track"><div class="dl-prog-fill" style="width:0%"></div></div>' +
+        '<span class="dl-prog-lbl">กำลังคำนวณ...</span>' +
+      '</div>';
+    frag.appendChild(execBar);
+
+    // 2) Unified 5-Tab Bar (Desktop: 5 cols | Mobile: 2x2 + Full-width Calendar)
     const tabsGrid = document.createElement('div');
     tabsGrid.className = 'dl-tabs-grid';
-
-    const tabDefs = [
-      { id: 'fb',     icon: '📘', name: 'Facebook',  count: fbList.length,     unit: 'โพสต์' },
-      { id: 'ig',     icon: '📸', name: 'Instagram', count: igList.length,     unit: 'โพสต์' },
-      { id: 'reels',  icon: '🎬', name: 'Reels',     count: reelsList.length,  unit: 'คลิป' },
-      { id: 'tiktok', icon: '🎵', name: 'TikTok',    count: tiktokList.length, unit: 'รายการ' }
-    ];
-
-    tabDefs.forEach((t) => {
+    [
+      { id: 'fb',       icon: '📘', name: 'Facebook',  count: fbList.length },
+      { id: 'ig',       icon: '📸', name: 'Instagram', count: igList.length },
+      { id: 'reels',    icon: '🎬', name: 'Reels',     count: reelsList.length },
+      { id: 'tiktok',   icon: '🎵', name: 'TikTok',    count: tiktokList.length },
+      { id: 'calendar', icon: '📅', name: 'ปฏิทินโพสต์', count: '13/วัน', isCal: true }
+    ].forEach((t) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'dl-tab-btn' + (activeTab === t.id ? ' active' : '');
+      btn.className = 'dl-tab-btn' + (t.isCal ? ' cal-tab' : '') + (activeTab === t.id ? ' active' : '');
       btn.innerHTML =
         '<span class="dl-tab-main"><span class="dl-tab-icon">' + t.icon + '</span><span class="dl-tab-name">' + t.name + '</span></span>' +
         '<span class="dl-tab-count">' + t.count + '</span>';
-      btn.addEventListener('click', () => {
-        activeTab = t.id;
-        renderHub(hub);
-      });
+      btn.addEventListener('click', () => { activeTab = t.id; renderHub(hub); });
       tabsGrid.appendChild(btn);
     });
-    hub.appendChild(tabsGrid);
+    frag.appendChild(tabsGrid);
 
-    // 2) Full-Width Calendar & Schedule Banner Button
-    const calBtn = document.createElement('button');
-    calBtn.type = 'button';
-    calBtn.className = 'dl-cal-banner-btn' + (activeTab === 'calendar' ? ' active' : '');
-    calBtn.innerHTML = '<span>📅 ปฏิทิน & ตารางเวลาโพสต์ (FB • IG • Reels • TikTok)</span><span style="font-size:12px;">13 โพสต์/วัน →</span>';
-    calBtn.addEventListener('click', () => {
-      activeTab = 'calendar';
-      renderHub(hub);
-    });
-    hub.appendChild(calBtn);
-
-    // Calendar View
     if (activeTab === 'calendar') {
-      hub.appendChild(renderCalendarView(hub, dates));
-      hideLegacyFlatGrid(hub);
+      frag.appendChild(renderCalendarView(hub, dates));
+      hub.innerHTML = '';
+      hub.appendChild(frag);
+      updateProgressHeader(hub);
+      hideLegacyClutter(hub);
       return;
     }
 
-    // TikTok Sub-Tab Switcher (Auto Queue vs Built-in DIY Creator Studio!)
     if (activeTab === 'tiktok') {
       const subBar = document.createElement('div');
       subBar.className = 'dl-subtabs';
-
       const bQueue = document.createElement('button');
-      bQueue.type = 'button';
-      bQueue.className = 'dl-subtab-btn' + (tiktokSubTab === 'queue' ? ' active' : '');
+      bQueue.type = 'button'; bQueue.className = 'dl-subtab-btn' + (tiktokSubTab === 'queue' ? ' active' : '');
       bQueue.textContent = '📥 คิวอัตโนมัติ (2 คลิป + 2 รูป)';
       bQueue.addEventListener('click', () => { tiktokSubTab = 'queue'; renderHub(hub); });
 
       const bStudio = document.createElement('button');
-      bStudio.type = 'button';
-      bStudio.className = 'dl-subtab-btn' + (tiktokSubTab === 'studio' ? ' active' : '');
+      bStudio.type = 'button'; bStudio.className = 'dl-subtab-btn' + (tiktokSubTab === 'studio' ? ' active' : '');
       bStudio.textContent = '🎨 สร้างภาพ / ตัดต่อคลิปเอง';
       bStudio.addEventListener('click', () => { tiktokSubTab = 'studio'; renderHub(hub); });
 
-      subBar.appendChild(bQueue);
-      subBar.appendChild(bStudio);
-      hub.appendChild(subBar);
+      subBar.appendChild(bQueue); subBar.appendChild(bStudio);
+      frag.appendChild(subBar);
 
       if (tiktokSubTab === 'studio') {
         const topNote = document.createElement('div');
         topNote.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12.5px;';
-        topNote.innerHTML = '<span>✨ สร้างภาพฟิล์ม 1–4 ช่อง หรือตัดต่อวิดีโอ TikTok พร้อมซับและอัดเสียงพากย์สดได้ทันทีด้านล่าง</span>';
+        topNote.innerHTML = '<span>✨ สร้างภาพฟิล์ม 1–4 ช่อง หรือตัดต่อวิดีโอ TikTok พร้อมฝังโลโก้+ชื่อแบรนด์อัตโนมัติ</span>';
         const openFull = document.createElement('a');
-        openFull.href = TIKTOK_STUDIO_URL;
-        openFull.target = '_blank';
-        openFull.className = 'dl-ctl-btn';
-        openFull.style.textDecoration = 'none';
+        openFull.href = TIKTOK_STUDIO_URL; openFull.target = '_blank';
+        openFull.className = 'dl-ctl-btn'; openFull.style.textDecoration = 'none';
         openFull.textContent = '↗ เปิดสตูดิโอเต็มจอ';
         topNote.appendChild(openFull);
-        hub.appendChild(topNote);
+        frag.appendChild(topNote);
 
         const iframe = document.createElement('iframe');
         iframe.className = 'dl-studio-frame';
         iframe.src = TIKTOK_STUDIO_URL + '?embed=1' + (dark ? '&dark=1' : '');
         iframe.setAttribute('allow', 'microphone');
-        hub.appendChild(iframe);
-        hideLegacyFlatGrid(hub);
+        frag.appendChild(iframe);
+
+        hub.innerHTML = '';
+        hub.appendChild(frag);
+        updateProgressHeader(hub);
+        hideLegacyClutter(hub);
         return;
       }
     }
 
-    // 3) Controls bar (Date + Refresh + Status Filter)
+    // 3) Single Unified Control Bar
     const controls = document.createElement('div');
     controls.className = 'dl-hub-controls';
 
@@ -1235,54 +1147,41 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
     const sel = document.createElement('select');
     sel.className = 'dl-select';
     const optAll = document.createElement('option');
-    optAll.value = 'all';
-    optAll.textContent = '📅 ทุกวัน';
+    optAll.value = 'all'; optAll.textContent = '📅 ทุกวัน';
     if (selectedDate === 'all') optAll.selected = true;
     sel.appendChild(optAll);
     dates.forEach((d, i) => {
       const opt = document.createElement('option');
-      opt.value = d;
-      opt.textContent = (i === 0 ? 'ล่าสุด: ' : '') + d;
+      opt.value = d; opt.textContent = (i === 0 ? 'ล่าสุด: ' : '') + d;
       if (d === selectedDate) opt.selected = true;
       sel.appendChild(opt);
     });
-    sel.addEventListener('change', () => {
-      selectedDate = sel.value;
-      renderHub(hub);
-    });
+    sel.addEventListener('change', () => { selectedDate = sel.value; renderHub(hub); });
     left.appendChild(sel);
 
     const refreshBtn = document.createElement('button');
-    refreshBtn.type = 'button';
-    refreshBtn.className = 'dl-ctl-btn';
-    refreshBtn.textContent = '🔄 รีเฟรช';
+    refreshBtn.type = 'button'; refreshBtn.className = 'dl-ctl-btn';
+    refreshBtn.textContent = isFetching ? '⏳ กำลังซิงก์...' : '🔄 ซิงก์ล่าสุด';
     refreshBtn.addEventListener('click', () => loadAndRenderHub(true));
     left.appendChild(refreshBtn);
 
     const right = document.createElement('div');
     right.className = 'dl-hub-right';
-
     [
       { id: 'all', label: 'ทั้งหมด' },
       { id: 'ready', label: 'พร้อมโพสต์' },
       { id: 'posted', label: 'โพสต์แล้ว' }
     ].forEach((f) => {
       const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'dl-ctl-btn' + (statusFilter === f.id ? ' active-pill' : '');
+      b.type = 'button'; b.className = 'dl-ctl-btn' + (statusFilter === f.id ? ' active-pill' : '');
       b.textContent = f.label;
-      b.addEventListener('click', () => {
-        statusFilter = f.id;
-        renderHub(hub);
-      });
+      b.addEventListener('click', () => { statusFilter = f.id; renderHub(hub); });
       right.appendChild(b);
     });
 
-    controls.appendChild(left);
-    controls.appendChild(right);
-    hub.appendChild(controls);
+    controls.appendChild(left); controls.appendChild(right);
+    frag.appendChild(controls);
 
-    // Extra type filter pill row for TikTok Queue (All / Video / Photo)
     if (activeTab === 'tiktok') {
       const tRow = document.createElement('div');
       tRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;';
@@ -1292,39 +1191,29 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
         { id: 'photo', label: '🖼️ เฉพาะรูปภาพ (2 รูป)' }
       ].forEach((tf) => {
         const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'dl-ctl-btn' + (tiktokTypeFilter === tf.id ? ' active-pill' : '');
-        b.style.height = '32px';
-        b.style.fontSize = '12px';
+        b.type = 'button'; b.className = 'dl-ctl-btn' + (tiktokTypeFilter === tf.id ? ' active-pill' : '');
+        b.style.height = '32px'; b.style.fontSize = '12px';
         b.textContent = tf.label;
         b.addEventListener('click', () => { tiktokTypeFilter = tf.id; renderHub(hub); });
         tRow.appendChild(b);
       });
-      hub.appendChild(tRow);
+      frag.appendChild(tRow);
     }
 
-    // 4) Cards Grid
+    // 4) Cards Grid (Single DocumentFragment reflow!)
     const grid = document.createElement('div');
     grid.className = 'dl-cards-grid';
+    const onStatChange = () => updateProgressHeader(hub);
 
     if (activeTab === 'fb') {
-      if (fbList.length === 0) {
-        grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ไม่มีโพสต์ Facebook ในตัวกรองนี้</div>';
-      } else {
-        fbList.forEach((r) => grid.appendChild(buildSimpleImageCard(r, '📘 Facebook', 'ratio-sq', 'fb')));
-      }
+      if (fbList.length === 0) grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ไม่มีโพสต์ Facebook ในตัวกรองนี้</div>';
+      else fbList.forEach((r) => grid.appendChild(buildSimpleImageCard(r, '📘 Facebook', 'ratio-sq', 'fb', onStatChange)));
     } else if (activeTab === 'ig') {
-      if (igList.length === 0) {
-        grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ไม่มีโพสต์ Instagram ในตัวกรองนี้</div>';
-      } else {
-        igList.forEach((p) => grid.appendChild(buildIgCard(p)));
-      }
+      if (igList.length === 0) grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ไม่มีโพสต์ Instagram ในตัวกรองนี้</div>';
+      else igList.forEach((p) => grid.appendChild(buildIgCard(p, onStatChange)));
     } else if (activeTab === 'reels') {
-      if (reelsList.length === 0) {
-        grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ไม่มีคลิป Reels ในตัวกรองนี้</div>';
-      } else {
-        reelsList.forEach((r) => grid.appendChild(buildVideoCard(r, '🎬 Reels .MP4')));
-      }
+      if (reelsList.length === 0) grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ไม่มีคลิป Reels ในตัวกรองนี้</div>';
+      else reelsList.forEach((r) => grid.appendChild(buildVideoCard(r, '🎬 Reels .MP4', onStatChange)));
     } else if (activeTab === 'tiktok') {
       const filteredTt = tiktokList.filter((r) => {
         const k = classifyRow(r);
@@ -1333,38 +1222,32 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
         return true;
       });
       if (filteredTt.length === 0) {
-        grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ยังไม่มีคิว TikTok ในวันนี้ — สามารถกดรัน GitHub Actions (เลือก channel_scope = tiktok) เพื่อสร้างทันที หรือสลับไปแท็บ "🎨 สร้างภาพ / ตัดต่อคลิปเอง" ได้เลยครับ</div>';
+        grid.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:10px 4px;">ยังไม่มีคิว TikTok ในวันนี้ — สามารถกดรัน GitHub Actions (เลือก channel_scope = tiktok) หรือสลับไปแท็บ "🎨 สร้างภาพ / ตัดต่อคลิปเอง" ได้เลยครับ</div>';
       } else {
         filteredTt.forEach((r) => {
           const k = classifyRow(r);
-          if (k === 'tiktok-video') {
-            grid.appendChild(buildVideoCard(r, '🎵 TikTok คลิป .MP4'));
-          } else {
-            grid.appendChild(buildSimpleImageCard(r, '🎵 TikTok รูปฟิล์ม', 'ratio-reel', 'tiktok'));
-          }
+          if (k === 'tiktok-video') grid.appendChild(buildVideoCard(r, '🎵 TikTok คลิป .MP4', onStatChange));
+          else grid.appendChild(buildSimpleImageCard(r, '🎵 TikTok รูปฟิล์ม', 'ratio-reel', 'tiktok', onStatChange));
         });
       }
     }
 
-    hub.appendChild(grid);
-    hideLegacyFlatGrid(hub);
+    frag.appendChild(grid);
+    hub.innerHTML = '';
+    hub.appendChild(frag);
+    updateProgressHeader(hub);
+    hideLegacyClutter(hub);
   }
 
   function findHeaderAnchor() {
     const allEls = Array.from(document.querySelectorAll('h1, h2, h3, div, p'));
-    const heading = allEls.find((el) => {
-      if (el.children.length > 0) return false;
-      const t = cleanText(el.textContent);
-      return t.includes('คิวภาพคอนเทนต์อัตโนมัติรายวัน');
-    });
+    const heading = allEls.find((el) => el.children.length === 0 && cleanText(el.textContent).includes('คิวภาพคอนเทนต์อัตโนมัติรายวัน'));
     if (!heading) return null;
 
     let box = heading.parentElement;
     for (let step = 0; step < 5 && box && box.parentElement; step++) {
       const txt = box.textContent || '';
-      if (txt.includes('ความคืบหน้าวันนี้') && (txt.includes('ทั้งหมด') || txt.includes('พร้อมโพสต์'))) {
-        return box;
-      }
+      if (txt.includes('ความคืบหน้าวันนี้') && (txt.includes('ทั้งหมด') || txt.includes('พร้อมโพสต์'))) return box;
       box = box.parentElement;
     }
     return heading.parentElement;
@@ -1380,42 +1263,63 @@ window.DEARLIFE_SUPABASE_CONFIG = window.DEARLIFE_SUPABASE_CONFIG || {
       headerCard.insertAdjacentElement('afterend', hub);
     }
 
+    // Instant SWR Render from localStorage (<30ms startup!)
+    if (!hasLoadedOnce && allDailyRows.length === 0) {
+      const cached = readCachedDrops();
+      if (cached) {
+        allDailyRows = cached;
+        lastDataSig = computeSig(cached);
+        renderHub(hub);
+      } else {
+        hub.classList.toggle('dl-dark', isDarkMode());
+        hub.innerHTML = '<div style="font-size:13px;opacity:0.75;padding:12px 4px;">⏳ กำลังโหลดคิวคอนเทนต์...</div>';
+      }
+    }
+
     if (forceReload || !hasLoadedOnce) {
       if (isFetching) return;
       isFetching = true;
-      hub.classList.toggle('dl-dark', isDarkMode());
-      hub.innerHTML = '<div style="font-size:13px;opacity:0.75;">⏳ กำลังโหลดคิว Facebook • Instagram • Reels • TikTok & ปฏิทินโพสต์...</div>';
       if (forceReload) {
         folderCache.clear();
         mp4ResolveCache.clear();
+        showToast('🔄 กำลังซิงก์ข้อมูลล่าสุด...');
       }
-      allDailyRows = await fetchAllDailyDrops();
+      const fresh = await fetchAllDailyDrops();
       hasLoadedOnce = true;
       isFetching = false;
-    }
-
-    renderHub(hub);
-  }
-
-  function runAll() {
-    injectStyles();
-    mountNativeReelMenus();
-    const hub = document.getElementById('dl-daily-3tab-hub');
-    if (!hub) {
-      loadAndRenderHub(false);
-    } else {
-      hub.classList.toggle('dl-dark', isDarkMode());
-      hideLegacyFlatGrid(hub);
+      const nextSig = computeSig(fresh);
+      if (fresh.length > 0 && (nextSig !== lastDataSig || forceReload)) {
+        allDailyRows = fresh;
+        lastDataSig = nextSig;
+        renderHub(hub);
+        if (forceReload) showToast('✅ อัปเดตข้อมูลล่าสุดเรียบร้อย!');
+      } else if (allDailyRows.length === 0) {
+        renderHub(hub);
+      }
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', runAll);
-  } else {
-    runAll();
+  function runAllThrottled() {
+    if (rafScheduled) return;
+    rafScheduled = true;
+    requestAnimationFrame(() => {
+      rafScheduled = false;
+      injectStyles();
+      mountNativeReelMenus();
+      const hub = document.getElementById('dl-daily-3tab-hub');
+      if (!hub) {
+        loadAndRenderHub(false);
+      } else {
+        hub.classList.toggle('dl-dark', isDarkMode());
+        hideLegacyClutter(hub);
+      }
+    });
   }
 
-  const observer = new MutationObserver(() => runAll());
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(() => loadAndRenderHub(true), 1200);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runAllThrottled);
+  else runAllThrottled();
+
+  // Lightweight throttled observer (zero UI lag!)
+  const observer = new MutationObserver(() => runAllThrottled());
+  observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();

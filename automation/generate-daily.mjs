@@ -20,7 +20,7 @@ const PIXABAY_API_KEY = (process.env.PIXABAY_API_KEY || '').trim();
 const ELEVENLABS_API_KEY = (process.env.ELEVENLABS_API_KEY || '').trim();
 const ELEVENLABS_MODEL = (process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2').trim();
 const ELEVENLABS_VOICE_OVERRIDE = (process.env.ELEVENLABS_VOICE_OVERRIDE || '').trim();
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const GEMINI_TTS_MODEL = (process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts').trim();
 const GEMINI_TTS_VOICE_OVERRIDE = (process.env.GEMINI_TTS_VOICE_OVERRIDE || '').trim();
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
@@ -225,9 +225,15 @@ const CONTENT_THEMES = [
 const THEME_ID_SET = new Set(CONTENT_THEMES.map((t) => t.id));
 
 const FB_CAPTION_GUIDES = [
-  '【แคปชันแบบสั้น-กระชับ 4-6 บรรทัด / 2 ย่อหน้า】เขียนเป็นคำพูดทักทายอบอุ่นที่เชื่อมโยงและขยายความหมายข้อความบนภาพให้ชัดขึ้น เหมือนเพื่อนส่งกำลังใจให้กัน แล้วปิดท้ายด้วยคำถามปลายเปิดสั้น ๆ ชวนลูกเพจคอมเมนต์แบบเป็นกันเอง (ใช้ \\n\\n คั่นย่อหน้า)',
-  '【แคปชันคำสอน/เรื่องเล่าขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้คมคายชวนกด "ดูเพิ่มเติม" จากนั้นขยายความหมายจากข้อความบนภาพเป็นคำสอนหรือเรื่องเล่าสั้นที่คนวัยทำงานอ่านแล้วตรงใจจนอยากกดแชร์ (ห้ามเขียนแบบเทศนา ใช้ภาษาจริงใจเหมือนคุยกับเพื่อน ใช้ \\n\\n คั่นย่อหน้า)',
-  '【แคปชันบทความยาวสไตล์เพจหลักแสนไลก์ 12-16 บรรทัด / 3-4 ย่อหน้า】บรรทัดแรกต้องเป็น Hook ที่ตรงใจชวนกด "ดูเพิ่มเติม" ย่อหน้ากลางเล่าสถานการณ์จริงในชีวิตประจำวันที่สื่อถึงความหมายของข้อความบนภาพ แล้วย่อหน้าสุดท้ายขมวดเป็นบทเรียนชีวิตที่อบอุ่นและนำไปใช้ได้จริง (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
+  '【แคปชันสั้นเฉียบ 1-3 บรรทัด】เขียนสั้นกระชับ จริงใจ ตรงใจทันทีใน 1-2 ประโยค (อ่านจบใน 3 วินาที ไม่ยืดเยื้อ) ปิดท้ายด้วยคำถามสั้น ๆ หรืออิโมจิเรียบง่าย 1 ตัว',
+  '【แคปชันขนาดกลางชวนคุย 4-7 บรรทัด / 2 ย่อหน้า】ขยายความจากข้อความบนภาพด้วยน้ำเสียงอบอุ่นเหมือนเพื่อนคุยกัน อ่านเพลินไม่ยาวเกินไป แล้วชวนลูกเพจคอมเมนต์เบา ๆ (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชันเล่าเรื่องกินใจ 9-13 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้ชวนกด "ดูเพิ่มเติม" เล่าเหตุการณ์จริงในชีวิตประจำวันที่เชื่อมกับภาพ แล้วขมวดจบเป็นข้อคิดอบอุ่น (แบ่งย่อหน้าด้วย \\n\\n ทุก 2-3 บรรทัด)'
+];
+
+const IG_CAPTION_GUIDES = [
+  '【แคปชัน IG สั้นมินิมอล 1-3 บรรทัด】ประโยคสั้นคมกินใจ 1-2 บรรทัด อ่านจบไว เหมาะกับคนไถฟีด IG พร้อมอิโมจิเรียบง่าย 1 ตัว',
+  '【แคปชัน IG ขนาดกลางอบอุ่น 4-6 บรรทัด / 2 ย่อหน้า】เขียนขยายความรู้สึกจากภาพแบบอบอุ่นเป็นกันเอง ชวนกดเซฟเก็บไว้อ่านในวันที่เหนื่อย (ใช้ \\n\\n คั่นย่อหน้า)',
+  '【แคปชัน IG เรื่องเล่าขนาดยาว 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นที่สื่อถึงใจความของภาพอย่างลึกซึ้ง แล้วทิ้งประโยคชวนคุยท้ายโพสต์เบา ๆ (ใช้ \\n\\n คั่นย่อหน้า)'
 ];
 
 // 5 ดีไซน์หน้าบทความเคลื่อนไหว (หลากหลายสไตล์ ไม่ซ้ำกันในแต่ละวัน)
@@ -1477,21 +1483,24 @@ function buildFbLangInstruction(langMode) {
   return 'ภาษาบนภาพและแคปชัน: เขียนเป็นภาษาไทยที่สละสลวย ลึกซึ้ง สะกดถูกต้อง 100% เป็นธรรมชาติเหมือนนักเขียนมืออาชีพ';
 }
 
+let stickyWorkingGeminiModel = '';
+
 async function callGeminiRaw(prompt) {
   if (!GEMINI_API_KEY) return null;
   const tried = new Set();
   const baseModels = [...new Set([
+    stickyWorkingGeminiModel,
     GEMINI_MODEL,
-    'gemini-3.6-flash',
-    'gemini-flash-lite-latest',
+    'gemini-2.5-flash',
     'gemini-flash-latest',
-    'gemini-3.8-flash',
-    'gemini-3.5-flash-lite'
-  ])];
+    'gemini-flash-lite-latest',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash'
+  ].filter(Boolean))];
 
   const invokeModel = async (modelName) => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -1499,26 +1508,30 @@ async function callGeminiRaw(prompt) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
             generationConfig: { temperature: 0.94, responseMimeType: 'application/json' }
-          })
+          }),
+          signal: AbortSignal.timeout(30000)
         });
         if (!res.ok) {
-          const errBody = (await res.text()).slice(0, 180);
+          const errBody = (await res.text()).slice(0, 140);
           const err = new Error(`Gemini (${modelName}) HTTP ${res.status}: ${errBody}`);
-          if (res.status === 404 || res.status === 429) {
-            throw Object.assign(err, { skipRetry: true });
+          if (res.status === 404 || res.status === 429 || res.status === 503) {
+            // 404/429 ข้ามทันที, 503 ลองซ้ำแค่ 1 ครั้งสั้นๆ แล้วสลับรุ่นที่ว่างเลยไม่เสียเวลา
+            if (res.status !== 503 || attempt >= 2) throw Object.assign(err, { skipRetry: true });
           }
           throw err;
         }
         const data = await res.json();
         const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        return JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
+        const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
+        stickyWorkingGeminiModel = modelName;
+        return parsed;
       } catch (err) {
         if (err.skipRetry) {
-          console.warn(`⏭️ Skipping ${modelName}: ${err.message.split('\n')[0]}`);
+          console.warn(`⏭️ Fast-switching past ${modelName}: ${err.message.split('\n')[0]}`);
           throw err;
         }
-        console.warn(`⏳ Retry ${attempt}/3 on ${modelName}: ${err.message.split('\n')[0]}`);
-        if (attempt < 3) await sleep(attempt * 4000);
+        console.warn(`⏳ Retry ${attempt}/2 on ${modelName}: ${err.message.split('\n')[0]}`);
+        if (attempt < 2) await sleep(1200);
         else throw err;
       }
     }
@@ -1575,7 +1588,8 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-async function generateIgCarouselWithGemini(theme, recentSamples, defaultCredit) {
+async function generateIgCarouselWithGemini(theme, recentSamples, defaultCredit, daySeed = 0) {
+  const igCapGuide = IG_CAPTION_GUIDES[daySeed % IG_CAPTION_GUIDES.length];
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const prompt = `คุณคือครีเอเตอร์สายงานเขียนและภาพถ่ายฟิล์มบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
 สร้างคอนเทนต์แบบ Instagram Carousel (ปัดซ้าย 3 สไลด์ต่อเนื่อง) เพื่อดึงให้คนปัดอ่านจนจบและกดเซฟ
@@ -1591,7 +1605,7 @@ async function generateIgCarouselWithGemini(theme, recentSamples, defaultCredit)
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 2. ห้ามใส่เครดิตหรืออีโมจิรกตาใน headline
-3. แคปชันใต้โพสต์ (caption) เขียนเป็นเรื่องเล่าสั้นหรือบทความขนาดกลาง-ยาว (8-13 บรรทัด แบ่งย่อหน้าด้วย \\n\\n) ขยายความจากทั้ง 3 สไลด์ และทิ้งประโยคชวนคุยท้ายโพสต์เบา ๆ
+3. โจทย์แคปชันใต้โพสต์ (caption): ${igCapGuide}
 4. ตอบกลับเป็น JSON เท่านั้น:
 {
   "title": "ชื่อธีมสั้น ๆ 3-6 คำ",
@@ -1631,9 +1645,9 @@ async function generateEditorialEssayReelWithGemini(
 ) {
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
   const captionStyles = [
-    '【แคปชันกระชับชวนคุย 5-7 บรรทัด / 2 ย่อหน้า】เขียนต่อยอดจากบทความในคลิปด้วยน้ำเสียงจริงใจเหมือนเพื่อนคุยกัน แล้วปิดท้ายด้วยคำถามเบา ๆ ชวนคนอ่านคอมเมนต์',
-    '【แคปชันความเรียงขนาดกลาง 8-11 บรรทัด / 2-3 ย่อหน้า】ขยายแง่มุมเพิ่มเติมจากบทความในคลิปเพื่อให้คนที่อ่านแล้วรู้สึกตรงใจกดเซฟเก็บไว้อ่านซ้ำ',
-    '【แคปชันบทความลึกซึ้ง 11-15 บรรทัด / 3 ย่อหน้า】เปิดประโยคแรกให้ชวนกดดูเพิ่มเติม ขยายเหตุการณ์ในชีวิตจริงที่เชื่อมกับบทความในคลิป แล้วขมวดจบอย่างอบอุ่น'
+    '【แคปชันสั้นคมหยุดนิ้ว 1-3 บรรทัด】สรุปใจความหรือตั้งคำถามสั้น ๆ แค่ 1-2 ประโยคที่โดนใจทันที อ่านจบใน 3 วินาที ไม่ต้องยาว',
+    '【แคปชันขนาดกลางชวนคุย 4-7 บรรทัด / 2 ย่อหน้า】เขียนต่อยอดจากบทความในคลิปด้วยน้ำเสียงจริงใจเหมือนเพื่อนคุยกัน แล้วปิดท้ายด้วยคำถามเบา ๆ ชวนคอมเมนต์ (ใช้ \\n\\n คั่นย่อหน้า)',
+    '【แคปชันบทความขยายเรื่อง 8-12 บรรทัด / 2-3 ย่อหน้า】เปิดประโยคแรกให้ชวนกดดูเพิ่มเติม ขยายเหตุการณ์ในชีวิตจริงที่เชื่อมกับคลิป แล้วขมวดจบอย่างอบอุ่น (ใช้ \\n\\n คั่นย่อหน้า)'
   ];
   const captionStyle = captionStyles[reelIndex % captionStyles.length];
   const paragraphRule = lengthTier.id === 'short'
@@ -2011,14 +2025,14 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
   <div class="grain"></div>
   <div class="top-bar">
     <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
-    <div class="slide-counter">0${slideIndex + 1} / 0${totalSlides}</div>
+    <div class="slide-counter">${totalSlides > 1 ? `0${slideIndex + 1} / 0${totalSlides}` : 'DEAR LIFE.'}</div>
   </div>
   <div class="center-stage">
     <div class="headline">${headline}</div>
     ${subtext ? `<div class="line-accent"></div><div class="subtext">${subtext}</div>` : ''}
   </div>
   <div class="bottom-nav">
-    <div class="dots">${dots}</div>
+    <div class="dots">${totalSlides > 1 ? dots : ''}</div>
     <div class="swipe-pill">${isLast ? 'เซฟเก็บไว้อ่าน 🤍' : 'ปัดซ้าย →'}</div>
   </div>
   <div class="ig-bottom-brand">${safeBrandFooter}</div>
@@ -2109,16 +2123,16 @@ function buildOrganicLivingCameraFilter(motionType, durationSec, fps) {
   const N = Math.round(durationSec * fps);
   // ใช้ภาพ oversample 1920x3414 เพื่อความลื่นระดับกล้อง Gimbal
   if (motionType === 'slow-pull-back') {
-    return `scale=1350:2400,zoompan=z='1.18-0.12*on/${N}':x='(iw-iw/zoom)*(0.52+0.12*sin(PI*on/${N}))':y='(ih-ih/zoom)*(0.50-0.08*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1180:2100,zoompan=z='1.18-0.12*on/${N}':x='(iw-iw/zoom)*(0.52+0.12*sin(PI*on/${N}))':y='(ih-ih/zoom)*(0.50-0.08*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
   }
   if (motionType === 'gentle-drift-right') {
-    return `scale=1350:2400,zoompan=z='1.08+0.09*on/${N}':x='(iw-iw/zoom)*(0.26+0.48*on/${N})':y='(ih-ih/zoom)*(0.48+0.08*sin(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1180:2100,zoompan=z='1.08+0.09*on/${N}':x='(iw-iw/zoom)*(0.26+0.48*on/${N})':y='(ih-ih/zoom)*(0.48+0.08*sin(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
   }
   if (motionType === 'breathing-handheld') {
-    return `scale=1350:2400,zoompan=z='1.06+0.10*on/${N}+0.012*sin(4*PI*on/${N})':x='(iw-iw/zoom)*(0.50+0.20*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.16*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
+    return `scale=1180:2100,zoompan=z='1.06+0.10*on/${N}+0.012*sin(4*PI*on/${N})':x='(iw-iw/zoom)*(0.50+0.20*sin(2*PI*on/${N}))':y='(ih-ih/zoom)*(0.50+0.16*cos(2*PI*on/${N}))':d=${N}:s=1080x1920:fps=${fps}`;
   }
   // organic-dolly-in
-  return `scale=1350:2400,zoompan=z='1.04+0.13*on/${N}':x='(iw-iw/zoom)*(0.50+0.14*sin(1.5*PI*on/${N}))':y='(ih-ih/zoom)*(0.54-0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
+  return `scale=1180:2100,zoompan=z='1.04+0.13*on/${N}':x='(iw-iw/zoom)*(0.50+0.14*sin(1.5*PI*on/${N}))':y='(ih-ih/zoom)*(0.54-0.10*on/${N})':d=${N}:s=1080x1920:fps=${fps}`;
 }
 
 function formatParagraphWithHighlight(text, highlightPhrase, enableHighlight, accentColor) {
@@ -2368,7 +2382,7 @@ async function renderEditorialCinemaReelMp4({
       } catch {}
     } else {
       await page.setViewportSize({ width: 1080, height: 1920 });
-      await page.setContent(buildLivingSceneBgHtml({ photoDataUri: bgPhoto?.dataUri, grade }), { waitUntil: 'networkidle' });
+      await page.setContent(buildLivingSceneBgHtml({ photoDataUri: bgPhoto?.dataUri, grade }), { waitUntil: 'domcontentloaded' });
       await waitForPageAssets(page, []);
       await page.screenshot({ path: bgFile, type: 'jpeg', quality: 92 });
     }
@@ -2416,7 +2430,7 @@ async function renderEditorialCinemaReelMp4({
           layoutStyle, essayData, grade, fontFamily, brandName, logoDataUri,
           layer: layerName, blurred: blurredFlag
         }),
-        { waitUntil: 'networkidle' }
+        { waitUntil: 'domcontentloaded' }
       );
       await waitForPageAssets(page, [fontFamily, 'Prompt']);
       await page.screenshot({ path: outFile, type: 'png', omitBackground: true });
@@ -2443,7 +2457,7 @@ async function renderEditorialCinemaReelMp4({
         layoutStyle, essayData, grade, fontFamily, brandName, logoDataUri,
         layer: 'all', blurred: false, withCoverBg: coverBgUri, badgeText
       }),
-      { waitUntil: 'networkidle' }
+      { waitUntil: 'domcontentloaded' }
     );
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
     const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
@@ -2491,7 +2505,7 @@ async function renderEditorialCinemaReelMp4({
       `[3:v]format=rgba[fxf]`,
       `[v_rays][fxf]${farOverlayExpr}[v_fxf]`,
       `[4:v]format=rgba[fxn]`,
-      `[v_fxf][fxn]${nearOverlayExpr},vignette=angle=PI/5,noise=alls=4:allf=t${letterboxAfter},format=yuv420p[vbase]`
+      `[v_fxf][fxn]${nearOverlayExpr},vignette=angle=PI/5${letterboxAfter},format=yuv420p[vbase]`
     ].join(';');
 
     await execFileAsync('ffmpeg', [
@@ -2500,6 +2514,7 @@ async function renderEditorialCinemaReelMp4({
       '-filter_complex', stage1Filter,
       '-map', '[vbase]',
       '-an',
+      '-threads', '0',
       '-c:v', 'libx264',
       '-preset', 'ultrafast',
       '-crf', '18',
@@ -2660,8 +2675,10 @@ async function renderEditorialCinemaReelMp4({
       '-filter_complex', stage2Filter,
       '-map', '[vout]',
       '-map', '[aout]',
+      '-threads', '0',
       '-c:v', 'libx264',
-      '-preset', 'veryfast',
+      '-preset', 'superfast',
+      '-tune', 'fastdecode',
       '-crf', '23',
       '-pix_fmt', 'yuv420p',
       '-c:a', 'aac',
@@ -2842,7 +2859,7 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
-function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName }) {
+function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName, logoDataUri }) {
   const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const lines = data.lines || [];
   const p0 = photos[0]?.dataUri || '';
@@ -2853,8 +2870,13 @@ function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName }
   const commonCss = `
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 1080px; height: 1920px; overflow: hidden; background: #090b0e; font-family: 'Prompt', 'Kanit', sans-serif; color: #f6f4ef; }
-    .grain { position: fixed; inset: 0; pointer-events: none; opacity: 0.14; background-image: radial-gradient(rgba(255,255,255,0.22) 1px, transparent 0); background-size: 4px 4px; mix-blend-mode: overlay; z-index: 30; }
-    .wm { position: fixed; top: 54px; left: 54px; z-index: 40; font-size: 24px; font-weight: 500; letter-spacing: 0.06em; color: rgba(255,255,255,0.68); text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+    .grain { position: fixed; inset: 0; pointer-events: none; opacity: 0.12; background-image: radial-gradient(rgba(255,255,255,0.22) 1px, transparent 0); background-size: 4px 4px; mix-blend-mode: overlay; z-index: 30; }
+    .brand-pill { position: fixed; top: 52px; left: 48px; z-index: 45; display: flex; align-items: center; gap: 14px; padding: 10px 22px 10px 12px; border-radius: 999px; background: rgba(10,12,16,0.52); border: 1.5px solid rgba(255,255,255,0.24); backdrop-filter: blur(8px); box-shadow: 0 10px 26px rgba(0,0,0,0.42); }
+    .brand-pill img { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #f5f0e6; border: 1px solid rgba(255,255,255,0.35); display: block; }
+    .brand-pill-txt { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-pill-name { font-size: 23px; font-weight: 600; color: #ffffff; letter-spacing: 0.03em; }
+    .brand-pill-sub { font-size: 13px; font-weight: 500; color: rgba(243,217,139,0.88); letter-spacing: 0.16em; }
+    .brand-foot { position: fixed; bottom: 34px; left: 0; right: 0; z-index: 45; text-align: center; font-size: 19px; letter-spacing: 0.16em; color: rgba(255,255,255,0.56); text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
     .panel { position: relative; width: 100%; height: 100%; overflow: hidden; }
     .panel img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.74) contrast(1.08) saturate(0.84); }
     .panel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,12,0.38) 0%, rgba(6,8,12,0.18) 45%, rgba(6,8,12,0.56) 100%); }
@@ -2868,7 +2890,7 @@ function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName }
         <div class="panel"><img src="${p0}" /><div class="txt" style="top:54%;">${esc(lines[0] || '')}</div></div>
         <div class="panel"><img src="${p1}" /><div class="txt" style="top:46%;">${esc(lines[1] || '')}</div></div>
       </div>
-      ${data.sub_en ? `<div style="position:fixed;bottom:78px;left:64px;right:64px;z-index:40;text-align:center;font-size:24px;letter-spacing:0.14em;color:rgba(255,255,255,0.72);text-shadow:0 2px 12px rgba(0,0,0,0.9);">${esc(data.sub_en)}</div>` : ''}
+      ${data.sub_en ? `<div style="position:fixed;bottom:86px;left:64px;right:64px;z-index:40;text-align:center;font-size:23px;letter-spacing:0.14em;color:rgba(255,255,255,0.78);text-shadow:0 2px 12px rgba(0,0,0,0.9);">${esc(data.sub_en)}</div>` : ''}
     `;
   } else if (layoutType === 'stack3') {
     inner = `
@@ -2892,7 +2914,7 @@ function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName }
       <div class="panel" style="width:1080px;height:1920px;">
         <img src="${p0}" style="filter:brightness(0.76) contrast(1.06) saturate(0.86);" />
         <div class="txt" style="top:52%;font-size:44px;padding:0 30px;">${esc(lines[0] || '')}</div>
-        ${data.sub_en ? `<div style="position:absolute;bottom:145px;left:64px;right:64px;z-index:20;text-align:center;font-size:25px;font-weight:400;letter-spacing:0.12em;color:rgba(255,255,255,0.82);text-shadow:0 2px 12px rgba(0,0,0,0.95);">${esc(data.sub_en)}</div>` : ''}
+        ${data.sub_en ? `<div style="position:absolute;bottom:145px;left:64px;right:64px;z-index:20;text-align:center;font-size:24px;font-weight:400;letter-spacing:0.12em;color:rgba(255,255,255,0.84);text-shadow:0 2px 12px rgba(0,0,0,0.95);">${esc(data.sub_en)}</div>` : ''}
       </div>
     `;
   }
@@ -2902,13 +2924,46 @@ function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName }
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
     <style>${commonCss}</style></head><body>
-    <div class="wm">${esc(brandName)}</div>
+    <div class="brand-pill">
+      ${logoDataUri ? `<img src="${logoDataUri}" alt="Logo" />` : ''}
+      <div class="brand-pill-txt">
+        <span class="brand-pill-name">${esc(brandName)}</span>
+        <span class="brand-pill-sub">DEAR LIFE.</span>
+      </div>
+    </div>
     ${inner}
+    <div class="brand-foot">${esc(brandName)}  •  DEAR LIFE.</div>
     <div class="grain"></div>
   </body></html>`;
 }
 
-function buildTikTokSubtitleOverlayHtml({ phrase, subEn, brandName, isCover = false, bgDataUri = '' }) {
+// เลเยอร์โลโก้ + ชื่อแบรนด์โปร่งใสสำหรับฝังถาวรบนทุกเฟรมของวิดีโอ TikTok (V8.1)
+function buildTikTokBrandOverlayHtml({ brandName, logoDataUri }) {
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent !important; font-family: 'Prompt', sans-serif; }
+      .brand-pill { position: fixed; top: 118px; left: 52px; display: flex; align-items: center; gap: 14px; padding: 8px 22px 8px 10px; border-radius: 999px; background: rgba(14,16,22,0.68); border: 1.5px solid rgba(255,255,255,0.22); box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+      .brand-pill img { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: #f5f0e6; display: block; }
+      .brand-pill-txt { display: flex; flex-direction: column; line-height: 1.15; }
+      .brand-pill-name { font-size: 22px; font-weight: 600; color: #ffffff; letter-spacing: 0.03em; }
+      .brand-pill-sub { font-size: 12px; font-weight: 500; color: rgba(243,217,139,0.88); letter-spacing: 0.16em; }
+      .brand-foot { position: fixed; bottom: 160px; left: 0; right: 0; text-align: center; font-size: 20px; letter-spacing: 0.16em; color: rgba(255,255,255,0.58); text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
+    </style></head><body>
+    <div class="brand-pill">
+      ${logoDataUri ? `<img src="${logoDataUri}" alt="Logo" />` : ''}
+      <div class="brand-pill-txt">
+        <span class="brand-pill-name">${esc(brandName)}</span>
+        <span class="brand-pill-sub">DEAR LIFE.</span>
+      </div>
+    </div>
+    <div class="brand-foot">${esc(brandName)}  •  DEAR LIFE.</div>
+  </body></html>`;
+}
+
+function buildTikTokSubtitleOverlayHtml({ phrase, subEn, brandName, logoDataUri = '', isCover = false, bgDataUri = '' }) {
   const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const bgStyle = isCover && bgDataUri
     ? `background: #0a0c10 url('${bgDataUri}') center/cover no-repeat;`
@@ -2923,12 +2978,17 @@ function buildTikTokSubtitleOverlayHtml({ phrase, subEn, brandName, isCover = fa
       ${isCover ? `.veil { position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,10,14,0.48) 0%,rgba(8,10,14,0.34) 50%,rgba(8,10,14,0.68) 100%); }` : ''}
       .bar-top { position: fixed; top: 0; left: 0; right: 0; height: 220px; background: rgba(6,7,10,0.88); z-index: 5; }
       .bar-bot { position: fixed; bottom: 0; left: 0; right: 0; height: 280px; background: rgba(6,7,10,0.88); z-index: 5; }
-      .wm { position: fixed; top: 152px; left: 64px; z-index: 15; font-size: 24px; letter-spacing: 0.08em; color: rgba(255,255,255,0.62); }
+      .brand-pill { position: fixed; top: 118px; left: 52px; z-index: 25; display: flex; align-items: center; gap: 14px; padding: 8px 22px 8px 10px; border-radius: 999px; background: rgba(14,16,22,0.68); border: 1.5px solid rgba(255,255,255,0.22); }
+      .brand-pill img { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: #f5f0e6; display: block; }
+      .brand-pill-txt { display: flex; flex-direction: column; line-height: 1.15; }
+      .brand-pill-name { font-size: 22px; font-weight: 600; color: #ffffff; }
+      .brand-pill-sub { font-size: 12px; font-weight: 500; color: rgba(243,217,139,0.88); letter-spacing: 0.16em; }
+      .brand-foot { position: fixed; bottom: 160px; left: 0; right: 0; z-index: 25; text-align: center; font-size: 20px; letter-spacing: 0.16em; color: rgba(255,255,255,0.58); }
       .sub-wrap { position: fixed; left: 82px; right: 82px; top: 50%; transform: translateY(-50%); z-index: 20; text-align: center; }
       .sub-main { font-size: 40px; font-weight: 500; line-height: 1.58; color: #ffffff; text-shadow: 0 4px 24px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.95); }
       .sub-en { position: fixed; bottom: 320px; left: 80px; right: 80px; z-index: 20; text-align: center; font-size: 22px; letter-spacing: 0.14em; color: rgba(255,255,255,0.76); text-shadow: 0 2px 12px rgba(0,0,0,0.95); }
     </style></head><body>
-    ${isCover ? '<div class="veil"></div><div class="bar-top"></div><div class="bar-bot"></div><div class="wm">' + esc(brandName) + '</div>' : ''}
+    ${isCover ? `<div class="veil"></div><div class="bar-top"></div><div class="bar-bot"></div><div class="brand-pill">${logoDataUri ? `<img src="${logoDataUri}" alt="Logo" />` : ''}<div class="brand-pill-txt"><span class="brand-pill-name">${esc(brandName)}</span><span class="brand-pill-sub">DEAR LIFE.</span></div></div><div class="brand-foot">${esc(brandName)}  •  DEAR LIFE.</div>` : ''}
     <div class="sub-wrap"><div class="sub-main">${esc(phrase)}</div></div>
     ${subEn ? `<div class="sub-en">${esc(subEn)}</div>` : ''}
   </body></html>`;
@@ -3036,7 +3096,7 @@ async function synthesizeTikTokPodcastVoiceover(phrases, tmpDir, themeId, daySee
 }
 
 async function renderTikTokIndieFilmVideoMp4({
-  page, videoKind, scriptData, themeId, moodKey, bgPhoto, grade, brandName,
+  page, videoKind, scriptData, themeId, moodKey, bgPhoto, grade, brandName, logoDataUri,
   ambience, customMusicTracks, customVideoLoops, usedBgKeys7d, clipIdx, daySeed
 }) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-tt-'));
@@ -3079,19 +3139,27 @@ async function renderTikTokIndieFilmVideoMp4({
       } catch {}
     } else {
       await page.setViewportSize({ width: 1080, height: 1920 });
-      await page.setContent(buildLivingSceneBgHtml({ photoDataUri: coverBgUri, grade }), { waitUntil: 'networkidle' });
+      await page.setContent(buildLivingSceneBgHtml({ photoDataUri: coverBgUri, grade }), { waitUntil: 'domcontentloaded' });
       await waitForPageAssets(page, []);
       await page.screenshot({ path: bgFile, type: 'jpeg', quality: 92 });
     }
 
-    // 2) Render cover image & phrase-by-phrase minimalist PNG subtitles
+    // 2) Render cover image, permanent logo+brand watermark overlay, and phrase-by-phrase subtitles
     await page.setViewportSize({ width: 1080, height: 1920 });
     await page.setContent(
-      buildTikTokSubtitleOverlayHtml({ phrase: phrases[0], subEn: scriptData.sub_en, brandName, isCover: true, bgDataUri: coverBgUri }),
-      { waitUntil: 'networkidle' }
+      buildTikTokSubtitleOverlayHtml({ phrase: phrases[0], subEn: scriptData.sub_en, brandName, logoDataUri, isCover: true, bgDataUri: coverBgUri }),
+      { waitUntil: 'domcontentloaded' }
     );
     await waitForPageAssets(page, ['Prompt']);
     const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
+
+    const brandOverlayPath = path.join(tmpDir, 'tt_brand.png');
+    await page.setContent(
+      buildTikTokBrandOverlayHtml({ brandName, logoDataUri }),
+      { waitUntil: 'domcontentloaded' }
+    );
+    await waitForPageAssets(page, ['Prompt']);
+    await page.screenshot({ path: brandOverlayPath, type: 'png', omitBackground: true });
 
     const subPaths = [];
     for (let i = 0; i < phrases.length; i++) {
@@ -3103,7 +3171,7 @@ async function renderTikTokIndieFilmVideoMp4({
           brandName,
           isCover: false
         }),
-        { waitUntil: 'networkidle' }
+        { waitUntil: 'domcontentloaded' }
       );
       await waitForPageAssets(page, ['Prompt']);
       await page.screenshot({ path: p, type: 'png', omitBackground: true });
@@ -3115,14 +3183,14 @@ async function renderTikTokIndieFilmVideoMp4({
       ? ['-stream_loop', '-1', '-t', durStr, '-i', livingVideo.videoPath]
       : ['-i', bgFile];
     const bgChain = livingVideo
-      ? `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.08:contrast=1.08:saturation=0.82,fps=${fps},vignette=angle=PI/4.5,noise=alls=5:allf=t,drawbox=x=0:y=0:w=iw:h=220:color=black@0.88:t=fill,drawbox=x=0:y=1640:w=iw:h=280:color=black@0.88:t=fill,format=yuv420p[vbase]`
-      : `[0:v]${buildOrganicLivingCameraFilter('slow-zoom-in', clipDurationSec, fps)},eq=brightness=-0.08:contrast=1.08:saturation=0.82,fps=${fps},vignette=angle=PI/4.5,noise=alls=5:allf=t,drawbox=x=0:y=0:w=iw:h=220:color=black@0.88:t=fill,drawbox=x=0:y=1640:w=iw:h=280:color=black@0.88:t=fill,format=yuv420p[vbase]`;
+      ? `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.08:contrast=1.08:saturation=0.82,fps=${fps},vignette=angle=PI/4.5,drawbox=x=0:y=0:w=iw:h=220:color=black@0.88:t=fill,drawbox=x=0:y=1640:w=iw:h=280:color=black@0.88:t=fill,format=yuv420p[vbase]`
+      : `[0:v]${buildOrganicLivingCameraFilter('slow-zoom-in', clipDurationSec, fps)},eq=brightness=-0.08:contrast=1.08:saturation=0.82,fps=${fps},vignette=angle=PI/4.5,drawbox=x=0:y=0:w=iw:h=220:color=black@0.88:t=fill,drawbox=x=0:y=1640:w=iw:h=280:color=black@0.88:t=fill,format=yuv420p[vbase]`;
 
     await execFileAsync('ffmpeg', [
       '-y', ...stage1Inputs,
       '-filter_complex', bgChain,
       '-map', '[vbase]', '-an',
-      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-threads', '0', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18', '-pix_fmt', 'yuv420p',
       '-t', durStr, baseMp4
     ], { timeout: 300000 });
 
@@ -3155,10 +3223,13 @@ async function renderTikTokIndieFilmVideoMp4({
       tCursor = tEnd;
     }
 
-    // 6) Stage 2: Overlay phrase-by-phrase subtitles + Lo-Fi Indie Podcast Radio Audio Mastering
-    const stage2Inputs = ['-i', baseMp4]; // 0
+    // 6) Stage 2: Overlay permanent Logo+Brand + phrase-by-phrase subtitles + Lo-Fi Indie Podcast Mastering
+    const stage2Inputs = [
+      '-i', baseMp4, // 0
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', brandOverlayPath // 1 (permanent brand logo+name)
+    ];
     const subIdxs = [];
-    let nextIdx = 1;
+    let nextIdx = 2;
     for (const sp of subPaths) {
       stage2Inputs.push('-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', sp);
       subIdxs.push(nextIdx++);
@@ -3178,7 +3249,7 @@ async function renderTikTokIndieFilmVideoMp4({
       voIdx = nextIdx++;
     }
 
-    const vGraph = ['[0:v]format=rgba[v_0]'];
+    const vGraph = ['[0:v]format=rgba[v_base0]', '[1:v]format=rgba[v_brand]', '[v_base0][v_brand]overlay=0:0:shortest=1[v_0]'];
     for (let i = 0; i < subIdxs.length; i++) {
       const sIdx = subIdxs[i];
       const w = windows[i];
@@ -3219,7 +3290,7 @@ async function renderTikTokIndieFilmVideoMp4({
       '-y', ...stage2Inputs,
       '-filter_complex', [...vGraph, ...aGraph].join(';'),
       '-map', '[vout]', '-map', '[aout]',
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
+      '-threads', '0', '-c:v', 'libx264', '-preset', 'superfast', '-tune', 'fastdecode', '-crf', '23', '-pix_fmt', 'yuv420p',
       '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
       '-t', durStr, outMp4
     ], { timeout: 360000 });
@@ -3277,7 +3348,7 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V8.0 OMNICHANNEL (FB 3 + IG 3 + Reels 3 + TikTok 2 Photos & 2 Videos) | Scope=${CHANNEL_SCOPE} | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V8.1 PRO TURBO (Branded Logo+Name Everywhere + Fast Pipeline + Dynamic Captions) (FB 3 + IG 3 + Reels 3 + TikTok 2 Photos & 2 Videos) | Scope=${CHANNEL_SCOPE} | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
     console.log(`🔄 Clearing existing drops & storage media for ${today} (Scope=${CHANNEL_SCOPE})...`);
@@ -3371,7 +3442,7 @@ async function main() {
       }
 
       const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
-      const captionGuide = FB_CAPTION_GUIDES[(slot - 1) % FB_CAPTION_GUIDES.length];
+      const captionGuide = FB_CAPTION_GUIDES[(daySeed + slot - 1) % FB_CAPTION_GUIDES.length];
       const visual = await selectFbVisualLook(
         theme, fbCustomBgs, usedBgKeys7d, usedFontsToday,
         usedLayoutsToday, usedEffectsToday, usedLangsToday, langWeights
@@ -3413,7 +3484,7 @@ async function main() {
         visual, title: generated.title, body: generated.body,
         credit: generated.author_credit, brandName, logoDataUri
       });
-      await page.setContent(html, { waitUntil: 'networkidle' });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
       await waitForPageAssets(page, [visual.pairing.thai, visual.pairing.latin, 'Great Vibes']);
 
       const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
@@ -3467,7 +3538,7 @@ async function main() {
       const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
       const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
       usedIgGradesToday.add(grade.id);
-      const captionGuide = FB_CAPTION_GUIDES[(slot - 1) % FB_CAPTION_GUIDES.length];
+      const captionGuide = IG_CAPTION_GUIDES[(daySeed + slot) % IG_CAPTION_GUIDES.length];
       const igFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai', 'Mitr'];
       const fontFamily = igFonts[Math.floor(Math.random() * igFonts.length)];
       const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
@@ -3519,7 +3590,7 @@ async function main() {
         logoDataUri
       });
 
-      await page.setContent(html, { waitUntil: 'networkidle' });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
       await waitForPageAssets(page, [fontFamily, 'Prompt']);
 
       const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
@@ -3579,7 +3650,7 @@ async function main() {
 
       let carousel = null;
       try {
-        carousel = await generateIgCarouselWithGemini(theme, recentSamples, defaultCredit);
+        carousel = await generateIgCarouselWithGemini(theme, recentSamples, defaultCredit, daySeed);
       } catch (err) {
         console.warn(`⚠️ Gemini failed on IG Carousel: ${err.message}. Falling back to vault.`);
       }
@@ -3632,7 +3703,7 @@ async function main() {
             logoDataUri
           });
 
-          await page.setContent(html, { waitUntil: 'networkidle' });
+          await page.setContent(html, { waitUntil: 'domcontentloaded' });
           await waitForPageAssets(page, [fontFamily, 'Prompt']);
 
           const imageBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
@@ -3881,8 +3952,8 @@ async function main() {
           photos.push(ph);
         }
 
-        const html = buildTikTokFilmPhotoHtml({ layoutType, data: ttData, photos, grade, brandName });
-        await page.setContent(html, { waitUntil: 'networkidle' });
+        const html = buildTikTokFilmPhotoHtml({ layoutType, data: ttData, photos, grade, brandName, logoDataUri });
+        await page.setContent(html, { waitUntil: 'domcontentloaded' });
         await waitForPageAssets(page, ['Prompt']);
         const imgBuf = await page.screenshot({ type: 'jpeg', quality: 92 });
         const imgPath = `${today}/tiktok-photo-${pIdx + 1}-slot-${slot}-${Date.now().toString().slice(-4)}.jpg`;
@@ -3978,6 +4049,7 @@ async function main() {
           bgPhoto,
           grade,
           brandName,
+          logoDataUri,
           ambience,
           customMusicTracks,
           customVideoLoops,
@@ -4031,7 +4103,7 @@ async function main() {
     await browser.close();
   }
 
-  await cleanupOldDrops(45);
+  if (runFbIgReels) await cleanupOldDrops(45);
 
   console.log(`🎉 Completed! Created ${createdCount} new item(s) for ${today}.`);
 }
