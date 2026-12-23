@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TikTok Indie Film Studio — เขียนถึงชีวิต (DEAR LIFE.)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Mitr:wght@400;500;600&family=Noto+Serif+Thai:wght@400;600&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f1ea;
+      --card: #ffffff;
+      --card-2: #faf7f2;
+      --text: #221f1c;
+      --muted: #6b635b;
+      --border: rgba(120, 105, 92, 0.22);
+      --accent: #c85a32;
+      --accent-2: #a64623;
+      --ok: #2c7a5b;
+    }
+    @media (prefers-color-scheme: dark) {
+      body.auto-theme {
+        --bg: #11131a;
+        --card: #1a1d28;
+        --card-2: #222636;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --border: rgba(255, 255, 255, 0.13);
+      }
+    }
+    body.dark-mode {
+      --bg: #11131a;
+      --card: #1a1d28;
+      --card-2: #222636;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: rgba(255, 255, 255, 0.13);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Kanit', 'Prompt', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 14px;
+      min-height: 100vh;
+    }
+    body.embedded { padding: 4px; background: transparent; }
+    .topbar {
+      max-width: 1180px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+    body.embedded .topbar-back { display: none; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 16px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(200, 90, 50, 0.28);
+    }
+    .btn-ok {
+      background: var(--ok);
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .mode-switch {
+      max-width: 1180px;
+      margin: 0 auto 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mode-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.16s;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(200, 90, 50, 0.28);
+    }
+    .workspace {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; }
+      .preview-col { order: -1; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sec-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+    .textarea { min-height: 110px; resize: vertical; line-height: 1.55; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+    .layout-pill {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .layout-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .preview-col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 12px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 315px;
+      aspect-ratio: 9 / 16;
+      background: #08090c;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+      position: relative;
+    }
+    .phone-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .upload-slot-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .slot-up {
+      border: 1px dashed var(--border);
+      border-radius: 11px;
+      padding: 8px;
+      background: var(--card-2);
+      font-size: 12px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+    .slot-up input { display: none; }
+    .slot-up.has-file { border-color: var(--ok); background: rgba(44, 122, 91, 0.10); }
+    .status-bar {
+      width: 100%;
+      font-size: 12.5px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--card-2);
+      color: var(--muted);
+      text-align: center;
+    }
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    .range-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .range-val { font-size: 12px; font-weight: 700; min-width: 40px; text-align: right; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .check-row input { width: 17px; height: 17px; accent-color: var(--accent); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div style="font-size:24px;">🎵</div>
+      <div>
+        <div class="brand-title">TikTok Indie Film Studio (สร้างภาพ & ตัดต่อวิดีโอเอง)</div>
+        <div class="brand-sub">สไตล์ฟิล์มอินดี้ 9:16 • ทำภาพ 1-4 ช่อง • ตัดต่อวิดีโอพร้อมซับทีละท่อน & อัดเสียงพากย์สดฟรี 100%</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn" id="btn-theme">🌓 สลับโหมด</button>
+      <a href="./index.html" class="btn topbar-back">← กลับหน้าคิวรายวัน</a>
+    </div>
+  </div>
+
+  <div class="mode-switch">
+    <button type="button" class="mode-btn active" id="tab-photo">🖼️ สร้างภาพ TikTok (1-4 ช่อง)</button>
+    <button type="button" class="mode-btn" id="tab-video">🎬 ตัดต่อวิดีโอ TikTok + ซับ & เสียง</button>
+  </div>
+
+  <!-- ================= MODE 1: PHOTO MAKER ================= -->
+  <div class="workspace" id="mode-photo">
+    <div class="panel">
+      <div class="sec-title">1. เลือกรูปแบบเลย์เอาต์ภาพฟิล์ม 9:16</div>
+      <div class="grid-4" id="photo-layouts">
+        <button type="button" class="layout-pill active" data-layout="split2">แบ่ง 2 ช่อง<br><span style="font-size:10.5px;opacity:0.75;">บน-ล่าง</span></button>
+        <button type="button" class="layout-pill" data-layout="stack3">เรียง 3 ช่อง<br><span style="font-size:10.5px;opacity:0.75;">ทบทวน/ตั้งหลัก</span></button>
+        <button type="button" class="layout-pill" data-layout="grid4">กริด 4 ช่อง<br><span style="font-size:10.5px;opacity:0.75;">2×2</span></button>
+        <button type="button" class="layout-pill" data-layout="single">ภาพเดี่ยว<br><span style="font-size:10.5px;opacity:0.75;">ซับไทย+EN</span></button>
+      </div>
+
+      <div class="sec-title">2. อัปโหลดรูปพื้นหลังของแต่ละช่อง (ไม่ใส่ก็ได้ มีโทนฟิล์มให้)</div>
+      <div class="upload-slot-box" id="photo-upload-slots"></div>
+
+      <div class="sec-title">3. ข้อความแต่ละช่อง (พิมพ์แล้วอัปเดตบนภาพทันที)</div>
+      <div id="photo-text-inputs" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>ซับภาษาอังกฤษด้านล่าง (ไม่บังคับ)</label>
+          <input type="text" class="input" id="ph-sub-en" placeholder="เช่น SLOW DOWN AND BREATHE" value="SOME THINGS END SO NEW ONES BEGIN" />
+        </div>
+        <div class="field">
+          <label>ลายน้ำชื่อช่องมุมซ้ายบน</label>
+          <input type="text" class="input" id="ph-wm" value="เขียนถึงชีวิต" />
+        </div>
+      </div>
+
+      <div class="sec-title">4. โทนสีฟิล์ม & ฟอนต์</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>โทนสีฟิล์ม (Film LUT)</label>
+          <select class="select" id="ph-grade">
+            <option value="moody">Moody Forest (เขียวหม่นฟิล์ม)</option>
+            <option value="kodak">Vintage Kodak (อุ่นคลาสสิก)</option>
+            <option value="sunset">Sunset Amber (ส้มเย็นโรแมนติก)</option>
+            <option value="rainy">Rainy Blue (ครามเย็นวันฝนตก)</option>
+            <option value="mono">Noir B&W (ขาวดำฟิล์มเข้ม)</option>
+            <option value="clean">Natural Dark (สีจริงลดแสง)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>ฟอนต์ภาษาไทย</label>
+          <select class="select" id="ph-font">
+            <option value="Prompt">Prompt (มินิมอลอ่านง่าย)</option>
+            <option value="Kanit">Kanit (ทันสมัยคมชัด)</option>
+            <option value="Noto Serif Thai">Noto Serif Thai (นิตยสาร/กวี)</option>
+            <option value="Sarabun">Sarabun (ละมุนเรียบง่าย)</option>
+            <option value="Mitr">Mitr (อบอุ่นเป็นกันเอง)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>ขนาดตัวอักษร</label>
+          <div class="range-row">
+            <input type="range" id="ph-fontsize" min="28" max="76" value="48" />
+            <span class="range-val" id="ph-fontsize-val">48px</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>ความมืดพื้นหลัง (ให้อ่านชัด)</label>
+          <div class="range-row">
+            <input type="range" id="ph-dim" min="10" max="75" value="38" />
+            <span class="range-val" id="ph-dim-val">38%</span>
+          </div>
+        </div>
+      </div>
+      <label class="check-row"><input type="checkbox" id="ph-grain" checked /> ใส่เกรนฟิล์ม + ขอบมืดละมุน (Film Grain & Vignette)</label>
+    </div>
+
+    <div class="preview-col">
+      <div style="font-size:13px;font-weight:700;">ตัวอย่างภาพ TikTok 9:16 (1080×1920)</div>
+      <div class="phone-frame">
+        <canvas id="photo-canvas" width="1080" height="1920"></canvas>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-export-photo" style="width:100%;padding:12px;">⬇ บันทึกภาพ Full HD (.JPG)</button>
+      <div class="status-bar" id="photo-status">พร้อมสร้างภาพทันที — กดบันทึกเพื่อดาวน์โหลดลงเครื่อง</div>
+    </div>
+  </div>
+
+  <!-- ================= MODE 2: VIDEO EDITOR ================= -->
+  <div class="workspace hidden" id="mode-video">
+    <div class="panel">
+      <div class="sec-title">1. นำเข้าวิดีโอ หรือ รูปภาพ (ทำสไลด์ซูมช้าอัตโนมัติ)</div>
+      <div class="upload-slot-box">
+        <label class="slot-up" id="vid-media-box">
+          <span style="font-size:20px;">🎞️</span>
+          <strong id="vid-media-label">เลือกวิดีโอ (.MP4) หรือรูปภาพ</strong>
+          <span style="font-size:11px;color:var(--muted);">เลือกได้หลายไฟล์พร้อมกัน</span>
+          <input type="file" id="vid-media-input" accept="video/*,image/*" multiple />
+        </label>
+      </div>
+
+      <div class="sec-title">2. ซับไตเติ้ลทีละท่อนกลางจอ (ขึ้นบรรทัดใหม่ = เปลี่ยนท่อนใหม่)</div>
+      <div class="field">
+        <label>พิมพ์บทพูดหรือประโยคทีละบรรทัด (สไตล์ฟิล์มอินดี้)</label>
+        <textarea class="textarea" id="vid-subs">ตอนเด็กผมเคยคิดว่าสิ่งที่น่ากลัวที่สุดคือผี
+แต่พอโตขึ้นถึงได้รู้ว่า สิ่งที่น่ากลัวที่สุดคือเวลา
+เวลามันยุติธรรมมาก และมันไม่เคยรอใครเลย
+วันนี้ถ้ายังพอมีเวลา อย่าลืมใจดีกับตัวเองบ้างนะ</textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>เวลาต่อท่อน (ถ้าไม่มีเสียงพากย์)</label>
+          <div class="range-row">
+            <input type="range" id="vid-sec-per-line" min="2" max="8" step="0.5" value="3.5" />
+            <span class="range-val" id="vid-sec-val">3.5 วิ</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>ขนาดซับไตเติ้ล</label>
+          <div class="range-row">
+            <input type="range" id="vid-sub-size" min="28" max="62" value="40" />
+            <span class="range-val" id="vid-sub-size-val">40px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-title">3. เสียงพากย์ & เพลงคลอ (อัปโหลด .MP3 หรืออัดเสียงสดได้เลย!)</div>
+      <div class="grid-2">
+        <label class="slot-up" id="vid-vo-box">
+          <span style="font-size:18px;">🎙️</span>
+          <strong id="vid-vo-label">อัปโหลดเสียงพากย์ (.MP3/.WAV)</strong>
+          <span style="font-size:10.5px;color:var(--muted);">เช่น เสียงจาก zgenvoice</span>
+          <input type="file" id="vid-vo-input" accept="audio/*" />
+        </label>
+        <label class="slot-up" id="vid-bgm-box">
+          <span style="font-size:18px;">🎵</span>
+          <strong id="vid-bgm-label">อัปโหลดเพลงคลอ (.MP3)</strong>
+          <span style="font-size:10.5px;color:var(--muted);">ไม่ใส่ก็ได้ (ไปใส่ใน TikTok)</span>
+          <input type="file" id="vid-bgm-input" accept="audio/*" />
+        </label>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-danger" id="btn-rec-mic">🎙️ อัดเสียงพากย์สดด้วยไมค์</button>
+        <button type="button" class="btn hidden" id="btn-clear-vo">🗑️ ล้างเสียงพากย์</button>
+        <span id="rec-timer" style="font-size:12.5px;font-weight:700;color:var(--accent);"></span>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>ความดังเสียงพากย์</label>
+          <div class="range-row">
+            <input type="range" id="vid-vo-vol" min="0" max="150" value="110" />
+            <span class="range-val" id="vid-vo-vol-val">110%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>ความดังเพลงคลอ</label>
+          <div class="range-row">
+            <input type="range" id="vid-bgm-vol" min="0" max="100" value="30" />
+            <span class="range-val" id="vid-bgm-vol-val">30%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-title">4. สไตล์ฟิล์ม & เอฟเฟกต์เสียง</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>โทนสีฟิล์มวิดีโอ</label>
+          <select class="select" id="vid-grade">
+            <option value="moody">Moody Film (หม่นเท่)</option>
+            <option value="kodak">Vintage Warm (อุ่นฟิล์ม)</option>
+            <option value="rainy">Rainy Blue (ครามเย็น)</option>
+            <option value="mono">Noir B&W (ขาวดำ)</option>
+            <option value="clean">สีเดิมจากคลิป</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>ลายน้ำมุมบน</label>
+          <input type="text" class="input" id="vid-wm" value="เขียนถึงชีวิต" />
+        </div>
+      </div>
+      <label class="check-row"><input type="checkbox" id="vid-letterbox" checked /> ใส่แถบดำบน-ล่างสไตล์หนังอินดี้ (Cinema Letterbox)</label>
+      <label class="check-row"><input type="checkbox" id="vid-podcast-eq" checked /> เปิดโหมดเสียงพอดแคสต์/วิทยุอุ่นๆ (Lo-Fi Podcast EQ)</label>
+    </div>
+
+    <div class="preview-col">
+      <div style="font-size:13px;font-weight:700;">พรีวิววิดีโอ TikTok 9:16 (720×1280 30fps)</div>
+      <div class="phone-frame">
+        <canvas id="video-canvas" width="720" height="1280"></canvas>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;">
+        <button type="button" class="btn" id="btn-vid-preview">▶ พรีวิวคลิป</button>
+        <button type="button" class="btn btn-primary" id="btn-vid-export">⬇ เรนเดอร์ & โหลด</button>
+      </div>
+      <div class="status-bar" id="video-status">อัปโหลดคลิป/รูป หรือกด "พรีวิวคลิป" เพื่อลองดูได้เลย</div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('embed') === '1') {
+    document.body.classList.add('embedded');
+  }
+  if (params.get('dark') === '1') {
+    document.body.classList.add('dark-mode');
+  }
+
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+  });
+
+  // Mode switching
+  const tabPhoto = document.getElementById('tab-photo');
+  const tabVideo = document.getElementById('tab-video');
+  const modePhoto = document.getElementById('mode-photo');
+  const modeVideo = document.getElementById('mode-video');
+
+  tabPhoto.addEventListener('click', () => {
+    tabPhoto.classList.add('active');
+    tabVideo.classList.remove('active');
+    modePhoto.classList.remove('hidden');
+    modeVideo.classList.add('hidden');
+    renderPhotoCanvas();
+  });
+  tabVideo.addEventListener('click', () => {
+    tabVideo.classList.add('active');
+    tabPhoto.classList.remove('active');
+    modeVideo.classList.remove('hidden');
+    modePhoto.classList.add('hidden');
+    drawVideoFrame(0);
+  });
+
+  // =========================================================
+  // PHOTO MAKER ENGINE
+  // =========================================================
+  const pCanvas = document.getElementById('photo-canvas');
+  const pCtx = pCanvas.getContext('2d');
+  let curLayout = 'split2';
+  const uploadedImgs = [null, null, null, null];
+
+  const DEFAULT_TEXTS = {
+    single: ['บางวันแค่ได้หายใจเบาๆ โดยไม่ต้องพิสูจน์อะไร ก็เก่งมากแล้ว'],
+    split2: ['สถานที่ที่ไม่มีใครรู้จักเรา', 'กลับทำให้เราเป็นตัวเองมากที่สุด'],
+    stack3: ['ทบทวน', 'ตั้งหลัก', 'เริ่มใหม่...'],
+    grid4: ['บางสิ่ง', 'จบลง', 'บางสิ่ง...', 'เริ่มใหม่']
+  };
+
+  const DEFAULT_GRADIENTS = [
+    ['#15222a', '#263c40', '#0e171d'],
+    ['#2a1d19', '#4c3528', '#141010'],
+    ['#19232d', '#2d3f4d', '#11161c'],
+    ['#20251e', '#344132', '#101410']
+  ];
+
+  function getGradeFilter(grade) {
+    if (grade === 'moody') return 'contrast(1.10) saturate(0.78) sepia(0.14) hue-rotate(-8deg)';
+    if (grade === 'kodak') return 'contrast(1.08) saturate(0.95) sepia(0.24)';
+    if (grade === 'sunset') return 'contrast(1.10) saturate(1.12) sepia(0.28) hue-rotate(-14deg)';
+    if (grade === 'rainy') return 'contrast(1.08) saturate(0.70) hue-rotate(14deg)';
+    if (grade === 'mono') return 'grayscale(1) contrast(1.18)';
+    return 'none';
+  }
+
+  function getPanelCount(layout) {
+    if (layout === 'grid4') return 4;
+    if (layout === 'stack3') return 3;
+    if (layout === 'split2') return 2;
+    return 1;
+  }
+
+  function rebuildPhotoInputs() {
+    const count = getPanelCount(curLayout);
+    const upWrap = document.getElementById('photo-upload-slots');
+    const txtWrap = document.getElementById('photo-text-inputs');
+    upWrap.innerHTML = '';
+    txtWrap.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+      const lbl = document.createElement('label');
+      lbl.className = 'slot-up' + (uploadedImgs[i] ? ' has-file' : '');
+      lbl.innerHTML = '<span>📷 รูปช่อง ' + (i + 1) + '</span><span style="font-size:10.5px;color:var(--muted);">' + (uploadedImgs[i] ? 'อัปโหลดแล้ว (เปลี่ยน)' : 'แตะเลือกรูป') + '</span>';
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          uploadedImgs[i] = img;
+          rebuildPhotoInputs();
+          renderPhotoCanvas();
+        };
+        img.src = url;
+      });
+      lbl.appendChild(inp);
+      upWrap.appendChild(lbl);
+
+      const fDiv = document.createElement('div');
+      fDiv.className = 'field';
+      const lEl = document.createElement('label');
+      lEl.textContent = 'ข้อความช่องที่ ' + (i + 1);
+      const tInp = document.createElement('input');
+      tInp.type = 'text';
+      tInp.className = 'input ph-line-inp';
+      tInp.dataset.idx = String(i);
+      tInp.value = (DEFAULT_TEXTS[curLayout] && DEFAULT_TEXTS[curLayout][i]) || '';
+      tInp.addEventListener('input', renderPhotoCanvas);
+      fDiv.appendChild(lEl);
+      fDiv.appendChild(tInp);
+      txtWrap.appendChild(fDiv);
+    }
+    renderPhotoCanvas();
+  }
+
+  function drawCoverImage(ctx, img, x, y, w, h, fallbackColors) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    if (img) {
+      const iw = img.naturalWidth || img.videoWidth || w;
+      const ih = img.naturalHeight || img.videoHeight || h;
+      const scale = Math.max(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    } else {
+      const g = ctx.createLinearGradient(x, y, x, y + h);
+      g.addColorStop(0, fallbackColors[0]);
+      g.addColorStop(0.55, fallbackColors[1]);
+      g.addColorStop(1, fallbackColors[2]);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+    }
+    ctx.restore();
+  }
+
+  function wrapThaiText(ctx, text, maxWidth) {
+    const clean = String(text || '').trim();
+    if (!clean) return [];
+    const segs = clean.split(' ');
+    const lines = [];
+    let cur = '';
+    for (let i = 0; i < segs.length; i++) {
+      const word = segs[i];
+      const test = cur ? cur + ' ' + word : word;
+      if (ctx.measureText(test).width <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        if (ctx.measureText(word).width > maxWidth) {
+          let chunk = '';
+          for (let c = 0; c < word.length; c++) {
+            if (ctx.measureText(chunk + word[c]).width > maxWidth && chunk) {
+              lines.push(chunk);
+              chunk = word[c];
+            } else {
+              chunk += word[c];
+            }
+          }
+          cur = chunk;
+        } else {
+          cur = word;
+        }
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawCenteredText(ctx, text, cx, cy, maxW, fontPx, fontName) {
+    if (!text) return;
+    ctx.save();
+    ctx.font = '500 ' + fontPx + 'px "' + fontName + '", sans-serif';
+    ctx.fillStyle = '#f8f6f0';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.92)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 4;
+    const lines = wrapThaiText(ctx, text, maxW);
+    const lh = fontPx * 1.48;
+    const startY = cy - ((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, cx, startY + idx * lh);
+    });
+    ctx.restore();
+  }
+
+  function renderPhotoCanvas() {
+    const W = pCanvas.width, H = pCanvas.height;
+    const grade = document.getElementById('ph-grade').value;
+    const fontName = document.getElementById('ph-font').value;
+    const fontSize = parseInt(document.getElementById('ph-fontsize').value, 10) || 48;
+    const dimAlpha = (parseInt(document.getElementById('ph-dim').value, 10) || 38) / 100;
+    const useGrain = document.getElementById('ph-grain').checked;
+    const wm = document.getElementById('ph-wm').value.trim();
+    const subEn = document.getElementById('ph-sub-en').value.trim();
+    const texts = Array.from(document.querySelectorAll('.ph-line-inp')).map((el) => el.value.trim());
+
+    document.getElementById('ph-fontsize-val').textContent = fontSize + 'px';
+    document.getElementById('ph-dim-val').textContent = Math.round(dimAlpha * 100) + '%';
+
+    pCtx.clearRect(0, 0, W, H);
+    pCtx.fillStyle = '#08090c';
+    pCtx.fillRect(0, 0, W, H);
+
+    const gap = 8;
+    let boxes = [];
+    if (curLayout === 'single') {
+      boxes = [{ x: 0, y: 0, w: W, h: H }];
+    } else if (curLayout === 'split2') {
+      const hh = (H - gap) / 2;
+      boxes = [
+        { x: 0, y: 0, w: W, h: hh },
+        { x: 0, y: hh + gap, w: W, h: hh }
+      ];
+    } else if (curLayout === 'stack3') {
+      const hh = (H - gap * 2) / 3;
+      boxes = [
+        { x: 0, y: 0, w: W, h: hh },
+        { x: 0, y: hh + gap, w: W, h: hh },
+        { x: 0, y: (hh + gap) * 2, w: W, h: hh }
+      ];
+    } else {
+      const ww = (W - gap) / 2;
+      const hh = (H - gap) / 2;
+      boxes = [
+        { x: 0, y: 0, w: ww, h: hh },
+        { x: ww + gap, y: 0, w: ww, h: hh },
+        { x: 0, y: hh + gap, w: ww, h: hh },
+        { x: ww + gap, y: hh + gap, w: ww, h: hh }
+      ];
+    }
+
+    pCtx.save();
+    pCtx.filter = getGradeFilter(grade);
+    boxes.forEach((b, i) => {
+      drawCoverImage(pCtx, uploadedImgs[i], b.x, b.y, b.w, b.h, DEFAULT_GRADIENTS[i % DEFAULT_GRADIENTS.length]);
+    });
+    pCtx.restore();
+
+    boxes.forEach((b, i) => {
+      pCtx.fillStyle = 'rgba(6,8,12,' + dimAlpha + ')';
+      pCtx.fillRect(b.x, b.y, b.w, b.h);
+      drawCenteredText(pCtx, texts[i] || '', b.x + b.w / 2, b.y + b.h / 2, b.w - 96, fontSize, fontName);
+    });
+
+    if (useGrain) {
+      const vig = pCtx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, H * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.46)');
+      pCtx.fillStyle = vig;
+      pCtx.fillRect(0, 0, W, H);
+    }
+
+    if (wm) {
+      pCtx.save();
+      pCtx.font = '500 26px "' + fontName + '", sans-serif';
+      pCtx.fillStyle = 'rgba(255,255,255,0.68)';
+      pCtx.shadowColor = 'rgba(0,0,0,0.85)';
+      pCtx.shadowBlur = 10;
+      pCtx.fillText(wm, 52, 74);
+      pCtx.restore();
+    }
+
+    if (subEn) {
+      pCtx.save();
+      pCtx.font = '400 24px "Prompt", sans-serif';
+      pCtx.fillStyle = 'rgba(255,255,255,0.78)';
+      pCtx.textAlign = 'center';
+      pCtx.shadowColor = 'rgba(0,0,0,0.92)';
+      pCtx.shadowBlur = 12;
+      pCtx.fillText(subEn, W / 2, H - 108);
+      pCtx.restore();
+    }
+  }
+
+  document.querySelectorAll('#photo-layouts .layout-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#photo-layouts .layout-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      curLayout = btn.dataset.layout;
+      rebuildPhotoInputs();
+    });
+  });
+
+  ['ph-sub-en', 'ph-wm', 'ph-grade', 'ph-font', 'ph-fontsize', 'ph-dim', 'ph-grain'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderPhotoCanvas);
+    document.getElementById(id).addEventListener('change', renderPhotoCanvas);
+  });
+
+  document.getElementById('btn-export-photo').addEventListener('click', () => {
+    renderPhotoCanvas();
+    const url = pCanvas.toDataURL('image/jpeg', 0.94);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dearlife-tiktok-' + curLayout + '-' + Date.now().toString().slice(-4) + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    document.getElementById('photo-status').textContent = '✅ ดาวน์โหลดภาพ Full HD 1080×1920 (.JPG) เรียบร้อยแล้ว!';
+  });
+
+  rebuildPhotoInputs();
+
+  // =========================================================
+  // VIDEO EDITOR & LIVE RECORDER ENGINE
+  // =========================================================
+  const vCanvas = document.getElementById('video-canvas');
+  const vCtx = vCanvas.getContext('2d');
+  let mediaItems = []; // { type: 'video'|'image', el: HTMLVideoElement|HTMLImageElement }
+  let voBlobUrl = null;
+  let voDurationSec = 0;
+  let bgmBlobUrl = null;
+  let micRecorder = null;
+  let micChunks = [];
+  let recTimerId = null;
+  let isPlaying = false;
+  let animReqId = null;
+
+  function setVidStatus(msg) {
+    document.getElementById('video-status').textContent = msg;
+  }
+
+  function getSubtitleLines() {
+    return document.getElementById('vid-subs').value
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function getTotalVideoDuration() {
+    const lines = getSubtitleLines();
+    const secPerLine = parseFloat(document.getElementById('vid-sec-per-line').value) || 3.5;
+    if (voBlobUrl && voDurationSec > 1) return Math.ceil(voDurationSec + 1.5);
+    return Math.max(6, Math.round(lines.length * secPerLine));
+  }
+
+  document.getElementById('vid-media-input').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    mediaItems = [];
+    let loaded = 0;
+    files.forEach((file) => {
+      const url = URL.createObjectURL(file);
+      if (file.type.startsWith('video/')) {
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+        vid.onloadeddata = () => {
+          loaded++;
+          if (loaded === files.length) drawVideoFrame(0);
+        };
+        mediaItems.push({ type: 'video', el: vid });
+      } else {
+        const img = new Image();
+        img.onload = () => {
+          loaded++;
+          if (loaded === files.length) drawVideoFrame(0);
+        };
+        img.src = url;
+        mediaItems.push({ type: 'image', el: img });
+      }
+    });
+    document.getElementById('vid-media-box').classList.add('has-file');
+    document.getElementById('vid-media-label').textContent = 'นำเข้าแล้ว ' + files.length + ' ไฟล์';
+    setVidStatus('✅ นำเข้าสื่อ ' + files.length + ' ไฟล์เรียบร้อย พร้อมพรีวิวหรือเรนเดอร์');
+  });
+
+  function loadVoFromUrl(url, labelText) {
+    voBlobUrl = url;
+    const probe = new Audio(url);
+    probe.addEventListener('loadedmetadata', () => {
+      voDurationSec = Number.isFinite(probe.duration) ? probe.duration : 12;
+      document.getElementById('vid-vo-box').classList.add('has-file');
+      document.getElementById('vid-vo-label').textContent = labelText + ' (' + Math.ceil(voDurationSec) + ' วิ)';
+      document.getElementById('btn-clear-vo').classList.remove('hidden');
+      setVidStatus('🎙️ พร้อมเสียงพากย์ความยาว ' + voDurationSec.toFixed(1) + ' วินาที (ซับจะซิงก์ให้ครบทุกบรรทัด)');
+    });
+  }
+
+  document.getElementById('vid-vo-input').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    loadVoFromUrl(URL.createObjectURL(f), f.name.slice(0, 18));
+  });
+
+  document.getElementById('vid-bgm-input').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    bgmBlobUrl = URL.createObjectURL(f);
+    document.getElementById('vid-bgm-box').classList.add('has-file');
+    document.getElementById('vid-bgm-label').textContent = f.name.slice(0, 18);
+  });
+
+  document.getElementById('btn-clear-vo').addEventListener('click', () => {
+    voBlobUrl = null;
+    voDurationSec = 0;
+    document.getElementById('vid-vo-box').classList.remove('has-file');
+    document.getElementById('vid-vo-label').textContent = 'อัปโหลดเสียงพากย์ (.MP3/.WAV)';
+    document.getElementById('btn-clear-vo').classList.add('hidden');
+    setVidStatus('ล้างเสียงพากย์แล้ว');
+  });
+
+  // Live Mic Recorder
+  const btnRec = document.getElementById('btn-rec-mic');
+  const recTimer = document.getElementById('rec-timer');
+  btnRec.addEventListener('click', async () => {
+    if (micRecorder && micRecorder.state === 'recording') {
+      micRecorder.stop();
+      clearInterval(recTimerId);
+      btnRec.textContent = '🎙️ อัดเสียงพากย์สดด้วยไมค์';
+      recTimer.textContent = '';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micChunks = [];
+      micRecorder = new MediaRecorder(stream);
+      micRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) micChunks.push(ev.data); };
+      micRecorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(micChunks, { type: 'audio/webm' });
+        loadVoFromUrl(URL.createObjectURL(blob), 'เสียงอัดสด');
+      };
+      micRecorder.start();
+      let sec = 0;
+      btnRec.textContent = '⏹ หยุดอัดเสียง';
+      recTimer.textContent = '🔴 กำลังอัด 0 วิ...';
+      recTimerId = setInterval(() => {
+        sec++;
+        recTimer.textContent = '🔴 กำลังอัด ' + sec + ' วิ...';
+      }, 1000);
+    } catch (err) {
+      alert('ไม่สามารถเปิดไมโครโฟนได้: ' + err.message);
+    }
+  });
+
+  function drawVideoFrame(elapsedSec) {
+    const W = vCanvas.width, H = vCanvas.height;
+    const totalDur = getTotalVideoDuration();
+    const lines = getSubtitleLines();
+    const grade = document.getElementById('vid-grade').value;
+    const useLb = document.getElementById('vid-letterbox').checked;
+    const subSize = parseInt(document.getElementById('vid-sub-size').value, 10) || 40;
+    const wm = document.getElementById('vid-wm').value.trim();
+
+    document.getElementById('vid-sec-val').textContent = document.getElementById('vid-sec-per-line').value + ' วิ';
+    document.getElementById('vid-sub-size-val').textContent = subSize + 'px';
+    document.getElementById('vid-vo-vol-val').textContent = document.getElementById('vid-vo-vol').value + '%';
+    document.getElementById('vid-bgm-vol-val').textContent = document.getElementById('vid-bgm-vol').value + '%';
+
+    vCtx.clearRect(0, 0, W, H);
+    vCtx.fillStyle = '#08090c';
+    vCtx.fillRect(0, 0, W, H);
+
+    vCtx.save();
+    vCtx.filter = getGradeFilter(grade);
+    if (mediaItems.length > 0) {
+      const slotDur = totalDur / mediaItems.length;
+      const idx = Math.min(mediaItems.length - 1, Math.floor(elapsedSec / slotDur));
+      const item = mediaItems[idx];
+      if (item.type === 'image') {
+        const localT = (elapsedSec % slotDur) / slotDur;
+        const zoom = 1 + localT * 0.08;
+        vCtx.translate(W / 2, H / 2);
+        vCtx.scale(zoom, zoom);
+        vCtx.translate(-W / 2, -H / 2);
+        drawCoverImage(vCtx, item.el, 0, 0, W, H, DEFAULT_GRADIENTS[0]);
+      } else {
+        drawCoverImage(vCtx, item.el, 0, 0, W, H, DEFAULT_GRADIENTS[0]);
+      }
+    } else {
+      drawCoverImage(vCtx, null, 0, 0, W, H, DEFAULT_GRADIENTS[0]);
+    }
+    vCtx.restore();
+
+    // Moody veil
+    vCtx.fillStyle = 'rgba(6,8,12,0.34)';
+    vCtx.fillRect(0, 0, W, H);
+
+    // Cinema Letterbox Bars
+    if (useLb) {
+      vCtx.fillStyle = 'rgba(6,7,10,0.90)';
+      vCtx.fillRect(0, 0, W, 150);
+      vCtx.fillRect(0, H - 190, W, 190);
+    }
+
+    if (wm) {
+      vCtx.save();
+      vCtx.font = '500 18px "Prompt", sans-serif';
+      vCtx.fillStyle = 'rgba(255,255,255,0.65)';
+      vCtx.fillText(wm, 38, useLb ? 105 : 54);
+      vCtx.restore();
+    }
+
+    // Current subtitle line synced proportionally
+    if (lines.length > 0) {
+      const activeSpan = Math.max(1, totalDur - 1.0);
+      const lens = lines.map((l) => Math.max(5, l.length));
+      const sumLen = lens.reduce((a, b) => a + b, 0);
+      let acc = 0.25;
+      let activeLine = lines[lines.length - 1];
+      for (let i = 0; i < lines.length; i++) {
+        const span = activeSpan * (lens[i] / sumLen);
+        if (elapsedSec <= acc + span) {
+          activeLine = lines[i];
+          break;
+        }
+        acc += span;
+      }
+      drawCenteredText(vCtx, activeLine, W / 2, H / 2, W - 90, subSize * 0.72, 'Prompt');
+    }
+  }
+
+  ['vid-subs', 'vid-sec-per-line', 'vid-sub-size', 'vid-vo-vol', 'vid-bgm-vol', 'vid-grade', 'vid-wm', 'vid-letterbox'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', () => { if (!isPlaying) drawVideoFrame(0); });
+    document.getElementById(id).addEventListener('change', () => { if (!isPlaying) drawVideoFrame(0); });
+  });
+
+  async function runPlayback(recordToDownload) {
+    if (isPlaying) return;
+    isPlaying = true;
+    const totalDur = getTotalVideoDuration();
+    const btnPrev = document.getElementById('btn-vid-preview');
+    const btnExp = document.getElementById('btn-vid-export');
+    btnPrev.disabled = true;
+    btnExp.disabled = true;
+
+    let audioCtx = null;
+    let dest = null;
+    const audioEls = [];
+
+    try {
+      mediaItems.forEach((m) => {
+        if (m.type === 'video') {
+          m.el.currentTime = 0;
+          m.el.play().catch(() => {});
+        }
+      });
+
+      const hasAudio = Boolean(voBlobUrl || bgmBlobUrl);
+      if (hasAudio) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        dest = audioCtx.createMediaStreamDestination();
+        const usePodcastEq = document.getElementById('vid-podcast-eq').checked;
+
+        if (voBlobUrl) {
+          const voEl = new Audio(voBlobUrl);
+          voEl.crossOrigin = 'anonymous';
+          const src = audioCtx.createMediaElementSource(voEl);
+          const gain = audioCtx.createGain();
+          gain.gain.value = (parseFloat(document.getElementById('vid-vo-vol').value) || 100) / 100;
+          if (usePodcastEq) {
+            const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100;
+            const warm = audioCtx.createBiquadFilter(); warm.type = 'peaking'; warm.frequency.value = 190; warm.gain.value = 3.5;
+            const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7200;
+            src.connect(hp); hp.connect(warm); warm.connect(lp); lp.connect(gain);
+          } else {
+            src.connect(gain);
+          }
+          gain.connect(audioCtx.destination);
+          gain.connect(dest);
+          audioEls.push(voEl);
+        }
+
+        if (bgmBlobUrl) {
+          const bgmEl = new Audio(bgmBlobUrl);
+          bgmEl.loop = true;
+          bgmEl.crossOrigin = 'anonymous';
+          const src = audioCtx.createMediaElementSource(bgmEl);
+          const gain = audioCtx.createGain();
+          gain.gain.value = (parseFloat(document.getElementById('vid-bgm-vol').value) || 30) / 100;
+          src.connect(gain);
+          gain.connect(audioCtx.destination);
+          gain.connect(dest);
+          audioEls.push(bgmEl);
+        }
+      }
+
+      let recorder = null;
+      const chunks = [];
+      if (recordToDownload) {
+        const videoStream = vCanvas.captureStream(30);
+        const tracks = [...videoStream.getVideoTracks()];
+        if (dest) tracks.push(...dest.stream.getAudioTracks());
+        const combined = new MediaStream(tracks);
+        const mime = MediaRecorder.isTypeSupported('video/mp4')
+          ? 'video/mp4'
+          : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm');
+        recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 4500000 });
+        recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        recorder.onstop = () => {
+          const ext = mime.includes('mp4') ? '.mp4' : '.webm';
+          const blob = new Blob(chunks, { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'dearlife-tiktok-diy-' + Date.now().toString().slice(-4) + ext;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setVidStatus('✅ เรนเดอร์และดาวน์โหลดวิดีโอ (' + ext.toUpperCase() + ') สำเร็จแล้ว!');
+        };
+        recorder.start(250);
+      }
+
+      audioEls.forEach((a) => { a.currentTime = 0; a.play().catch(() => {}); });
+      const startTs = performance.now();
+
+      await new Promise((resolve) => {
+        function step(now) {
+          const sec = (now - startTs) / 1000;
+          if (sec >= totalDur) {
+            drawVideoFrame(totalDur);
+            resolve();
+            return;
+          }
+          drawVideoFrame(sec);
+          setVidStatus((recordToDownload ? '🎬 กำลังเรนเดอร์คลิป ' : '▶ กำลังพรีวิว ') + sec.toFixed(1) + ' / ' + totalDur + ' วิ');
+          animReqId = requestAnimationFrame(step);
+        }
+        animReqId = requestAnimationFrame(step);
+      });
+
+      audioEls.forEach((a) => { try { a.pause(); } catch {} });
+      mediaItems.forEach((m) => { if (m.type === 'video') try { m.el.pause(); } catch {} });
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      if (!recordToDownload) setVidStatus('✅ จบพรีวิว — กด "เรนเดอร์ & โหลด" เพื่อบันทึกวิดีโอได้เลย');
+    } catch (err) {
+      setVidStatus('❌ เกิดข้อผิดพลาด: ' + err.message);
+    } finally {
+      if (audioCtx) try { await audioCtx.close(); } catch {}
+      isPlaying = false;
+      btnPrev.disabled = false;
+      btnExp.disabled = false;
+    }
+  }
+
+  document.getElementById('btn-vid-preview').addEventListener('click', () => runPlayback(false));
+  document.getElementById('btn-vid-export').addEventListener('click', () => runPlayback(true));
+
+  drawVideoFrame(0);
+})();
+</script>
+</body>
+</html>

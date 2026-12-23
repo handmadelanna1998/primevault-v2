@@ -6,18 +6,28 @@ on:
     - cron: '0 23 * * *'
   workflow_dispatch:
     inputs:
+      channel_scope:
+        description: 'เลือกช่องทางที่ต้องการสร้าง (all = ทุกช่องทาง, tiktok = เฉพาะ TikTok 2 คลิป+2 รูป, fb-ig-reels = เฉพาะ FB+IG+Reels)'
+        type: choice
+        required: false
+        default: 'all'
+        options:
+          - 'all'
+          - 'tiktok'
+          - 'fb-ig-reels'
       quota:
-        description: 'จำนวนสล็อตทั้งหมด (เว้นว่างเพื่อใช้ค่าเริ่มต้น 11 สล็อต: FB 3 + IG เดี่ยว 2 + IG ชุด 3 รูป + Reels 3 คลิป)'
+        description: 'จำกัดสล็อตสูงสุด (เว้นว่างเพื่อใช้ค่าเริ่มต้นครบ 15 สล็อต)'
         required: false
         default: ''
       force_regenerate:
-        description: 'สร้างใหม่ทับของวันนี้ (ติ๊กถูกเพื่อล้างรูปและคลิปเก่าของวันนี้แล้วสร้างใหม่)'
+        description: 'สร้างใหม่ทับของวันนี้ (ล้างเฉพาะช่องทางที่เลือกแล้วสร้างใหม่)'
         type: boolean
         required: false
         default: false
 
 jobs:
-  generate-daily-drops:
+  generate-fb-ig-reels:
+    if: github.event_name == 'schedule' || github.event.inputs.channel_scope == '' || github.event.inputs.channel_scope == 'all' || github.event.inputs.channel_scope == 'fb-ig-reels'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -32,7 +42,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Ensure FFmpeg is installed for Pro Cinema Reels rendering
+      - name: Ensure FFmpeg is installed
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update
@@ -40,7 +50,7 @@ jobs:
           fi
           ffmpeg -version | head -n 1
 
-      - name: Install Edge-TTS for natural Thai Voiceover (Free)
+      - name: Install Edge-TTS for Thai Voiceover fallback
         run: |
           python3 -m pip install --quiet --break-system-packages edge-tts || python3 -m pip install --quiet --user edge-tts
           python3 -m edge_tts --version || true
@@ -49,11 +59,11 @@ jobs:
         working-directory: automation
         run: npm install
 
-      - name: Install Chromium for crisp Thai typography & VFX rendering
+      - name: Install Chromium for rendering
         working-directory: automation
         run: npx playwright install chromium --with-deps
 
-      - name: 'Generate Daily Content V7.7 (Full Read Voiceover + FB 3 + IG 2 Single + IG 1 Carousel 3 + 3 Reels)'
+      - name: 'Generate FB + IG + Reels V8.0 (Slots 1-11)'
         working-directory: automation
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -67,6 +77,64 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
           GEMINI_TTS_VOICE_OVERRIDE: ${{ vars.GEMINI_TTS_VOICE_OVERRIDE || '' }}
+          CHANNEL_SCOPE: 'fb-ig-reels'
+          FORCE_QUOTA: ${{ github.event.inputs.quota }}
+          FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate }}
+        run: npm run generate
+
+  generate-tiktok:
+    needs: generate-fb-ig-reels
+    if: always() && (github.event_name == 'schedule' || github.event.inputs.channel_scope == '' || github.event.inputs.channel_scope == 'all' || github.event.inputs.channel_scope == 'tiktok')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure FFmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Install Edge-TTS for Thai Voiceover fallback
+        run: |
+          python3 -m pip install --quiet --break-system-packages edge-tts || python3 -m pip install --quiet --user edge-tts
+          python3 -m edge_tts --version || true
+
+      - name: Install dependencies
+        working-directory: automation
+        run: npm install
+
+      - name: Install Chromium for rendering
+        working-directory: automation
+        run: npx playwright install chromium --with-deps
+
+      - name: 'Generate TikTok V8.0 (2 Indie Film Photos + 2 Cinema Videos Slots 12-15)'
+        working-directory: automation
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_MODEL: ${{ vars.ELEVENLABS_MODEL || 'eleven_multilingual_v2' }}
+          ELEVENLABS_VOICE_OVERRIDE: ${{ vars.ELEVENLABS_VOICE_OVERRIDE || '' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE_OVERRIDE: ${{ vars.GEMINI_TTS_VOICE_OVERRIDE || '' }}
+          CHANNEL_SCOPE: 'tiktok'
           FORCE_QUOTA: ${{ github.event.inputs.quota }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate }}
         run: npm run generate

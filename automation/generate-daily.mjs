@@ -25,6 +25,7 @@ const GEMINI_TTS_MODEL = (process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts'
 const GEMINI_TTS_VOICE_OVERRIDE = (process.env.GEMINI_TTS_VOICE_OVERRIDE || '').trim();
 const FORCE_QUOTA = process.env.FORCE_QUOTA ? parseInt(process.env.FORCE_QUOTA, 10) : null;
 const FORCE_REGENERATE = String(process.env.FORCE_REGENERATE || '').toLowerCase() === 'true';
+const CHANNEL_SCOPE = String(process.env.CHANNEL_SCOPE || 'all').trim().toLowerCase();
 
 // =========================================================
 // โครงสร้างรายวัน V5 PRO MOTION CINEMA (รวม 9 สล็อต):
@@ -39,7 +40,9 @@ const FB_SLOTS = [1, 2, 3];
 const IG_SINGLE_SLOTS = [4, 5];
 const IG_CAROUSEL_SLOTS = [6, 7, 8];
 const IG_REEL_SLOTS = [9, 10, 11];
-const DEFAULT_TOTAL_SLOTS = 11;
+const TIKTOK_PHOTO_SLOTS = [12, 13];
+const TIKTOK_VIDEO_SLOTS = [14, 15];
+const DEFAULT_TOTAL_SLOTS = 15;
 
 // ตั้งค่าโหมดเสียงของคลิป Reels ทั้ง 3 คลิปต่อวัน: หญิงพากย์ 1 + ชายพากย์ 1 + ดนตรีบรรยากาศล้วน 1
 const REEL_AUDIO_PLAN = ['voiceover-female', 'voiceover-male', 'ambient-only'];
@@ -2685,6 +2688,556 @@ async function renderEditorialCinemaReelMp4({
   }
 }
 
+
+// =========================================================
+// V8.0 TIKTOK INDIE FILM ENGINE (2 Photos + 2 Videos/Day)
+// แรงบันดาลใจสไตล์ฟิล์มหม่น-อินดี้ มินิมอล อ่านง่าย หยุดนิ้วบน TikTok
+// - Slot 12: ภาพชุดแบ่งช่องฟิล์ม (2-Panel Split / 3-Panel Stack / 2x2 Grid)
+// - Slot 13: ภาพฟิล์มเดี่ยว 9:16 คำคมสั้น + ซับอังกฤษมินิมอลด้านล่าง
+// - Slot 14: คลิปวิดีโอ Monologue พูดคุยจริงใจสไตล์พอดแคสต์/วิทยุอุ่นๆ + ซับ 1 บรรทัดทีละท่อน
+// - Slot 15: คลิปวิดีโอ Moody Film Cinema สั้น 12-16 วิ (ลงได้เลย หรือเปลี่ยนเพลงฮิตใน TikTok ง่ายมาก)
+// =========================================================
+const TIKTOK_PHOTO_LAYOUTS = ['split2', 'stack3', 'grid4'];
+
+async function generateTikTokPhotoWithGemini(layoutType, theme, recentSamples, brandName) {
+  const avoidList = recentSamples.slice(0, 10).map((t, i) => `${i + 1}. ${t.slice(0, 65)}`).join('\n');
+  let spec = '';
+  let jsonShape = '';
+
+  if (layoutType === 'split2') {
+    spec = 'สร้างข้อความแบ่ง 2 ท่อนสำหรับภาพแบ่งครึ่งบน-ล่าง (สไตล์เพจฟิล์มอินดี้ เช่น ท่อนบน: "สถานที่ที่ไม่มีใครรู้จักเรา" / ท่อนล่าง: "กลับทำให้เราเป็นตัวเองมากที่สุด" หรือ "อย่างที่ผู้ใหญ่เคยกล่าวไว้.." / "โตขึ้นเดี๋ยวก็รู้เอง") สั้น กระชับ กินใจ ท่อนละ 4-10 คำ';
+    jsonShape = `{
+  "title": "ชื่อธีมสั้นๆ 3-5 คำ",
+  "lines": ["ประโยคท่อนบนสั้นๆ", "ประโยคท่อนล่างหักมุมหรือกินใจ"],
+  "sub_en": "Short poetic English line (optional, 4-8 words)",
+  "caption": "แคปชัน TikTok สั้นๆ จริงใจ 1-2 บรรทัด ชวนคอมเมนต์เบาๆ",
+  "hashtags": "#สตอรี่ความรู้สึก #ข้อคิดชีวิต #วันว่างๆ #เขียนถึงชีวิต #TikTokฮีลใจ"
+}`;
+  } else if (layoutType === 'stack3') {
+    spec = 'สร้างคำ 3 ขั้นตอนสำหรับภาพซ้อน 3 ช่อง (เช่น ["ทบทวน", "ตั้งหลัก", "เริ่มใหม่..."] หรือ ["เหนื่อยก็พัก", "หายแล้วค่อยเดิน", "ไม่ต้องรีบ..."]) สั้น คม ทรงพลัง ช่องละ 1-4 คำ';
+    jsonShape = `{
+  "title": "ชื่อธีมสั้นๆ 3-5 คำ",
+  "lines": ["คำสั้นช่องบน 1-4 คำ", "คำสั้นช่องกลาง 1-4 คำ", "คำสั้นช่องล่าง 1-4 คำ"],
+  "sub_en": "Short English subtitle (3-6 words)",
+  "caption": "แคปชัน TikTok สั้นๆ อบอุ่น 1-2 บรรทัด",
+  "hashtags": "#สตอรี่ความรู้สึก #ฮีลใจ #เตือนสติ #เขียนถึงชีวิต #ฟีดเถอะ"
+}`;
+  } else if (layoutType === 'grid4') {
+    spec = 'สร้างคำ 4 ช่องสำหรับภาพตาราง 2x2 (เช่น ["บางสิ่ง", "จบลง", "บางสิ่ง...", "เริ่มใหม่"] หรือ ["ยอมรับ", "ปล่อยวาง", "เข้าใจ", "เติบโต"]) ช่องละ 1-3 คำ เรียงจังหวะเหมือนบทกวีสั้น + ประโยคขยายจิ๋ว 1 บรรทัด';
+    jsonShape = `{
+  "title": "ชื่อธีมสั้นๆ 3-5 คำ",
+  "lines": ["คำช่อง 1", "คำช่อง 2", "คำช่อง 3", "คำช่อง 4"],
+  "sub_note": "ประโยคขยายสั้นๆ 3-6 คำ (เช่น ฉันเรียกมันว่าการเติบโต..)",
+  "caption": "แคปชัน TikTok สั้นๆ อบอุ่น 1-2 บรรทัด",
+  "hashtags": "#สตอรี่ความรู้สึก #ข้อคิดชีวิต #ฮีลใจ #เขียนถึงชีวิต #คำคม"
+}`;
+  } else {
+    spec = 'สร้างคำคม/ประโยคความรู้สึกสั้นๆ สำหรับภาพฟิล์มเดี่ยว 9:16 มินิมอล (1-2 บรรทัด สั้นกระชับไม่เกิน 14 คำ เช่น "ปีหน้าฉันจะทำทุกอย่างเพื่อตัวเอง..." หรือ "บางทีการไม่ต้องพยายามเป็นใครเลย คือความสุขที่เงียบที่สุด") พร้อมคำแปลอังกฤษสั้นๆ ด้านล่าง';
+    jsonShape = `{
+  "title": "ชื่อธีมสั้นๆ 3-5 คำ",
+  "lines": ["ประโยคหลักภาษาไทยสั้นๆ 1-2 บรรทัด"],
+  "sub_en": "CLEAN ENGLISH TRANSLATION IN UPPERCASE",
+  "caption": "แคปชัน TikTok สั้นๆ 1-2 บรรทัดพร้อมอิโมจิ 1-2 ตัว",
+  "hashtags": "#สตอรี่ความรู้สึก #เขียนถึงชีวิต #ฮีลใจ #คำคมชีวิต #TikTokThailand"
+}`;
+  }
+
+  const prompt = `คุณคือครีเอเตอร์สายฟิล์มอินดี้บน TikTok ชื่อช่อง "${brandName}" (สไตล์ภาพฟิล์มธรรมชาติหม่นๆ อุ่นๆ แบบเพจวันว่างๆ)
+หมวดหมู่: ${theme.label}
+โจทย์: ${spec}
+ห้ามซ้ำกับข้อความล่าสุด:
+${avoidList || '(ยังไม่มี)'}
+กฎ: ใช้ภาษาพูดที่จริงใจ ธรรมชาติ ไม่ดูเป็นคำคมเก่าๆ ไม่ใส่อีโมจิใน lines ตอบกลับเป็น JSON เท่านั้น:
+${jsonShape}`;
+
+  const parsed = await callGeminiRaw(prompt);
+  const lines = Array.isArray(parsed?.lines)
+    ? parsed.lines.map((s) => String(s || '').trim()).filter(Boolean)
+    : [];
+  if (lines.length === 0) throw new Error('Invalid TikTok photo JSON');
+
+  return {
+    title: String(parsed.title || theme.label).trim(),
+    lines,
+    sub_en: String(parsed.sub_en || '').trim(),
+    sub_note: String(parsed.sub_note || '').trim(),
+    caption: String(parsed.caption || lines.join(' ')).trim(),
+    hashtags: String(parsed.hashtags || '#สตอรี่ความรู้สึก #เขียนถึงชีวิต #ฮีลใจ #ข้อคิดชีวิต').trim()
+  };
+}
+
+async function generateTikTokVideoScriptWithGemini(videoKind, theme, recentSamples, brandName, gender = 'male') {
+  const avoidList = recentSamples.slice(0, 10).map((t, i) => `${i + 1}. ${t.slice(0, 65)}`).join('\n');
+
+  if (videoKind === 'monologue') {
+    const speakerStyle = gender === 'male'
+      ? 'ผู้ชายพูดคุยเปิดใจแบบเป็นกันเองและจริงใจ (ใช้ภาษาพูดธรรมชาติเหมือนคุยกับเพื่อนสนิทหรือเล่าในรายการพอดแคสต์กลางคืน เช่น ผม / นะครับ / ว่ะ แบบสุภาพอบอุ่นไม่หยาบคาย)'
+      : 'ผู้หญิงพูดคุยเปิดใจแบบอบอุ่นเป็นกันเอง (ใช้ภาษาพูดธรรมชาติเหมือนเพื่อนคุยกันตอนดึก เช่น เรา / นะคะ / เคยเป็นไหม)';
+
+    const prompt = `คุณคือครีเอเตอร์ TikTok สายเล่าเรื่องชีวิตและพอดแคสต์ฟิล์มอินดี้ ช่อง "${brandName}"
+หมวดหมู่: ${theme.label}
+สไตล์ผู้พูด: ${speakerStyle}
+ตัวอย่างอารมณ์ที่ต้องการ: เปิดประโยคแรกให้หยุดนิ้วทันที (Hook ภายใน 2 วิ เช่น "โตขึ้นเรื่อยๆ แล้วถึงรู้ว่าสิ่งที่น่ากลัวที่สุดไม่ใช่ความมืดหรอก แต่คือเวลาที่เดินไม่เคยรอใคร") แล้วเล่าต่ออีก 4-5 ท่อนสั้นๆ ที่ฟังแล้วจุกอกหรืออบอุ่นใจ
+
+กฎสำคัญ:
+1. ห้ามซ้ำกับข้อความล่าสุด:
+${avoidList || '(ยังไม่มี)'}
+2. แบ่งบทพูดเป็น "phrases" จำนวน 5-6 ท่อนสั้นๆ (ท่อนละ 8-18 คำ) เพื่อนำไปขึ้นซับไตเติ้ลทีละบรรทัดกลางจอแบบหนังอินดี้
+3. ห้ามมีคำสั่งระบบหรือคำอธิบายน้ำเสียงใน phrases ให้มีเฉพาะคำพูดจริงที่จะออกเสียงเท่านั้น
+4. ตอบกลับเป็น JSON เท่านั้น:
+{
+  "title": "ชื่อคลิปสั้นๆ 3-6 คำ",
+  "phrases": [
+    "ท่อนที่ 1 (Hook หยุดนิ้วทันที)",
+    "ท่อนที่ 2 (เล่าความจริงที่คนดูเคยเจอ)",
+    "ท่อนที่ 3 (ขยี้ความรู้สึกแบบเรียบง่าย)",
+    "ท่อนที่ 4 (มุมมองที่ทำให้สะอึกหรือเข้าใจชีวิต)",
+    "ท่อนที่ 5 (ประโยคปิดท้ายให้คนกดเซฟ/แชร์)"
+  ],
+  "caption": "แคปชัน TikTok สั้นๆ 1-3 บรรทัด ชวนคนดูคอมเมนต์เล่าเรื่องตัวเอง",
+  "hashtags": "#สตอรี่ความรู้สึก #ข้อคิดชีวิต #พอดแคสต์ชีวิต #เขียนถึงชีวิต #ฮีลใจ"
+}`;
+
+    const parsed = await callGeminiRaw(prompt);
+    const phrases = Array.isArray(parsed?.phrases)
+      ? parsed.phrases.map((s) => cleanNarrationSegment(s)).filter(Boolean)
+      : [];
+    if (phrases.length < 3) throw new Error('Invalid TikTok monologue JSON');
+    return {
+      title: String(parsed.title || theme.label).trim(),
+      phrases: phrases.slice(0, 6),
+      sub_en: '',
+      caption: String(parsed.caption || phrases[0]).trim(),
+      hashtags: String(parsed.hashtags || '#สตอรี่ความรู้สึก #ข้อคิดชีวิต #เขียนถึงชีวิต #ฮีลใจ').trim()
+    };
+  }
+
+  // Silent / Lo-Fi Moody Cinema Clip (2-3 crisp minimal beats)
+  const prompt = `คุณคือครีเอเตอร์ TikTok สายฟิล์มมู้ดอินดี้ ช่อง "${brandName}"
+หมวดหมู่: ${theme.label}
+โจทย์: สร้างบทซับไตเติ้ลหนังอินดี้สั้น 3 ท่อน สำหรับคลิปความยาว 14 วินาที (ไม่มีเสียงคนพูด เน้นภาพธรรมชาติหม่นๆ + เพลงคลอ)
+ตัวอย่างจังหวะ: ท่อน 1 ("ขว้างทิ้งก็ได้นะ...") -> ท่อน 2 ("ของบางอย่างมันหนักเกินไป...") -> ท่อน 3 ("เราถือไว้ตลอดไปไม่ได้หรอก")
+ห้ามซ้ำกับข้อความล่าสุด:
+${avoidList || '(ยังไม่มี)'}
+ตอบกลับเป็น JSON เท่านั้น:
+{
+  "title": "ชื่อคลิปสั้นๆ 3-5 คำ",
+  "phrases": ["ท่อนที่ 1 (4-10 คำ)", "ท่อนที่ 2 (5-12 คำ)", "ท่อนที่ 3 ปิดท้ายกินใจ (5-12 คำ)"],
+  "sub_en": "Short poetic English line for bottom cinema subtitle",
+  "caption": "แคปชัน TikTok สั้นๆ 1-2 บรรทัด (พร้อมโน้ตว่าเปลี่ยนเพลงฮิตใน TikTok ได้)",
+  "hashtags": "#สตอรี่ความรู้สึก #ฟิล์มมู้ด #เขียนถึงชีวิต #ฮีลใจ #TikTokThailand"
+}`;
+
+  const parsed = await callGeminiRaw(prompt);
+  const phrases = Array.isArray(parsed?.phrases)
+    ? parsed.phrases.map((s) => cleanNarrationSegment(s)).filter(Boolean)
+    : [];
+  if (phrases.length < 2) throw new Error('Invalid TikTok mood clip JSON');
+  return {
+    title: String(parsed.title || theme.label).trim(),
+    phrases: phrases.slice(0, 3),
+    sub_en: String(parsed.sub_en || '').trim(),
+    caption: String(parsed.caption || phrases[0]).trim(),
+    hashtags: String(parsed.hashtags || '#สตอรี่ความรู้สึก #เขียนถึงชีวิต #ฮีลใจ #คำคมชีวิต').trim()
+  };
+}
+
+function buildTikTokFilmPhotoHtml({ layoutType, data, photos, grade, brandName }) {
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = data.lines || [];
+  const p0 = photos[0]?.dataUri || '';
+  const p1 = photos[1]?.dataUri || p0;
+  const p2 = photos[2]?.dataUri || p0;
+  const p3 = photos[3]?.dataUri || p1;
+
+  const commonCss = `
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; overflow: hidden; background: #090b0e; font-family: 'Prompt', 'Kanit', sans-serif; color: #f6f4ef; }
+    .grain { position: fixed; inset: 0; pointer-events: none; opacity: 0.14; background-image: radial-gradient(rgba(255,255,255,0.22) 1px, transparent 0); background-size: 4px 4px; mix-blend-mode: overlay; z-index: 30; }
+    .wm { position: fixed; top: 54px; left: 54px; z-index: 40; font-size: 24px; font-weight: 500; letter-spacing: 0.06em; color: rgba(255,255,255,0.68); text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+    .panel { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .panel img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.74) contrast(1.08) saturate(0.84); }
+    .panel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,12,0.38) 0%, rgba(6,8,12,0.18) 45%, rgba(6,8,12,0.56) 100%); }
+    .txt { position: absolute; left: 64px; right: 64px; top: 50%; transform: translateY(-50%); z-index: 10; text-align: center; font-size: 46px; font-weight: 500; line-height: 1.55; color: #f8f6f0; text-shadow: 0 4px 24px rgba(0,0,0,0.92), 0 1px 4px rgba(0,0,0,0.9); }
+  `;
+
+  let inner = '';
+  if (layoutType === 'split2') {
+    inner = `
+      <div style="display:grid;grid-template-rows:1fr 1fr;gap:8px;width:1080px;height:1920px;background:#08090c;">
+        <div class="panel"><img src="${p0}" /><div class="txt" style="top:54%;">${esc(lines[0] || '')}</div></div>
+        <div class="panel"><img src="${p1}" /><div class="txt" style="top:46%;">${esc(lines[1] || '')}</div></div>
+      </div>
+      ${data.sub_en ? `<div style="position:fixed;bottom:78px;left:64px;right:64px;z-index:40;text-align:center;font-size:24px;letter-spacing:0.14em;color:rgba(255,255,255,0.72);text-shadow:0 2px 12px rgba(0,0,0,0.9);">${esc(data.sub_en)}</div>` : ''}
+    `;
+  } else if (layoutType === 'stack3') {
+    inner = `
+      <div style="display:grid;grid-template-rows:1fr 1fr 1fr;gap:8px;width:1080px;height:1920px;background:#08090c;">
+        <div class="panel"><img src="${p0}" /><div class="txt" style="font-size:56px;font-weight:600;letter-spacing:0.04em;">${esc(lines[0] || '')}</div></div>
+        <div class="panel"><img src="${p1}" /><div class="txt" style="font-size:56px;font-weight:600;letter-spacing:0.04em;">${esc(lines[1] || '')}</div></div>
+        <div class="panel"><img src="${p2}" /><div class="txt" style="font-size:56px;font-weight:600;letter-spacing:0.04em;">${esc(lines[2] || '')}</div></div>
+      </div>
+    `;
+  } else if (layoutType === 'grid4') {
+    inner = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;width:1080px;height:1920px;background:#08090c;">
+        <div class="panel"><img src="${p0}" /><div class="txt" style="font-size:48px;font-weight:600;">${esc(lines[0] || '')}</div></div>
+        <div class="panel"><img src="${p1}" /><div class="txt" style="font-size:48px;font-weight:600;">${esc(lines[1] || '')}</div></div>
+        <div class="panel"><img src="${p2}" /><div class="txt" style="font-size:48px;font-weight:600;">${esc(lines[2] || '')}</div></div>
+        <div class="panel"><img src="${p3}" /><div class="txt" style="font-size:48px;font-weight:600;">${esc(lines[3] || '')}${data.sub_note ? `<div style="margin-top:14px;font-size:24px;font-weight:400;opacity:0.86;">${esc(data.sub_note)}</div>` : ''}</div></div>
+      </div>
+    `;
+  } else {
+    inner = `
+      <div class="panel" style="width:1080px;height:1920px;">
+        <img src="${p0}" style="filter:brightness(0.76) contrast(1.06) saturate(0.86);" />
+        <div class="txt" style="top:52%;font-size:44px;padding:0 30px;">${esc(lines[0] || '')}</div>
+        ${data.sub_en ? `<div style="position:absolute;bottom:145px;left:64px;right:64px;z-index:20;text-align:center;font-size:25px;font-weight:400;letter-spacing:0.12em;color:rgba(255,255,255,0.82);text-shadow:0 2px 12px rgba(0,0,0,0.95);">${esc(data.sub_en)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>${commonCss}</style></head><body>
+    <div class="wm">${esc(brandName)}</div>
+    ${inner}
+    <div class="grain"></div>
+  </body></html>`;
+}
+
+function buildTikTokSubtitleOverlayHtml({ phrase, subEn, brandName, isCover = false, bgDataUri = '' }) {
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const bgStyle = isCover && bgDataUri
+    ? `background: #0a0c10 url('${bgDataUri}') center/cover no-repeat;`
+    : `background: transparent;`;
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; ${bgStyle} font-family: 'Prompt', sans-serif; color: #f8f6f0; }
+      ${isCover ? `.veil { position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,10,14,0.48) 0%,rgba(8,10,14,0.34) 50%,rgba(8,10,14,0.68) 100%); }` : ''}
+      .bar-top { position: fixed; top: 0; left: 0; right: 0; height: 220px; background: rgba(6,7,10,0.88); z-index: 5; }
+      .bar-bot { position: fixed; bottom: 0; left: 0; right: 0; height: 280px; background: rgba(6,7,10,0.88); z-index: 5; }
+      .wm { position: fixed; top: 152px; left: 64px; z-index: 15; font-size: 24px; letter-spacing: 0.08em; color: rgba(255,255,255,0.62); }
+      .sub-wrap { position: fixed; left: 82px; right: 82px; top: 50%; transform: translateY(-50%); z-index: 20; text-align: center; }
+      .sub-main { font-size: 40px; font-weight: 500; line-height: 1.58; color: #ffffff; text-shadow: 0 4px 24px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.95); }
+      .sub-en { position: fixed; bottom: 320px; left: 80px; right: 80px; z-index: 20; text-align: center; font-size: 22px; letter-spacing: 0.14em; color: rgba(255,255,255,0.76); text-shadow: 0 2px 12px rgba(0,0,0,0.95); }
+    </style></head><body>
+    ${isCover ? '<div class="veil"></div><div class="bar-top"></div><div class="bar-bot"></div><div class="wm">' + esc(brandName) + '</div>' : ''}
+    <div class="sub-wrap"><div class="sub-main">${esc(phrase)}</div></div>
+    ${subEn ? `<div class="sub-en">${esc(subEn)}</div>` : ''}
+  </body></html>`;
+}
+
+async function synthesizeTikTokPodcastVoiceover(phrases, tmpDir, themeId, daySeed = 0, gender = 'male') {
+  const fullScript = phrases.join('\n\n');
+  const fakeEssay = {
+    spokenIntro: '',
+    headline: phrases[0] || '',
+    paragraphs: [phrases.slice(1, -1).join(' '), phrases.length > 2 ? phrases[phrases.length - 1] : ''].filter(Boolean),
+    closing: ''
+  };
+  const profile = getVoiceProfileForTheme(themeId, gender);
+
+  // 1) Try Gemini TTS first (1 single natural monologue take — zero meta prompt!)
+  if (GEMINI_API_KEY) {
+    try {
+      const geminiVoice = GEMINI_TTS_VOICE_OVERRIDE
+        || (gender === 'male'
+          ? ['Charon', 'Enceladus', 'Puck', 'Achird'][daySeed % 4]
+          : ['Sulafat', 'Aoede', 'Vindemiatrix'][daySeed % 3]);
+      const discovered = await discoverGeminiTtsModels();
+      const candidateModels = [...new Set([
+        GEMINI_TTS_MODEL, ...discovered, 'gemini-3.8-flash-tts', 'gemini-3.6-flash-tts', 'gemini-2.5-flash-preview-tts'
+      ].filter(Boolean))];
+
+      for (const modelName of candidateModels) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: fullScript }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: geminiVoice } } }
+              }
+            }),
+            signal: AbortSignal.timeout(45000)
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const audioPart = (data?.candidates?.[0]?.content?.parts || []).find((p) => p?.inlineData?.data);
+          if (!audioPart?.inlineData?.data) continue;
+          const mimeType = String(audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+          const rawBuf = Buffer.from(audioPart.inlineData.data, 'base64');
+          if (rawBuf.length < 2000) continue;
+
+          let outPath;
+          let exactPcmDur = 0;
+          if (/audio\/(l16|pcm)/i.test(mimeType)) {
+            const rateMatch = mimeType.match(/rate=(\d+)/i);
+            const chMatch = mimeType.match(/channels=(\d+)/i);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const channels = chMatch ? parseInt(chMatch[1], 10) : 1;
+            exactPcmDur = rawBuf.length / (sampleRate * channels * 2);
+            outPath = path.join(tmpDir, 'tt_vo_gemini.wav');
+            fs.writeFileSync(outPath, wrapRawPcmToWavBuffer(rawBuf, sampleRate, channels, 16));
+          } else {
+            outPath = path.join(tmpDir, 'tt_vo_gemini.mp3');
+            fs.writeFileSync(outPath, rawBuf);
+          }
+          const dur = Math.max(await probeMediaDurationSec(outPath), exactPcmDur);
+          if (dur > 0.8) {
+            const tempo = 0.96;
+            const effectiveDur = dur / tempo;
+            return {
+              path: outPath,
+              duration: effectiveDur,
+              tempo,
+              engine: 'gemini-tts',
+              voiceLabel: `Gemini Podcast ${gender === 'male' ? 'ชาย' : 'หญิง'} (${geminiVoice}) [${modelName}]`
+            };
+          }
+        } catch {}
+      }
+    } catch {}
+  }
+
+  // 2) Fallback: Edge-TTS single continuous file
+  const outMp3 = path.join(tmpDir, 'tt_vo_edge.mp3');
+  try {
+    await execFileAsync('python3', [
+      '-m', 'edge_tts',
+      '--voice', profile.edgeVoice,
+      '--rate=-10%',
+      `--pitch=${profile.edgePitch}`,
+      '--text', phrases.join(' ... '),
+      '--write-media', outMp3
+    ], { timeout: 45000 });
+    const dur = await probeMediaDurationSec(outMp3);
+    if (dur > 0.8) {
+      return {
+        path: outMp3,
+        duration: dur,
+        tempo: 1.0,
+        engine: 'edge-tts',
+        voiceLabel: `Edge Podcast (${gender === 'male' ? 'ชาย' : 'หญิง'})`
+      };
+    }
+  } catch {}
+  return null;
+}
+
+async function renderTikTokIndieFilmVideoMp4({
+  page, videoKind, scriptData, themeId, moodKey, bgPhoto, grade, brandName,
+  ambience, customMusicTracks, customVideoLoops, usedBgKeys7d, clipIdx, daySeed
+}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dearlife-tt-'));
+  const baseMp4 = path.join(tmpDir, 'tt_base.mp4');
+  const outMp4 = path.join(tmpDir, 'tt_final.mp4');
+  const fps = REEL_FPS;
+
+  try {
+    const phrases = scriptData.phrases || ['บางวันแค่ได้หายใจเบาๆ ก็เก่งมากแล้ว'];
+    let voRes = null;
+    if (videoKind === 'monologue') {
+      const gender = daySeed % 3 === 0 ? 'female' : 'male'; // สไตล์อินดี้เสียงผู้ชายอบอุ่นเป็นหลัก สลับหญิงบ้าง
+      voRes = await synthesizeTikTokPodcastVoiceover(phrases, tmpDir, themeId, daySeed + clipIdx, gender);
+    }
+
+    const hasVo = Boolean(voRes && voRes.duration > 0.8);
+    const startVoSec = 0.50;
+    const clipDurationSec = hasVo
+      ? Math.max(14, Math.min(95, Math.ceil(startVoSec + voRes.duration + 2.4)))
+      : Math.max(12, phrases.length * 4 + 2);
+    const durStr = String(clipDurationSec);
+    const fadeOutStart = Math.max(1, clipDurationSec - 0.85).toFixed(2);
+    const musicFadeStart = Math.max(1, clipDurationSec - 2.0).toFixed(2);
+
+    // 1) Background moving video or 2.5D film pan
+    const livingVideo = await resolveLivingBackgroundVideo(moodKey, tmpDir, customVideoLoops, usedBgKeys7d);
+    const bgFile = path.join(tmpDir, 'tt_bg.jpg');
+    let coverBgUri = bgPhoto?.dataUri || '';
+
+    if (livingVideo) {
+      const thumbPath = path.join(tmpDir, 'tt_thumb.jpg');
+      try {
+        await execFileAsync('ffmpeg', [
+          '-y', '-ss', '1', '-i', livingVideo.videoPath, '-vframes', '1',
+          '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920', thumbPath
+        ], { timeout: 30000 });
+        if (fs.existsSync(thumbPath)) {
+          coverBgUri = `data:image/jpeg;base64,${fs.readFileSync(thumbPath).toString('base64')}`;
+        }
+      } catch {}
+    } else {
+      await page.setViewportSize({ width: 1080, height: 1920 });
+      await page.setContent(buildLivingSceneBgHtml({ photoDataUri: coverBgUri, grade }), { waitUntil: 'networkidle' });
+      await waitForPageAssets(page, []);
+      await page.screenshot({ path: bgFile, type: 'jpeg', quality: 92 });
+    }
+
+    // 2) Render cover image & phrase-by-phrase minimalist PNG subtitles
+    await page.setViewportSize({ width: 1080, height: 1920 });
+    await page.setContent(
+      buildTikTokSubtitleOverlayHtml({ phrase: phrases[0], subEn: scriptData.sub_en, brandName, isCover: true, bgDataUri: coverBgUri }),
+      { waitUntil: 'networkidle' }
+    );
+    await waitForPageAssets(page, ['Prompt']);
+    const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
+
+    const subPaths = [];
+    for (let i = 0; i < phrases.length; i++) {
+      const p = path.join(tmpDir, `tt_sub_${i}.png`);
+      await page.setContent(
+        buildTikTokSubtitleOverlayHtml({
+          phrase: phrases[i],
+          subEn: i === phrases.length - 1 ? scriptData.sub_en : '',
+          brandName,
+          isCover: false
+        }),
+        { waitUntil: 'networkidle' }
+      );
+      await waitForPageAssets(page, ['Prompt']);
+      await page.screenshot({ path: p, type: 'png', omitBackground: true });
+      subPaths.push(p);
+    }
+
+    // 3) Stage 1: Moody Indie Film Background with subtle cinema letterbox bars & vintage grain
+    const stage1Inputs = livingVideo
+      ? ['-stream_loop', '-1', '-t', durStr, '-i', livingVideo.videoPath]
+      : ['-i', bgFile];
+    const bgChain = livingVideo
+      ? `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.08:contrast=1.08:saturation=0.82,fps=${fps},vignette=angle=PI/4.5,noise=alls=5:allf=t,drawbox=x=0:y=0:w=iw:h=220:color=black@0.88:t=fill,drawbox=x=0:y=1640:w=iw:h=280:color=black@0.88:t=fill,format=yuv420p[vbase]`
+      : `[0:v]${buildOrganicLivingCameraFilter('slow-zoom-in', clipDurationSec, fps)},eq=brightness=-0.08:contrast=1.08:saturation=0.82,fps=${fps},vignette=angle=PI/4.5,noise=alls=5:allf=t,drawbox=x=0:y=0:w=iw:h=220:color=black@0.88:t=fill,drawbox=x=0:y=1640:w=iw:h=280:color=black@0.88:t=fill,format=yuv420p[vbase]`;
+
+    await execFileAsync('ffmpeg', [
+      '-y', ...stage1Inputs,
+      '-filter_complex', bgChain,
+      '-map', '[vbase]', '-an',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-t', durStr, baseMp4
+    ], { timeout: 300000 });
+
+    // 4) Soundtrack bed (softer indie lo-fi bed)
+    const soundtrackPath = path.join(tmpDir, 'tt_bgm.wav');
+    let customMusicPath = null;
+    if (customMusicTracks.length > 0) {
+      const pick = customMusicTracks[Math.floor(Math.random() * customMusicTracks.length)];
+      try {
+        const res = await fetch(pick.url, { signal: AbortSignal.timeout(15000) });
+        if (res.ok) {
+          customMusicPath = path.join(tmpDir, `tt_music${path.extname(pick.name) || '.mp3'}`);
+          fs.writeFileSync(customMusicPath, Buffer.from(await res.arrayBuffer()));
+        }
+      } catch {}
+    }
+    generateCinemaSoundtrackWav(soundtrackPath, clipDurationSec, ambience.id, daySeed + clipIdx + 3, !customMusicPath);
+
+    // 5) Compute phrase timing windows (proportional to Thai char count for voiceover, or even beats for mood clip)
+    const charLens = phrases.map((p) => Math.max(6, p.length));
+    const totalChars = charLens.reduce((a, b) => a + b, 0);
+    const activeSpan = hasVo ? voRes.duration : (clipDurationSec - 1.6);
+    let tCursor = hasVo ? startVoSec : 0.65;
+    const windows = [];
+    for (let i = 0; i < phrases.length; i++) {
+      const span = activeSpan * (charLens[i] / totalChars);
+      const tStart = tCursor;
+      const tEnd = i === phrases.length - 1 ? Math.min(clipDurationSec - 0.5, tStart + span + 1.6) : (tStart + span);
+      windows.push({ start: tStart.toFixed(2), end: Math.max(tStart + 0.8, tEnd).toFixed(2) });
+      tCursor = tEnd;
+    }
+
+    // 6) Stage 2: Overlay phrase-by-phrase subtitles + Lo-Fi Indie Podcast Radio Audio Mastering
+    const stage2Inputs = ['-i', baseMp4]; // 0
+    const subIdxs = [];
+    let nextIdx = 1;
+    for (const sp of subPaths) {
+      stage2Inputs.push('-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', sp);
+      subIdxs.push(nextIdx++);
+    }
+    const bgmIdx = nextIdx++;
+    stage2Inputs.push('-i', soundtrackPath);
+
+    let customMusicIdx = null;
+    if (customMusicPath) {
+      stage2Inputs.push('-stream_loop', '-1', '-t', durStr, '-i', customMusicPath);
+      customMusicIdx = nextIdx++;
+    }
+
+    let voIdx = null;
+    if (hasVo) {
+      stage2Inputs.push('-i', voRes.path);
+      voIdx = nextIdx++;
+    }
+
+    const vGraph = ['[0:v]format=rgba[v_0]'];
+    for (let i = 0; i < subIdxs.length; i++) {
+      const sIdx = subIdxs[i];
+      const w = windows[i];
+      const prev = `[v_${i}]`;
+      const next = i === subIdxs.length - 1 ? '[v_pre]' : `[v_${i + 1}]`;
+      vGraph.push(`${prev}[${sIdx}:v]overlay=0:0:enable='between(t,${w.start},${w.end})':shortest=1${next}`);
+    }
+    vGraph.push(`[v_pre]fade=t=in:st=0:d=0.45,fade=t=out:st=${fadeOutStart}:d=0.85,format=yuv420p[vout]`);
+
+    const aGraph = [];
+    if (customMusicIdx !== null) {
+      aGraph.push(
+        `[${bgmIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,volume=0.32[amb_t]`,
+        `[${customMusicIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.0,afade=t=out:st=${musicFadeStart}:d=2.0,volume=${hasVo ? 0.50 : 0.72}[mus_t]`,
+        `[amb_t][mus_t]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[bgm_tt]`
+      );
+    } else {
+      aGraph.push(
+        `[${bgmIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${durStr},asetpts=PTS-STARTPTS,lowpass=f=3200,volume=${hasVo ? 0.58 : 0.85}[bgm_tt]`
+      );
+    }
+
+    if (!hasVo) {
+      aGraph.push(`[bgm_tt]afade=t=out:st=${musicFadeStart}:d=1.8,alimiter=limit=0.92[aout]`);
+    } else {
+      const tempoChain = voRes.tempo && Math.abs(voRes.tempo - 1.0) > 0.005 ? `,atempo=${voRes.tempo.toFixed(2)}` : '';
+      const delayMs = Math.round(startVoSec * 1000);
+      // Warm Intimate Indie Podcast EQ (warm chest resonance + clean vocal presence + soft lo-fi air)
+      const indiePodcastEq = 'highpass=f=95,lowpass=f=7600,equalizer=f=185:width_type=o:width=1.2:g=3.6,equalizer=f=2800:width_type=o:width=1.3:g=2.4';
+      aGraph.push(
+        `[${voIdx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo${tempoChain},afade=t=in:st=0:d=0.04,adelay=${delayMs}|${delayMs},apad=whole_dur=${durStr},atrim=0:${durStr},asetpts=PTS-STARTPTS,${indiePodcastEq},acompressor=threshold=-18dB:ratio=3.2:attack=8:release=110:makeup=3.2,aecho=0.88:0.9:22:0.06,volume=1.32,asplit=2[vo_out][vo_sc]`,
+        `[bgm_tt][vo_sc]sidechaincompress=threshold=0.020:ratio=6.5:attack=22:release=420:makeup=1[bgm_duck]`,
+        `[bgm_duck][vo_out]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.93[aout]`
+      );
+    }
+
+    await execFileAsync('ffmpeg', [
+      '-y', ...stage2Inputs,
+      '-filter_complex', [...vGraph, ...aGraph].join(';'),
+      '-map', '[vout]', '-map', '[aout]',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+      '-t', durStr, outMp4
+    ], { timeout: 360000 });
+
+    const videoBuffer = fs.readFileSync(outMp4);
+    return {
+      videoBuffer,
+      coverBuffer,
+      clipDurationSec,
+      hasVo,
+      voiceLabel: hasVo ? voRes.voiceLabel : `♫ ${ambience.label} (เปลี่ยนเพลงฮิตใน TikTok ได้)`
+    };
+  } finally {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  }
+}
+
+
 async function waitForPageAssets(page, fontList) {
   await page.evaluate(async (fonts) => {
     const imgs = Array.from(document.querySelectorAll('img'));
@@ -2713,8 +3266,10 @@ async function main() {
 
   const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 1).maybeSingle();
   const maxSlot = FORCE_QUOTA
-    ? Math.min(Math.max(FORCE_QUOTA, 1), 9)
+    ? Math.min(Math.max(FORCE_QUOTA, 1), 15)
     : DEFAULT_TOTAL_SLOTS;
+  const runFbIgReels = CHANNEL_SCOPE === 'all' || CHANNEL_SCOPE === 'fb-ig-reels';
+  const runTikTok = CHANNEL_SCOPE === 'all' || CHANNEL_SCOPE === 'tiktok';
 
   const brandName = settings?.brand_name || 'เขียนถึงชีวิต';
   const defaultCredit = settings?.default_credit || 'Cr.Songsak';
@@ -2722,20 +3277,32 @@ async function main() {
   const langWeights = parseLangWeights(langMixRaw);
   const logoDataUri = getBrandLogoDataUri();
 
-  console.log(`🚀 Dear Life Studio V7.7 (Full-Read Dynamic Duration up to 120s + Clean Gemini TTS + FB 3 / IG 3 / Reels 3) (1 Essay/Clip + Realistic Moving Background) (FB 3 + IG 3 + Pro Reels 3x15s) | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
+  console.log(`🚀 Dear Life Studio V8.0 OMNICHANNEL (FB 3 + IG 3 + Reels 3 + TikTok 2 Photos & 2 Videos) | Scope=${CHANNEL_SCOPE} | Date=${today} | Model=${GEMINI_MODEL} | MaxSlot=${maxSlot} | ForceRegen=${FORCE_REGENERATE}`);
 
   if (FORCE_REGENERATE) {
-    console.log(`🔄 Clearing existing drops & storage media for ${today}...`);
+    console.log(`🔄 Clearing existing drops & storage media for ${today} (Scope=${CHANNEL_SCOPE})...`);
     const { data: folderFiles } = await supabase.storage.from('quote-images').list(today, { limit: 100 });
     const pathsToRemove = (folderFiles || [])
-      .filter((f) => f.name && !f.name.startsWith('.'))
+      .filter((f) => {
+        if (!f.name || f.name.startsWith('.')) return false;
+        const isTt = f.name.startsWith('tiktok-');
+        if (CHANNEL_SCOPE === 'tiktok') return isTt;
+        if (CHANNEL_SCOPE === 'fb-ig-reels') return !isTt;
+        return true;
+      })
       .map((f) => `${today}/${f.name}`);
     if (pathsToRemove.length > 0) {
       const { error: rmErr } = await supabase.storage.from('quote-images').remove(pathsToRemove);
       if (rmErr) console.warn('⚠️ Failed to remove today storage files:', rmErr.message);
       else console.log(`🗑️ Removed ${pathsToRemove.length} old file(s) from storage for ${today}`);
     }
-    const { error: delErr } = await supabase.from('daily_drops').delete().eq('drop_date', today);
+    let delQuery = supabase.from('daily_drops').delete().eq('drop_date', today);
+    if (CHANNEL_SCOPE === 'tiktok') {
+      delQuery = delQuery.in('slot_number', [...TIKTOK_PHOTO_SLOTS, ...TIKTOK_VIDEO_SLOTS]);
+    } else if (CHANNEL_SCOPE === 'fb-ig-reels') {
+      delQuery = delQuery.in('slot_number', [...FB_SLOTS, ...IG_SINGLE_SLOTS, ...IG_CAROUSEL_SLOTS, ...IG_REEL_SLOTS]);
+    }
+    const { error: delErr } = await delQuery;
     if (delErr) console.warn('⚠️ Failed to clear existing drops:', delErr.message);
   }
 
@@ -2792,6 +3359,7 @@ async function main() {
   let createdCount = 0;
 
   try {
+    if (runFbIgReels) {
     // =========================================================
     // 1) FACEBOOK: สล็อต 1-3 (3 รูป แนวเดิม 100%)
     // =========================================================
@@ -3257,6 +3825,208 @@ async function main() {
       createdCount++;
       console.log(`✅ Editorial Reel #${rIdx + 1} (Slot ${slot}, ${clipDurationSec}s, ${voiceLabel}, ♫ ${trackLabel}) ready: ${pubVideo.publicUrl}`);
     }
+    } // end if (runFbIgReels)
+
+    // =========================================================
+    // 4) TIKTOK INDIE FILM STUDIO: สล็อต 12-13 (2 รูป) + สล็อต 14-15 (2 คลิป)
+    // =========================================================
+    if (runTikTok) {
+      const activeTtPhotoSlots = TIKTOK_PHOTO_SLOTS.filter((s) => s <= maxSlot);
+      if (activeTtPhotoSlots.length > 0) {
+        await page.setViewportSize({ width: 1080, height: 1920 });
+      }
+      for (let pIdx = 0; pIdx < activeTtPhotoSlots.length; pIdx++) {
+        const slot = activeTtPhotoSlots[pIdx];
+        if (doneSlots.has(slot)) {
+          console.log(`⏭️ TikTok Photo Slot ${slot} already exists for ${today}, skipping.`);
+          continue;
+        }
+
+        const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
+        const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
+        usedIgGradesToday.add(grade.id);
+        const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
+        const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
+
+        // รูปที่ 1: Multi-Panel Film Strip (สลับ 2-Panel / 3-Panel / 2x2 Grid ตามวัน)
+        // รูปที่ 2: Single Minimalist Vintage Film Quote + English Sub
+        const layoutType = pIdx === 0
+          ? TIKTOK_PHOTO_LAYOUTS[daySeed % TIKTOK_PHOTO_LAYOUTS.length]
+          : 'minimal';
+
+        console.log(`🎵 Slot ${slot}/${maxSlot} [TikTok Photo #${pIdx + 1} • ${layoutType} • ${theme.label}]`);
+
+        let ttData = null;
+        try {
+          ttData = await generateTikTokPhotoWithGemini(layoutType, theme, recentSamples, brandName);
+        } catch (err) {
+          console.warn(`⚠️ Gemini failed on TikTok Photo slot ${slot}: ${err.message}`);
+          ttData = {
+            title: 'พักใจในวันธรรมดา',
+            lines: layoutType === 'stack3' ? ['ทบทวน', 'ตั้งหลัก', 'เริ่มใหม่...']
+              : layoutType === 'grid4' ? ['บางสิ่ง', 'จบลง', 'บางสิ่ง...', 'เริ่มใหม่']
+              : layoutType === 'split2' ? ['สถานที่ที่ไม่มีใครรู้จักเรา', 'กลับทำให้เราเป็นตัวเองมากที่สุด']
+              : ['บางวันแค่ได้หายใจเบาๆ โดยไม่ต้องพิสูจน์อะไร ก็เก่งมากแล้ว'],
+            sub_en: 'PEACE BEGINS WHEN WE SLOW DOWN',
+            sub_note: '',
+            caption: 'วันไหนเหนื่อยเกินไป แวะมาพักใจตรงนี้ก่อนนะ 🌻',
+            hashtags: '#สตอรี่ความรู้สึก #เขียนถึงชีวิต #ฮีลใจ #TikTokThailand'
+          };
+        }
+
+        const needPhotos = layoutType === 'grid4' ? 4 : layoutType === 'stack3' ? 3 : layoutType === 'split2' ? 2 : 1;
+        const photos = [];
+        for (let k = 0; k < needPhotos; k++) {
+          const ph = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920);
+          photos.push(ph);
+        }
+
+        const html = buildTikTokFilmPhotoHtml({ layoutType, data: ttData, photos, grade, brandName });
+        await page.setContent(html, { waitUntil: 'networkidle' });
+        await waitForPageAssets(page, ['Prompt']);
+        const imgBuf = await page.screenshot({ type: 'jpeg', quality: 92 });
+        const imgPath = `${today}/tiktok-photo-${pIdx + 1}-slot-${slot}-${Date.now().toString().slice(-4)}.jpg`;
+
+        const { error: upErr } = await supabase.storage
+          .from('quote-images')
+          .upload(imgPath, imgBuf, { contentType: 'image/jpeg', upsert: true });
+        if (upErr) { console.error(`❌ Upload TikTok Photo slot ${slot} failed:`, upErr.message); continue; }
+
+        const { data: pub } = supabase.storage.from('quote-images').getPublicUrl(imgPath);
+        const captionReady = [ttData.caption, ttData.hashtags].filter(Boolean).join('\n\n').trim();
+        const layoutLabel = layoutType === 'split2' ? 'ฟิล์มแบ่ง 2 ช่อง'
+          : layoutType === 'stack3' ? 'ฟิล์มเรียง 3 ช่อง'
+          : layoutType === 'grid4' ? 'ฟิล์มกริด 4 ช่อง'
+          : 'ฟิล์มเดี่ยวมินิมอล';
+
+        const { error: dropErr } = await supabase.from('daily_drops').insert({
+          drop_date: today,
+          slot_number: slot,
+          content_id: null,
+          content_type: 'article',
+          category_id: theme.dbCategoryId,
+          title: `[TikTok รูป #${pIdx + 1} • ${layoutLabel}] ${ttData.title}`,
+          body: ttData.lines.join(' / '),
+          caption_ready: captionReady,
+          hashtags: ttData.hashtags,
+          template_style: `tiktok-photo|${layoutType}|${grade.id}|${photos[0]?.key || 'scenic'}|th|${theme.id}`,
+          image_path: imgPath,
+          image_url: pub.publicUrl,
+          status: 'ready'
+        });
+        if (dropErr) { console.error(`❌ Insert TikTok Photo slot ${slot} failed:`, dropErr.message); continue; }
+        createdCount++;
+        console.log(`✅ TikTok Photo #${pIdx + 1} (Slot ${slot}, ${layoutType}) ready: ${pub.publicUrl}`);
+      }
+
+      // TikTok Videos (Slot 14: Candid Podcast Monologue | Slot 15: Moody Film Cinema Clip)
+      const activeTtVideoSlots = TIKTOK_VIDEO_SLOTS.filter((s) => s <= maxSlot);
+      for (let vIdx = 0; vIdx < activeTtVideoSlots.length; vIdx++) {
+        const slot = activeTtVideoSlots[vIdx];
+        if (doneSlots.has(slot)) {
+          console.log(`⏭️ TikTok Video Slot ${slot} already exists for ${today}, skipping.`);
+          continue;
+        }
+
+        const videoKind = vIdx === 0 ? 'monologue' : 'cinema-mood';
+        const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
+        const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
+        usedIgGradesToday.add(grade.id);
+        const ambience = pickUnused(AMBIENCE_PRESETS, usedAmbienceToday, (a) => a.id);
+        usedAmbienceToday.add(ambience.id);
+        const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
+        const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
+
+        console.log(`🎬 Slot ${slot}/${maxSlot} [TikTok Video #${vIdx + 1} • ${videoKind} • ${theme.label}]`);
+
+        let scriptData = null;
+        try {
+          const gender = daySeed % 3 === 0 ? 'female' : 'male';
+          scriptData = await generateTikTokVideoScriptWithGemini(videoKind, theme, recentSamples, brandName, gender);
+        } catch (err) {
+          console.warn(`⚠️ Gemini failed on TikTok Video slot ${slot}: ${err.message}`);
+          scriptData = videoKind === 'monologue'
+            ? {
+                title: 'เวลาไม่เคยรอใคร',
+                phrases: [
+                  'ตอนเด็กผมเคยคิดว่าสิ่งที่น่ากลัวที่สุดคือความมืด',
+                  'แต่พอโตขึ้นถึงได้รู้ว่า สิ่งที่น่ากลัวที่สุดคือเวลาต่างหาก',
+                  'เพราะเวลามันยุติธรรมเกินไป มันเดินเท่ากันทุกวัน และไม่เคยรอให้ใครพร้อม',
+                  'บางเรื่องที่เรามัวแต่ผลัดไปวันพรุ่งนี้ สุดท้ายมันอาจไม่มีวันพรุ่งนี้ให้แก้ตัว',
+                  'วันนี้ถ้ายังพอมีเวลา อย่าลืมใจดีกับตัวเองและคนที่อยู่ข้างๆ นะครับ'
+                ],
+                sub_en: '',
+                caption: 'โตขึ้นแล้วกลัวอะไรมากที่สุด มาแชร์กันหน่อย 🌻',
+                hashtags: '#สตอรี่ความรู้สึก #ข้อคิดชีวิต #พอดแคสต์ชีวิต #เขียนถึงชีวิต'
+              }
+            : {
+                title: 'วางลงบ้างก็ได้นะ',
+                phrases: ['วางทิ้งบ้างก็ได้นะ...', 'ของบางอย่างมันหนักเกินไป', 'เราถือไว้ตลอดไปไม่ได้หรอก'],
+                sub_en: 'IT IS OKAY TO LET GO TODAY',
+                caption: 'วางลงแล้วพักหายใจก่อนนะ 🌿 (สามารถเพิ่มเพลงฮิตใน TikTok ได้เลย)',
+                hashtags: '#สตอรี่ความรู้สึก #ฮีลใจ #เขียนถึงชีวิต #TikTokThailand'
+              };
+        }
+
+        const bgPhoto = await resolveVerifiedScenicPhoto(pool, usedBgKeys7d, 1080, 1920);
+        const rendered = await renderTikTokIndieFilmVideoMp4({
+          page,
+          videoKind,
+          scriptData,
+          themeId: theme.id,
+          moodKey,
+          bgPhoto,
+          grade,
+          brandName,
+          ambience,
+          customMusicTracks,
+          customVideoLoops,
+          usedBgKeys7d,
+          clipIdx: vIdx,
+          daySeed
+        });
+
+        const ts = Date.now().toString().slice(-4);
+        const slug = `tiktok-video-${vIdx + 1}-slot-${slot}-${videoKind}-${ts}`;
+        const videoPath = `${today}/${slug}.mp4`;
+        const coverPath = `${today}/${slug}-cover.jpg`;
+
+        const { error: vUpErr } = await supabase.storage
+          .from('quote-images')
+          .upload(videoPath, rendered.videoBuffer, { contentType: 'video/mp4', upsert: true });
+        if (vUpErr) { console.error(`❌ Upload TikTok MP4 failed:`, vUpErr.message); continue; }
+
+        const { error: cUpErr } = await supabase.storage
+          .from('quote-images')
+          .upload(coverPath, rendered.coverBuffer, { contentType: 'image/jpeg', upsert: true });
+        if (cUpErr) { console.error(`❌ Upload TikTok Cover failed:`, cUpErr.message); continue; }
+
+        const { data: pubVideo } = supabase.storage.from('quote-images').getPublicUrl(videoPath);
+        const { data: pubCover } = supabase.storage.from('quote-images').getPublicUrl(coverPath);
+        const captionReady = [scriptData.caption, scriptData.hashtags].filter(Boolean).join('\n\n').trim();
+        const kindBadge = videoKind === 'monologue' ? '🎙️ พากย์พอดแคสต์อินดี้' : '🎬 ฟิล์มมู้ด (ใส่เพลงฮิตเพิ่มได้)';
+
+        const { error: dropErr } = await supabase.from('daily_drops').insert({
+          drop_date: today,
+          slot_number: slot,
+          content_id: null,
+          content_type: 'article',
+          category_id: theme.dbCategoryId,
+          title: `[TikTok คลิป #${vIdx + 1} • ${kindBadge} ${rendered.clipDurationSec} วิ] ${scriptData.title}`,
+          body: scriptData.phrases.join('\n'),
+          caption_ready: captionReady,
+          hashtags: scriptData.hashtags,
+          template_style: `tiktok-video|${videoKind}|${grade.id}|${bgPhoto?.key || 'vid'}|${rendered.hasVo ? 'vo' : ambience.id}|${theme.id}`,
+          image_path: coverPath,
+          image_url: pubCover.publicUrl,
+          status: 'ready'
+        });
+        if (dropErr) { console.error(`❌ Insert TikTok Video slot ${slot} failed:`, dropErr.message); continue; }
+        createdCount++;
+        console.log(`✅ TikTok Video #${vIdx + 1} (Slot ${slot}, ${rendered.clipDurationSec}s, ${rendered.voiceLabel}) ready: ${pubVideo.publicUrl}`);
+      }
+    } // end if (runTikTok)
+
   } finally {
     await browser.close();
   }
