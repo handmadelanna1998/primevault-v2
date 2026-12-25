@@ -45,7 +45,7 @@ const TIKTOK_VIDEO_SLOTS = [14, 15];
 const DEFAULT_TOTAL_SLOTS = 15;
 
 // ตั้งค่าโหมดเสียงของคลิป Reels ทั้ง 3 คลิปต่อวัน: หญิงพากย์ 1 + ชายพากย์ 1 + ดนตรีบรรยากาศล้วน 1
-const REEL_AUDIO_PLAN = ['voiceover-female', 'voiceover-male', 'ambient-only'];
+const REEL_AUDIO_PLAN = ['voiceover-male', 'voiceover-female', 'voiceover-male'];
 
 const REEL_DURATION_SEC = 15;
 const REEL_FPS = 24;
@@ -3108,7 +3108,7 @@ async function renderTikTokIndieFilmVideoMp4({
     const phrases = scriptData.phrases || ['บางวันแค่ได้หายใจเบาๆ ก็เก่งมากแล้ว'];
     let voRes = null;
     if (videoKind === 'monologue') {
-      const gender = daySeed % 3 === 0 ? 'female' : 'male'; // สไตล์อินดี้เสียงผู้ชายอบอุ่นเป็นหลัก สลับหญิงบ้าง
+      const gender = vIdx === 0 ? 'male' : 'female'; // สไตล์อินดี้เสียงผู้ชายอบอุ่นเป็นหลัก สลับหญิงบ้าง
       voRes = await synthesizeTikTokPodcastVoiceover(phrases, tmpDir, themeId, daySeed + clipIdx, gender);
     }
 
@@ -3999,7 +3999,7 @@ async function main() {
           continue;
         }
 
-        const videoKind = vIdx === 0 ? 'monologue' : 'cinema-mood';
+        const videoKind = 'monologue';
         const theme = pickDiverseTheme(usedThemesToday, usedThemesYesterday);
         const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
         usedIgGradesToday.add(grade.id);
@@ -4012,7 +4012,7 @@ async function main() {
 
         let scriptData = null;
         try {
-          const gender = daySeed % 3 === 0 ? 'female' : 'male';
+          const gender = clipIdx === 0 ? 'male' : 'female';
           scriptData = await generateTikTokVideoScriptWithGemini(videoKind, theme, recentSamples, brandName, gender);
         } catch (err) {
           console.warn(`⚠️ Gemini failed on TikTok Video slot ${slot}: ${err.message}`);
