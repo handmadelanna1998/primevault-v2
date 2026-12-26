@@ -3108,7 +3108,7 @@ async function renderTikTokIndieFilmVideoMp4({
     const phrases = scriptData.phrases || ['บางวันแค่ได้หายใจเบาๆ ก็เก่งมากแล้ว'];
     let voRes = null;
     if (videoKind === 'monologue') {
-      const gender = vIdx === 0 ? 'male' : 'female'; // สไตล์อินดี้เสียงผู้ชายอบอุ่นเป็นหลัก สลับหญิงบ้าง
+      const gender = clipIdx === 0 ? 'male' : 'female'; // คลิป 1 เสียงชาย, คลิป 2 เสียงหญิง
       voRes = await synthesizeTikTokPodcastVoiceover(phrases, tmpDir, themeId, daySeed + clipIdx, gender);
     }
 
@@ -4012,7 +4012,7 @@ async function main() {
 
         let scriptData = null;
         try {
-          const gender = clipIdx === 0 ? 'male' : 'female';
+          const gender = vIdx === 0 ? 'male' : 'female';
           scriptData = await generateTikTokVideoScriptWithGemini(videoKind, theme, recentSamples, brandName, gender);
         } catch (err) {
           console.warn(`⚠️ Gemini failed on TikTok Video slot ${slot}: ${err.message}`);
