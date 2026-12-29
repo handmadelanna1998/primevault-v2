@@ -1,0 +1,101 @@
+name: Dear Life Auto-Post (FB + IG + Reels)
+
+on:
+  schedule:
+    # เวลาไทย (UTC+7):
+    # รอบเช้า 07:30 น. (00:30 UTC) -> FB #1, IG เดี่ยว #1, Reel #1
+    - cron: '30 0 * * *'
+    # รอบเที่ยง 12:00 น. (05:00 UTC) -> FB #2, IG ปัดซ้าย 3 รูป
+    - cron: '0 5 * * *'
+    # รอบเย็น 18:00 น. (11:00 UTC) -> IG เดี่ยว #2, Reel #2
+    - cron: '0 11 * * *'
+    # รอบค่ำ 20:30 น. (13:30 UTC) -> FB #3, Reel #3
+    - cron: '30 13 * * *'
+
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: 'เลือกรอบที่ต้องการโพสต์ (แนะนำเริ่มเทสต์ด้วย test_fb_1 ก่อน)'
+        required: true
+        default: 'test_fb_1'
+        type: choice
+        options:
+          - test_fb_1
+          - test_ig_4
+          - test_carousel
+          - test_reel_9
+          - morning
+          - noon
+          - evening
+          - night
+          - all
+      crosspost_fb_reels:
+        description: 'โพสต์คลิป Reels ลงเพจ Facebook พร้อมกับ IG ด้วย'
+        required: false
+        default: true
+        type: boolean
+      dry_run:
+        description: 'โหมดทดลอง (ตรวจไฟล์และเชื่อมต่อ โดยยังไม่โพสต์จริง)'
+        required: false
+        default: false
+        type: boolean
+      post_date:
+        description: 'ระบุวันที่ต้องการโพสต์ (YYYY-MM-DD) เว้นว่างไว้เพื่อใช้วันนี้ตามเวลาไทย'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: dear-life-auto-post
+  cancel-in-progress: false
+
+jobs:
+  auto-post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Determine batch for scheduled run
+        id: pick_batch
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "batch=${{ inputs.batch }}" >> "$GITHUB_OUTPUT"
+            echo "crosspost=${{ inputs.crosspost_fb_reels }}" >> "$GITHUB_OUTPUT"
+            echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
+            echo "post_date=${{ inputs.post_date }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.event.schedule }}" in
+              "30 0 * * *")  BATCH="morning" ;;
+              "0 5 * * *")   BATCH="noon" ;;
+              "0 11 * * *")  BATCH="evening" ;;
+              "30 13 * * *") BATCH="night" ;;
+              *)             BATCH="all" ;;
+            esac
+            echo "batch=$BATCH" >> "$GITHUB_OUTPUT"
+            echo "crosspost=true" >> "$GITHUB_OUTPUT"
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+            echo "post_date=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Dear Life Auto-Post
+        working-directory: automation
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          META_GRAPH_VERSION: 'v27.0'
+          POST_BATCH: ${{ steps.pick_batch.outputs.batch }}
+          CROSSPOST_REELS_TO_FB: ${{ steps.pick_batch.outputs.crosspost }}
+          DRY_RUN: ${{ steps.pick_batch.outputs.dry_run }}
+          POST_DATE: ${{ steps.pick_batch.outputs.post_date }}
+        run: node auto-post.mjs
