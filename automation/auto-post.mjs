@@ -1,5 +1,6 @@
-// Dear Life Studio — Automated Publisher (Facebook Page + Instagram + Reels)
+// Dear Life Studio — Automated Publisher (Facebook Page + Instagram + Dual Reels)
 // Zero-dependency Node.js 20 ESM script (runs in seconds on GitHub Actions, 0 Netlify credits)
+// Every Reel clip (Slots 9-11) is ALWAYS published to BOTH Instagram Reels AND Facebook Page Reels.
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -11,7 +12,7 @@ const META_GRAPH_VERSION = (process.env.META_GRAPH_VERSION || 'v27.0').trim();
 const POST_BATCH = (process.env.POST_BATCH || 'all').trim().toLowerCase();
 const POST_DATE = (process.env.POST_DATE || '').trim();
 const DRY_RUN = String(process.env.DRY_RUN || 'false').toLowerCase() === 'true';
-const CROSSPOST_REELS_TO_FB = String(process.env.CROSSPOST_REELS_TO_FB || 'true').toLowerCase() === 'true';
+const CROSSPOST_REELS_TO_FB = String(process.env.CROSSPOST_REELS_TO_FB || 'true').toLowerCase() !== 'false';
 
 const GRAPH_BASE = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
 
@@ -20,20 +21,30 @@ const GRAPH_BASE = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
 // - Slots 1-3: Facebook Page Photo (3 โพสต์/วัน)
 // - Slots 4-5: Instagram Single Photo (2 โพสต์/วัน)
 // - Slots 6-8: Instagram Carousel ปัดซ้าย 3 รูป (รวมเป็น 1 โพสต์/วัน)
-// - Slots 9-11: Instagram Reels + Crosspost Facebook Page Reels (3 คลิป/วัน)
-// * Slots 12-15 (TikTok) ระบบจะไม่แตะ เพื่อให้โพสต์มือและใส่เพลงฮิตได้เอง
+// - Slots 9-11: Reels ลงทั้ง Instagram Reels + Facebook Page Reels ทุกคลิป (คลิปเดียวกันลง 2 แพลตฟอร์ม)
+// * Slots 12-15 (TikTok) ระบบจะไม่แตะ เพื่อให้โพสต์มือและเลือกเพลงฮิตได้เอง
 // =========================================================
 const BATCH_SLOTS = {
-  morning: [1, 4, 9],         // 07:30 น. -> FB #1, IG เดี่ยว #1, Reel #1
+  morning: [1, 4, 9],         // 07:30 น. -> FB #1, IG เดี่ยว #1, Reel #1 (ลงทั้ง IG + FB)
   noon: [2, 6, 7, 8],         // 12:00 น. -> FB #2, IG ปัดซ้าย 3 รูป
-  evening: [5, 10],           // 18:00 น. -> IG เดี่ยว #2, Reel #2
-  night: [3, 11],             // 20:30 น. -> FB #3, Reel #3
+  evening: [5, 10],           // 18:00 น. -> IG เดี่ยว #2, Reel #2 (ลงทั้ง IG + FB)
+  night: [3, 11],             // 20:30 น. -> FB #3, Reel #3 (ลงทั้ง IG + FB)
   all: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   test_fb_1: [1],
   test_ig_4: [4],
   test_carousel: [6, 7, 8],
-  test_reel_9: [9]
+  test_reel_9: [9],
+  // โหมดซ่อมย้อนหลัง: ส่งคลิป Reels เฉพาะฝั่ง Facebook Page Reels (ไม่ซ้ำ IG)
+  repost_fb_reel_9: [9],
+  repost_fb_reel_10: [10],
+  repost_fb_reels_all: [9, 10, 11]
 };
+
+const FB_ONLY_REPOST_BATCHES = new Set([
+  'repost_fb_reel_9',
+  'repost_fb_reel_10',
+  'repost_fb_reels_all'
+]);
 
 const FB_SLOTS = new Set([1, 2, 3]);
 const IG_SINGLE_SLOTS = new Set([4, 5]);
@@ -314,11 +325,11 @@ async function publishInstagramReel(drop, videoUrl) {
   });
 }
 
-// 4B) Facebook Page Reels (Hosted URL 3-Step Upload)
+// 4B) Facebook Page Reels (Direct Binary Upload with hosted file_url fallback)
 async function publishFacebookReel(drop, videoUrl) {
   const description = buildCaption(drop);
   if (DRY_RUN) {
-    console.log(`🧪 [DRY_RUN] Would crosspost FB Reel Slot ${drop.slot_number}: ${videoUrl}`);
+    console.log(`🧪 [DRY_RUN] Would post FB Page Reel Slot ${drop.slot_number}: ${videoUrl}`);
     return { id: 'dry-run-fb-reel' };
   }
 
@@ -332,35 +343,75 @@ async function publishFacebookReel(drop, videoUrl) {
     throw new Error(`FB Reel start session missing video_id/upload_url: ${JSON.stringify(startRes)}`);
   }
 
-  // Step 2: Upload via hosted Supabase public URL
-  const upRes = await fetch(uploadUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: `OAuth ${META_PAGE_ACCESS_TOKEN}`,
-      file_url: videoUrl
-    },
-    signal: AbortSignal.timeout(90000)
-  });
-  const upText = await upRes.text();
-  let upData;
+  // Step 2: Download MP4 bytes and upload directly to rupload.facebook.com (most reliable)
+  let uploaded = false;
   try {
-    upData = JSON.parse(upText);
-  } catch {
-    upData = { raw: upText };
-  }
-  if (!upRes.ok || upData?.error || upData?.success === false) {
-    throw new Error(`FB Reel hosted upload failed HTTP ${upRes.status}: ${upText.slice(0, 260)}`);
+    const dlRes = await fetch(videoUrl, { signal: AbortSignal.timeout(60000) });
+    if (!dlRes.ok) throw new Error(`Download MP4 HTTP ${dlRes.status}`);
+    const videoBuf = Buffer.from(await dlRes.arrayBuffer());
+    console.log(`   ⬆️ Uploading FB Reel Slot ${drop.slot_number} binary (${(videoBuf.length / 1048576).toFixed(2)} MB)...`);
+
+    const upRes = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `OAuth ${META_PAGE_ACCESS_TOKEN}`,
+        offset: '0',
+        file_size: String(videoBuf.length),
+        'Content-Type': 'application/octet-stream'
+      },
+      body: videoBuf,
+      signal: AbortSignal.timeout(120000)
+    });
+    const upText = await upRes.text();
+    let upData;
+    try { upData = JSON.parse(upText); } catch { upData = { raw: upText }; }
+    if (!upRes.ok || upData?.error || upData?.success === false) {
+      throw new Error(`Binary upload HTTP ${upRes.status}: ${upText.slice(0, 240)}`);
+    }
+    uploaded = true;
+  } catch (binErr) {
+    console.warn(`   ⚠️ Binary upload failed (${binErr.message}), falling back to hosted file_url...`);
   }
 
-  // Step 3: Finish & publish
-  await sleep(3000);
-  const finishRes = await graphRequest(`${META_PAGE_ID}/video_reels`, 'POST', {
-    upload_phase: 'finish',
-    video_id: videoId,
-    video_state: 'PUBLISHED',
-    description
-  });
-  return { id: videoId, ...finishRes };
+  // Fallback Step 2B: Hosted URL upload if binary transfer failed
+  if (!uploaded) {
+    const upRes = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `OAuth ${META_PAGE_ACCESS_TOKEN}`,
+        file_url: videoUrl
+      },
+      signal: AbortSignal.timeout(90000)
+    });
+    const upText = await upRes.text();
+    let upData;
+    try { upData = JSON.parse(upText); } catch { upData = { raw: upText }; }
+    if (!upRes.ok || upData?.error || upData?.success === false) {
+      throw new Error(`FB Reel hosted upload failed HTTP ${upRes.status}: ${upText.slice(0, 260)}`);
+    }
+  }
+
+  // Step 3: Finish & publish (with 1 retry if Meta is still finalizing upload)
+  await sleep(4000);
+  let lastFinishErr = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const finishRes = await graphRequest(`${META_PAGE_ID}/video_reels`, 'POST', {
+        upload_phase: 'finish',
+        video_id: videoId,
+        video_state: 'PUBLISHED',
+        description
+      });
+      return { id: videoId, ...finishRes };
+    } catch (err) {
+      lastFinishErr = err;
+      if (attempt < 2) {
+        console.log(`   ⏳ Retrying FB Reel finish phase in 6s... (${err.message.slice(0, 120)})`);
+        await sleep(6000);
+      }
+    }
+  }
+  throw lastFinishErr;
 }
 
 async function main() {
@@ -368,12 +419,40 @@ async function main() {
 
   const targetDate = POST_DATE || getBangkokDateString(0);
   const targetSlots = BATCH_SLOTS[POST_BATCH] || BATCH_SLOTS.all;
+  const isFbReelRepostMode = FB_ONLY_REPOST_BATCHES.has(POST_BATCH);
 
-  console.log(`🚀 Dear Life Auto-Post | Date=${targetDate} | Batch=${POST_BATCH} | Slots=[${targetSlots.join(',')}] | Graph=${META_GRAPH_VERSION} | CrosspostFBReels=${CROSSPOST_REELS_TO_FB} | DryRun=${DRY_RUN}`);
+  console.log(`🚀 Dear Life Auto-Post | Date=${targetDate} | Batch=${POST_BATCH} | Slots=[${targetSlots.join(',')}] | Graph=${META_GRAPH_VERSION} | DualReels(IG+FB)=${CROSSPOST_REELS_TO_FB} | DryRun=${DRY_RUN}`);
 
   const drops = await fetchTargetDrops(targetDate, targetSlots);
-  const readyDrops = drops.filter((d) => d.status === 'ready');
 
+  // Special mode: Repost Reels ONLY to Facebook Page (for clips already posted to IG)
+  if (isFbReelRepostMode) {
+    if (drops.length === 0) {
+      console.log(`✅ No Reels found for ${targetDate} in slots [${targetSlots.join(',')}].`);
+      return;
+    }
+    let fbOk = 0;
+    let fbFail = 0;
+    for (const drop of drops) {
+      try {
+        const videoUrl = resolveReelVideoUrl(drop);
+        await verifyPublicMediaUrl(videoUrl, `FB Reel Repost Slot ${drop.slot_number}`);
+        console.log(`📘 Reposting FB Page Reel ONLY — Slot ${drop.slot_number}: ${drop.title || ''}`);
+        const fbRes = await publishFacebookReel(drop, videoUrl);
+        fbOk++;
+        console.log(`✅ FB Page Reel Slot ${drop.slot_number} published! (id=${fbRes.id})`);
+        await sleep(5000);
+      } catch (err) {
+        fbFail++;
+        console.error(`❌ FB Page Reel Repost Slot ${drop.slot_number} failed:`, err.message);
+      }
+    }
+    console.log(`🎉 FB-Only Reels Repost finished! FB_Success=${fbOk}, FB_Failed=${fbFail}`);
+    if (fbFail > 0) process.exit(1);
+    return;
+  }
+
+  const readyDrops = drops.filter((d) => d.status === 'ready');
   if (readyDrops.length === 0) {
     console.log(`✅ No pending 'ready' items for ${targetDate} in batch '${POST_BATCH}'. Nothing to post.`);
     return;
@@ -438,7 +517,7 @@ async function main() {
     }
   }
 
-  // --- D) Reels Videos (Slots 9-11: IG Reels + optional FB Page Reels) ---
+  // --- D) Dual Reels Videos (Slots 9-11: SAME clip posted to BOTH IG Reels AND FB Page Reels) ---
   for (const slot of targetSlots.filter((s) => REEL_SLOTS.has(s))) {
     const drop = bySlot.get(slot);
     if (!drop) continue;
@@ -446,22 +525,29 @@ async function main() {
       const videoUrl = resolveReelVideoUrl(drop);
       await verifyPublicMediaUrl(videoUrl, `Reel MP4 Slot ${slot}`);
 
-      console.log(`🎬 Posting IG Reel Slot ${slot}: ${drop.title || ''}`);
+      console.log(`🎬 [1/2] Posting IG Reel Slot ${slot}: ${drop.title || ''}`);
       const igRes = await publishInstagramReel(drop, videoUrl);
-      console.log(`✅ IG Reel Slot ${slot} published! (id=${igRes.id})`);
+      console.log(`✅ [1/2] IG Reel Slot ${slot} published! (id=${igRes.id})`);
 
+      let fbSucceeded = !CROSSPOST_REELS_TO_FB;
       if (CROSSPOST_REELS_TO_FB) {
         try {
-          console.log(`📘 Crossposting FB Page Reel Slot ${slot}...`);
+          console.log(`📘 [2/2] Posting SAME clip to FB Page Reel Slot ${slot}...`);
           const fbRes = await publishFacebookReel(drop, videoUrl);
-          console.log(`✅ FB Page Reel Slot ${slot} published! (id=${fbRes.id})`);
+          console.log(`✅ [2/2] FB Page Reel Slot ${slot} published! (id=${fbRes.id})`);
+          fbSucceeded = true;
         } catch (fbErr) {
-          console.warn(`⚠️ IG Reel Slot ${slot} succeeded, but FB Reel crosspost failed: ${fbErr.message}`);
+          failCount++;
+          console.error(`❌ [2/2] FB Page Reel Slot ${slot} FAILED (IG succeeded): ${fbErr.message}`);
+          console.error(`   👉 Tip: Run batch 'repost_fb_reel_${slot}' to retry ONLY Facebook Page Reel without duplicating IG.`);
         }
       }
 
+      // Mark posted once IG succeeded so scheduled retries never duplicate IG
       await markDropsPosted([drop]);
-      successCount++;
+      if (fbSucceeded) {
+        successCount++;
+      }
       await sleep(6000);
     } catch (err) {
       failCount++;
@@ -470,7 +556,7 @@ async function main() {
   }
 
   console.log(`🎉 Auto-Post finished! Success=${successCount}, Failed=${failCount}`);
-  if (successCount === 0 && failCount > 0) {
+  if (failCount > 0) {
     process.exit(1);
   }
 }

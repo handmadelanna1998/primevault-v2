@@ -1,46 +1,44 @@
-name: Dear Life Auto-Post (FB + IG + Reels)
+name: Dear Life Auto-Post (FB + IG + Dual Reels)
 
 on:
   schedule:
     # เวลาไทย (UTC+7):
-    # รอบเช้า 07:30 น. (00:30 UTC) -> FB #1, IG เดี่ยว #1, Reel #1
+    # รอบเช้า 07:30 น. (00:30 UTC) -> FB รูป #1 + IG เดี่ยว #1 + Reel #1 (ลงทั้ง IG และ FB)
     - cron: '30 0 * * *'
-    # รอบเที่ยง 12:00 น. (05:00 UTC) -> FB #2, IG ปัดซ้าย 3 รูป
+    # รอบเที่ยง 12:00 น. (05:00 UTC) -> FB รูป #2 + IG ปัดซ้าย 3 รูป
     - cron: '0 5 * * *'
-    # รอบเย็น 18:00 น. (11:00 UTC) -> IG เดี่ยว #2, Reel #2
+    # รอบเย็น 18:00 น. (11:00 UTC) -> IG เดี่ยว #2 + Reel #2 (ลงทั้ง IG และ FB)
     - cron: '0 11 * * *'
-    # รอบค่ำ 20:30 น. (13:30 UTC) -> FB #3, Reel #3
+    # รอบค่ำ 20:30 น. (13:30 UTC) -> FB รูป #3 + Reel #3 (ลงทั้ง IG และ FB)
     - cron: '30 13 * * *'
 
   workflow_dispatch:
     inputs:
       batch:
-        description: 'เลือกรอบที่ต้องการโพสต์ (แนะนำเริ่มเทสต์ด้วย test_fb_1 ก่อน)'
+        description: 'เลือกรอบที่ต้องการโพสต์ (ทุกคลิป Reels จะลงให้ทั้ง IG และ FB พร้อมกันเสมอ)'
         required: true
-        default: 'test_fb_1'
+        default: 'repost_fb_reel_9'
         type: choice
         options:
-          - test_fb_1
-          - test_ig_4
-          - test_carousel
-          - test_reel_9
+          - repost_fb_reel_9
+          - repost_fb_reel_10
+          - repost_fb_reels_all
           - morning
           - noon
           - evening
           - night
           - all
-      crosspost_fb_reels:
-        description: 'โพสต์คลิป Reels ลงเพจ Facebook พร้อมกับ IG ด้วย'
-        required: false
-        default: true
-        type: boolean
+          - test_fb_1
+          - test_ig_4
+          - test_carousel
+          - test_reel_9
       dry_run:
-        description: 'โหมดทดลอง (ตรวจไฟล์และเชื่อมต่อ โดยยังไม่โพสต์จริง)'
+        description: 'โหมดทดลอง (ตรวจไฟล์โดยยังไม่โพสต์จริง)'
         required: false
         default: false
         type: boolean
       post_date:
-        description: 'ระบุวันที่ต้องการโพสต์ (YYYY-MM-DD) เว้นว่างไว้เพื่อใช้วันนี้ตามเวลาไทย'
+        description: 'ระบุวันที่ (YYYY-MM-DD) เว้นว่างเพื่อใช้วันนี้ตามเวลาไทย'
         required: false
         default: ''
         type: string
@@ -68,7 +66,6 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "batch=${{ inputs.batch }}" >> "$GITHUB_OUTPUT"
-            echo "crosspost=${{ inputs.crosspost_fb_reels }}" >> "$GITHUB_OUTPUT"
             echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
             echo "post_date=${{ inputs.post_date }}" >> "$GITHUB_OUTPUT"
           else
@@ -80,7 +77,6 @@ jobs:
               *)             BATCH="all" ;;
             esac
             echo "batch=$BATCH" >> "$GITHUB_OUTPUT"
-            echo "crosspost=true" >> "$GITHUB_OUTPUT"
             echo "dry_run=false" >> "$GITHUB_OUTPUT"
             echo "post_date=" >> "$GITHUB_OUTPUT"
           fi
@@ -95,7 +91,7 @@ jobs:
           META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
           META_GRAPH_VERSION: 'v27.0'
           POST_BATCH: ${{ steps.pick_batch.outputs.batch }}
-          CROSSPOST_REELS_TO_FB: ${{ steps.pick_batch.outputs.crosspost }}
+          CROSSPOST_REELS_TO_FB: 'true'
           DRY_RUN: ${{ steps.pick_batch.outputs.dry_run }}
           POST_DATE: ${{ steps.pick_batch.outputs.post_date }}
         run: node auto-post.mjs
