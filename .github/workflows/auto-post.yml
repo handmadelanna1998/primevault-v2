@@ -1,37 +1,55 @@
-name: Dear Life Auto-Post (FB + IG + Dual Reels)
+name: Dear Life Auto-Post (FB + IG + Reels)
+
+# =========================================================================
+# ปรับความถี่ฝั่ง Instagram ได้ที่นี่บรรทัดเดียว (ฝั่ง Facebook ลงครบ 100% ทุกโหมด)
+# - 'warmup' : 2 โพสต์/วันบน IG (เที่ยง ปัดซ้าย 3 รูป + เย็น Reel #2) <-- แนะนำ 2-3 อาทิตย์แรก
+# - 'growth' : 3-4 โพสต์/วันบน IG (เช้า Reel #1 + เที่ยง ปัดซ้าย 3 รูป + เย็น Reel #2 + ค่ำ Reel #3)
+# - 'full'   : 5-6 โพสต์/วันบน IG (ครบทุกสล็อต รวมรูปเดี่ยว IG 4-5)
+# =========================================================================
+env:
+  DEFAULT_IG_MODE: 'warmup'
 
 on:
   schedule:
     # เวลาไทย (UTC+7):
-    # รอบเช้า 07:30 น. (00:30 UTC) -> FB รูป #1 + IG เดี่ยว #1 + Reel #1 (ลงทั้ง IG และ FB)
+    # รอบเช้า 07:30 น. (00:30 UTC) -> FB รูป #1 + FB Reel #1 (+ IG Reel #1 ในโหมด growth/full)
     - cron: '30 0 * * *'
     # รอบเที่ยง 12:00 น. (05:00 UTC) -> FB รูป #2 + IG ปัดซ้าย 3 รูป
     - cron: '0 5 * * *'
-    # รอบเย็น 18:00 น. (11:00 UTC) -> IG เดี่ยว #2 + Reel #2 (ลงทั้ง IG และ FB)
+    # รอบเย็น 18:00 น. (11:00 UTC) -> IG Reel #2 + FB Reel #2 (+ IG เดี่ยว #2 ในโหมด full)
     - cron: '0 11 * * *'
-    # รอบค่ำ 20:30 น. (13:30 UTC) -> FB รูป #3 + Reel #3 (ลงทั้ง IG และ FB)
+    # รอบค่ำ 20:30 น. (13:30 UTC) -> FB รูป #3 + FB Reel #3 (+ IG Reel #3 ในโหมด growth/full)
     - cron: '30 13 * * *'
 
   workflow_dispatch:
     inputs:
       batch:
-        description: 'เลือกรอบที่ต้องการโพสต์ (ทุกคลิป Reels จะลงให้ทั้ง IG และ FB พร้อมกันเสมอ)'
+        description: 'เลือกรอบที่ต้องการโพสต์'
         required: true
-        default: 'repost_fb_reel_9'
+        default: 'all'
         type: choice
         options:
-          - repost_fb_reel_9
-          - repost_fb_reel_10
-          - repost_fb_reels_all
+          - all
           - morning
           - noon
           - evening
           - night
-          - all
           - test_fb_1
           - test_ig_4
           - test_carousel
           - test_reel_9
+          - repost_fb_reel_9
+          - repost_fb_reel_10
+          - repost_fb_reels_all
+      ig_mode:
+        description: 'โหมดความถี่ฝั่ง IG (warmup=2/วัน, growth=3-4/วัน, full=ครบทุกสล็อต)'
+        required: false
+        default: 'warmup'
+        type: choice
+        options:
+          - warmup
+          - growth
+          - full
       dry_run:
         description: 'โหมดทดลอง (ตรวจไฟล์โดยยังไม่โพสต์จริง)'
         required: false
@@ -61,11 +79,12 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Determine batch for scheduled run
+      - name: Determine batch and IG mode
         id: pick_batch
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "batch=${{ inputs.batch }}" >> "$GITHUB_OUTPUT"
+            echo "ig_mode=${{ inputs.ig_mode }}" >> "$GITHUB_OUTPUT"
             echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
             echo "post_date=${{ inputs.post_date }}" >> "$GITHUB_OUTPUT"
           else
@@ -77,6 +96,7 @@ jobs:
               *)             BATCH="all" ;;
             esac
             echo "batch=$BATCH" >> "$GITHUB_OUTPUT"
+            echo "ig_mode=${{ env.DEFAULT_IG_MODE }}" >> "$GITHUB_OUTPUT"
             echo "dry_run=false" >> "$GITHUB_OUTPUT"
             echo "post_date=" >> "$GITHUB_OUTPUT"
           fi
@@ -91,6 +111,7 @@ jobs:
           META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
           META_GRAPH_VERSION: 'v27.0'
           POST_BATCH: ${{ steps.pick_batch.outputs.batch }}
+          IG_MODE: ${{ steps.pick_batch.outputs.ig_mode }}
           CROSSPOST_REELS_TO_FB: 'true'
           DRY_RUN: ${{ steps.pick_batch.outputs.dry_run }}
           POST_DATE: ${{ steps.pick_batch.outputs.post_date }}

@@ -1,6 +1,6 @@
-// Dear Life Studio — Automated Publisher (Facebook Page + Instagram + Dual Reels)
+// Dear Life Studio — Automated Publisher (Facebook Page + Instagram + Reels)
 // Zero-dependency Node.js 20 ESM script (runs in seconds on GitHub Actions, 0 Netlify credits)
-// Every Reel clip (Slots 9-11) is ALWAYS published to BOTH Instagram Reels AND Facebook Page Reels.
+// Supports IG_MODE ('warmup' | 'growth' | 'full') to scale IG frequency cleanly while keeping FB at 100%.
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -13,22 +13,37 @@ const POST_BATCH = (process.env.POST_BATCH || 'all').trim().toLowerCase();
 const POST_DATE = (process.env.POST_DATE || '').trim();
 const DRY_RUN = String(process.env.DRY_RUN || 'false').toLowerCase() === 'true';
 const CROSSPOST_REELS_TO_FB = String(process.env.CROSSPOST_REELS_TO_FB || 'true').toLowerCase() !== 'false';
+const IG_MODE = (process.env.IG_MODE || 'warmup').trim().toLowerCase();
 
 const GRAPH_BASE = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
 
 // =========================================================
+// โหมดควบคุมความถี่ฝั่ง Instagram (ฝั่ง Facebook ลงครบ 100% ทุกโหมด)
+// - warmup : 2 โพสต์/วันบน IG -> เที่ยง ปัดซ้าย 3 รูป (6-8) + เย็น Reel #2 (10)
+//            (เหมาะสำหรับช่วงปั้นช่อง 2-3 อาทิตย์แรก ไม่ให้โดนลดการมองเห็น)
+// - growth : 3-4 โพสต์/วันบน IG -> เช้า Reel #1 (9) + เที่ยง ปัดซ้าย 3 รูป (6-8)
+//            + เย็น Reel #2 (10) + ค่ำ Reel #3 (11) (รอบละ 1 โพสต์ ไม่ทับกัน)
+// - full   : 5-6 โพสต์/วันบน IG -> ครบทุกสล็อต รวมรูปเดี่ยว IG (4, 5)
+// =========================================================
+const IG_ALLOWED_SLOTS_BY_MODE = {
+  warmup: new Set([6, 7, 8, 10]),
+  growth: new Set([6, 7, 8, 9, 10, 11]),
+  full: new Set([4, 5, 6, 7, 8, 9, 10, 11])
+};
+
+// =========================================================
 // ตารางเวลาโพสต์อัตโนมัติ (เวลาไทย UTC+7)
-// - Slots 1-3: Facebook Page Photo (3 โพสต์/วัน)
-// - Slots 4-5: Instagram Single Photo (2 โพสต์/วัน)
-// - Slots 6-8: Instagram Carousel ปัดซ้าย 3 รูป (รวมเป็น 1 โพสต์/วัน)
-// - Slots 9-11: Reels ลงทั้ง Instagram Reels + Facebook Page Reels ทุกคลิป (คลิปเดียวกันลง 2 แพลตฟอร์ม)
+// - Slots 1-3: Facebook Page Photo (3 โพสต์/วัน — ลงครบทุกโหมด)
+// - Slots 4-5: Instagram Single Photo (ลงเฉพาะโหมด full)
+// - Slots 6-8: Instagram Carousel ปัดซ้าย 3 รูป (1 โพสต์/วัน — ลงทุกโหมด)
+// - Slots 9-11: Reels (FB Reels ลงครบทุกคลิปทุกโหมด / IG Reels ลงตาม IG_MODE)
 // * Slots 12-15 (TikTok) ระบบจะไม่แตะ เพื่อให้โพสต์มือและเลือกเพลงฮิตได้เอง
 // =========================================================
 const BATCH_SLOTS = {
-  morning: [1, 4, 9],         // 07:30 น. -> FB #1, IG เดี่ยว #1, Reel #1 (ลงทั้ง IG + FB)
+  morning: [1, 4, 9],         // 07:30 น. -> FB #1, (IG #1 ตามโหมด), Reel #1 (FB เสมอ / IG ตามโหมด)
   noon: [2, 6, 7, 8],         // 12:00 น. -> FB #2, IG ปัดซ้าย 3 รูป
-  evening: [5, 10],           // 18:00 น. -> IG เดี่ยว #2, Reel #2 (ลงทั้ง IG + FB)
-  night: [3, 11],             // 20:30 น. -> FB #3, Reel #3 (ลงทั้ง IG + FB)
+  evening: [5, 10],           // 18:00 น. -> (IG #2 ตามโหมด), Reel #2 (ลงทั้ง IG + FB ทุกโหมด)
+  night: [3, 11],             // 20:30 น. -> FB #3, Reel #3 (FB เสมอ / IG ตามโหมด)
   all: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   test_fb_1: [1],
   test_ig_4: [4],
@@ -420,8 +435,12 @@ async function main() {
   const targetDate = POST_DATE || getBangkokDateString(0);
   const targetSlots = BATCH_SLOTS[POST_BATCH] || BATCH_SLOTS.all;
   const isFbReelRepostMode = FB_ONLY_REPOST_BATCHES.has(POST_BATCH);
+  const isExplicitTestBatch = POST_BATCH.startsWith('test_');
+  const activeIgMode = IG_ALLOWED_SLOTS_BY_MODE[IG_MODE] ? IG_MODE : 'warmup';
+  const igAllowedSlots = IG_ALLOWED_SLOTS_BY_MODE[activeIgMode];
+  const isSlotAllowedOnIg = (slot) => isExplicitTestBatch || igAllowedSlots.has(slot);
 
-  console.log(`🚀 Dear Life Auto-Post | Date=${targetDate} | Batch=${POST_BATCH} | Slots=[${targetSlots.join(',')}] | Graph=${META_GRAPH_VERSION} | DualReels(IG+FB)=${CROSSPOST_REELS_TO_FB} | DryRun=${DRY_RUN}`);
+  console.log(`🚀 Dear Life Auto-Post | Date=${targetDate} | Batch=${POST_BATCH} | IG_MODE=${activeIgMode} | Slots=[${targetSlots.join(',')}] | Graph=${META_GRAPH_VERSION} | DryRun=${DRY_RUN}`);
 
   const drops = await fetchTargetDrops(targetDate, targetSlots);
 
@@ -462,7 +481,7 @@ async function main() {
   let successCount = 0;
   let failCount = 0;
 
-  // --- A) Facebook Photo Posts (Slots 1-3) ---
+  // --- A) Facebook Photo Posts (Slots 1-3 — ALWAYS active in all IG modes) ---
   for (const slot of targetSlots.filter((s) => FB_SLOTS.has(s))) {
     const drop = bySlot.get(slot);
     if (!drop) continue;
@@ -479,10 +498,14 @@ async function main() {
     }
   }
 
-  // --- B) Instagram Single Photos (Slots 4-5) ---
+  // --- B) Instagram Single Photos (Slots 4-5 — active in 'full' mode or explicit test) ---
   for (const slot of targetSlots.filter((s) => IG_SINGLE_SLOTS.has(s))) {
     const drop = bySlot.get(slot);
     if (!drop) continue;
+    if (!isSlotAllowedOnIg(slot)) {
+      console.log(`⏭️ Skipping IG Single Photo Slot ${slot} (IG_MODE=${activeIgMode} — ลดความถี่ฝั่ง IG ช่วงปั้นช่อง)`);
+      continue;
+    }
     try {
       console.log(`📸 Posting IG Single Photo Slot ${slot}: ${drop.title || ''}`);
       const res = await publishInstagramSinglePhoto(drop);
@@ -501,51 +524,69 @@ async function main() {
   if (wantsCarousel) {
     const carouselSlides = IG_CAROUSEL_SLOTS.map((s) => bySlot.get(s)).filter(Boolean);
     if (carouselSlides.length >= 2) {
-      try {
-        console.log(`🎠 Posting IG Carousel (${carouselSlides.length} slides: slots ${carouselSlides.map((s) => s.slot_number).join(', ')})`);
-        const res = await publishInstagramCarousel(carouselSlides);
-        await markDropsPosted(carouselSlides);
-        successCount++;
-        console.log(`✅ IG Carousel published! (id=${res.id})`);
-        await sleep(5000);
-      } catch (err) {
-        failCount++;
-        console.error(`❌ IG Carousel failed:`, err.message);
+      if (!isSlotAllowedOnIg(carouselSlides[0].slot_number)) {
+        console.log(`⏭️ Skipping IG Carousel (IG_MODE=${activeIgMode})`);
+      } else {
+        try {
+          console.log(`🎠 Posting IG Carousel (${carouselSlides.length} slides: slots ${carouselSlides.map((s) => s.slot_number).join(', ')})`);
+          const res = await publishInstagramCarousel(carouselSlides);
+          await markDropsPosted(carouselSlides);
+          successCount++;
+          console.log(`✅ IG Carousel published! (id=${res.id})`);
+          await sleep(5000);
+        } catch (err) {
+          failCount++;
+          console.error(`❌ IG Carousel failed:`, err.message);
+        }
       }
     } else if (carouselSlides.length === 1) {
       console.warn(`⚠️ Only 1 ready slide found for IG Carousel (Slot ${carouselSlides[0].slot_number}); skipping carousel to avoid incomplete post.`);
     }
   }
 
-  // --- D) Dual Reels Videos (Slots 9-11: SAME clip posted to BOTH IG Reels AND FB Page Reels) ---
+  // --- D) Reels Videos (Slots 9-11: FB Reels ALWAYS active / IG Reels scaled by IG_MODE) ---
   for (const slot of targetSlots.filter((s) => REEL_SLOTS.has(s))) {
     const drop = bySlot.get(slot);
     if (!drop) continue;
+
+    const postToIg = isSlotAllowedOnIg(slot);
+    const postToFb = CROSSPOST_REELS_TO_FB;
+    if (!postToIg && !postToFb) continue;
+
     try {
       const videoUrl = resolveReelVideoUrl(drop);
       await verifyPublicMediaUrl(videoUrl, `Reel MP4 Slot ${slot}`);
 
-      console.log(`🎬 [1/2] Posting IG Reel Slot ${slot}: ${drop.title || ''}`);
-      const igRes = await publishInstagramReel(drop, videoUrl);
-      console.log(`✅ [1/2] IG Reel Slot ${slot} published! (id=${igRes.id})`);
+      let igSucceeded = !postToIg;
+      if (postToIg) {
+        console.log(`🎬 [IG Reel] Posting IG Reel Slot ${slot}: ${drop.title || ''}`);
+        const igRes = await publishInstagramReel(drop, videoUrl);
+        console.log(`✅ [IG Reel] Slot ${slot} published! (id=${igRes.id})`);
+        igSucceeded = true;
+      } else {
+        console.log(`⏭️ [IG Reel] Skipping IG Reel Slot ${slot} (IG_MODE=${activeIgMode} — ลงเฉพาะ FB Page Reels เพื่อไม่ให้ IG ถี่เกินไป)`);
+      }
 
-      let fbSucceeded = !CROSSPOST_REELS_TO_FB;
-      if (CROSSPOST_REELS_TO_FB) {
+      let fbSucceeded = !postToFb;
+      if (postToFb) {
         try {
-          console.log(`📘 [2/2] Posting SAME clip to FB Page Reel Slot ${slot}...`);
+          console.log(`📘 [FB Reel] Posting FB Page Reel Slot ${slot}: ${drop.title || ''}`);
           const fbRes = await publishFacebookReel(drop, videoUrl);
-          console.log(`✅ [2/2] FB Page Reel Slot ${slot} published! (id=${fbRes.id})`);
+          console.log(`✅ [FB Reel] Slot ${slot} published! (id=${fbRes.id})`);
           fbSucceeded = true;
         } catch (fbErr) {
           failCount++;
-          console.error(`❌ [2/2] FB Page Reel Slot ${slot} FAILED (IG succeeded): ${fbErr.message}`);
-          console.error(`   👉 Tip: Run batch 'repost_fb_reel_${slot}' to retry ONLY Facebook Page Reel without duplicating IG.`);
+          console.error(`❌ [FB Reel] Slot ${slot} FAILED: ${fbErr.message}`);
+          if (postToIg && igSucceeded) {
+            console.error(`   👉 Tip: Run batch 'repost_fb_reel_${slot}' to retry ONLY Facebook Page Reel without duplicating IG.`);
+          }
         }
       }
 
-      // Mark posted once IG succeeded so scheduled retries never duplicate IG
-      await markDropsPosted([drop]);
-      if (fbSucceeded) {
+      if ((postToIg && igSucceeded) || (postToFb && fbSucceeded)) {
+        await markDropsPosted([drop]);
+      }
+      if (igSucceeded && fbSucceeded) {
         successCount++;
       }
       await sleep(6000);
@@ -555,7 +596,7 @@ async function main() {
     }
   }
 
-  console.log(`🎉 Auto-Post finished! Success=${successCount}, Failed=${failCount}`);
+  console.log(`🎉 Auto-Post finished! Mode=${activeIgMode} | Success=${successCount}, Failed=${failCount}`);
   if (failCount > 0) {
     process.exit(1);
   }
