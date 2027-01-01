@@ -50,11 +50,11 @@ const REEL_AUDIO_PLAN = ['voiceover-male', 'voiceover-female', 'voiceover-male']
 const REEL_DURATION_SEC = 15;
 const REEL_FPS = 24;
 
-// โควต้าความยาวบทความ 3 ระดับต่อวัน (สั้น - กลาง - ยาว สลับกัน 1 บทความต่อ 1 คลิป)
+// โควต้าความยาวบทความ 3 ระดับต่อวัน (กระชับ อ่านสบายตาบนมือถือ ฟอนต์ใหญ่ชัด)
 const REEL_LENGTH_TIERS = [
-  { id: 'short',  label: 'บทความสั้นกระชับ',  targetSec: 15, wordGuide: '30-45 คำ (3-4 ประโยคต่อเนื่องเป็น 1 ย่อหน้ากระชับ)' },
-  { id: 'medium', label: 'บทความขนาดกลาง',   targetSec: 18, wordGuide: '55-80 คำ (4-6 ประโยค แบ่งเป็น 2 ย่อหน้าสั้น-กลาง)' },
-  { id: 'long',   label: 'บทความยาวละเมียด',  targetSec: 20, wordGuide: '80-115 คำ (6-8 ประโยค สั้น-ยาวสลับจังหวะ แบ่ง 2 ย่อหน้าอ่านเพลิน)' }
+  { id: 'short',  label: 'บทความสั้นกระชับ',  targetSec: 15, wordGuide: '26-40 คำ (2-3 ประโยคสั้นคม เป็น 1 ย่อหน้ากระชับ)' },
+  { id: 'medium', label: 'บทความขนาดกลาง',   targetSec: 18, wordGuide: '45-65 คำ (4-5 ประโยค แบ่งเป็น 2 ย่อหน้าสั้นๆ อ่านเพลิน)' },
+  { id: 'long',   label: 'บทความยาวละเมียด',  targetSec: 20, wordGuide: '65-90 คำ (5-7 ประโยค สั้น-ยาวสลับจังหวะ แบ่ง 2 ย่อหน้าไม่ยืดเยื้อ)' }
 ];
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -184,12 +184,13 @@ const SCENIC_POOLS = {
 };
 const ALL_SCENIC_IDS = [...SCENIC_POOLS.nature, ...SCENIC_POOLS.sky_sea, ...SCENIC_POOLS.quiet_mood];
 
+// โทนฟิล์มซิกเนเจอร์ของ Dear Life (คุมโทนอุ่น-มืดนุ่ม + ขาวครีม/ทองอำพัน ให้หน้าฟีดเป็นทีมเดียวกัน)
 const IG_FILM_GRADES = [
-  { id: 'sunset-amber',  filter: 'contrast(1.06) saturate(1.18) sepia(0.24) brightness(0.88)', ffmpegEq: 'eq=brightness=-0.06:contrast=1.08:saturation=1.12,colorbalance=rs=0.06:gs=0.02:bs=-0.06', subtitleColor: '#fff3c4', accent: '#f6d186', bokehColor: '255,212,138', leakColor: '255,148,66', fallbackBg: 'linear-gradient(160deg, #3b2216 0%, #7c4427 55%, #1d120c 100%)' },
-  { id: 'moody-forest',  filter: 'contrast(1.08) saturate(0.84) brightness(0.84) hue-rotate(-6deg)', ffmpegEq: 'eq=brightness=-0.09:contrast=1.10:saturation=0.82,colorbalance=rs=-0.04:gs=0.04:bs=0.02', subtitleColor: '#f5f5f4', accent: '#d6e3db', bokehColor: '220,245,230', leakColor: '245,175,92', fallbackBg: 'linear-gradient(160deg, #10241d 0%, #244034 55%, #0c1713 100%)' },
-  { id: 'sky-pastel',    filter: 'contrast(0.98) saturate(1.08) brightness(0.92)', ffmpegEq: 'eq=brightness=-0.04:contrast=1.02:saturation=1.06,colorbalance=rs=-0.02:gs=0.01:bs=0.05', subtitleColor: '#fff5b8', accent: '#ffe699', bokehColor: '255,244,205', leakColor: '255,186,120', fallbackBg: 'linear-gradient(160deg, #274868 0%, #5b86ad 55%, #1d3247 100%)' },
-  { id: 'warm-kodak',    filter: 'contrast(1.05) saturate(1.12) sepia(0.16) brightness(0.90)', ffmpegEq: 'eq=brightness=-0.07:contrast=1.06:saturation=1.08,colorbalance=rs=0.05:gs=0.02:bs=-0.03', subtitleColor: '#ffffff', accent: '#f3d98b', bokehColor: '255,226,168', leakColor: '255,132,58', fallbackBg: 'linear-gradient(160deg, #2b221a 0%, #5c4632 55%, #191410 100%)' },
-  { id: 'midnight-blue', filter: 'contrast(1.10) saturate(0.88) brightness(0.80) hue-rotate(6deg)', ffmpegEq: 'eq=brightness=-0.10:contrast=1.12:saturation=0.86,colorbalance=rs=-0.05:gs=-0.01:bs=0.08', subtitleColor: '#f8fafc', accent: '#cbd5e1', bokehColor: '198,224,255', leakColor: '242,158,96', fallbackBg: 'linear-gradient(160deg, #0d1b2a 0%, #1b344d 55%, #09121c 100%)' }
+  { id: 'warm-espresso',  filter: 'contrast(1.06) saturate(0.92) sepia(0.22) brightness(0.80)', ffmpegEq: 'eq=brightness=-0.08:contrast=1.08:saturation=0.92,colorbalance=rs=0.05:gs=0.02:bs=-0.05', subtitleColor: '#FAF3E3', accent: '#F2C97D', bokehColor: '255,214,142', leakColor: '224,132,76', fallbackBg: 'linear-gradient(160deg, #241812 0%, #3d281c 55%, #120c09 100%)' },
+  { id: 'amber-dusk',     filter: 'contrast(1.07) saturate(1.04) sepia(0.20) brightness(0.82)', ffmpegEq: 'eq=brightness=-0.07:contrast=1.08:saturation=1.04,colorbalance=rs=0.06:gs=0.02:bs=-0.06', subtitleColor: '#FFF5DD', accent: '#F4CE85', bokehColor: '255,216,146', leakColor: '238,144,72', fallbackBg: 'linear-gradient(160deg, #2d1b14 0%, #5c3422 55%, #170f0b 100%)' },
+  { id: 'moody-pine',     filter: 'contrast(1.08) saturate(0.78) sepia(0.08) brightness(0.78)', ffmpegEq: 'eq=brightness=-0.10:contrast=1.10:saturation=0.78,colorbalance=rs=-0.02:gs=0.03:bs=-0.01', subtitleColor: '#F8F4EC', accent: '#E8C589', bokehColor: '232,238,218', leakColor: '232,168,96', fallbackBg: 'linear-gradient(160deg, #101f1a 0%, #20362d 55%, #0b1411 100%)' },
+  { id: 'velvet-night',   filter: 'contrast(1.10) saturate(0.82) brightness(0.76) hue-rotate(4deg)', ffmpegEq: 'eq=brightness=-0.11:contrast=1.12:saturation=0.82,colorbalance=rs=-0.03:gs=-0.01:bs=0.06', subtitleColor: '#F7F5F0', accent: '#ECC884', bokehColor: '214,226,245', leakColor: '230,152,96', fallbackBg: 'linear-gradient(160deg, #0d1624 0%, #1a2a40 55%, #080e17 100%)' },
+  { id: 'vintage-kodak',  filter: 'contrast(1.05) saturate(0.98) sepia(0.18) brightness(0.82)', ffmpegEq: 'eq=brightness=-0.08:contrast=1.06:saturation=0.98,colorbalance=rs=0.04:gs=0.02:bs=-0.03', subtitleColor: '#FAF5EB', accent: '#F0C87C', bokehColor: '255,222,162', leakColor: '228,136,68', fallbackBg: 'linear-gradient(160deg, #241d17 0%, #48382a 55%, #14100d 100%)' }
 ];
 
 const THEMES = {
@@ -236,13 +237,13 @@ const IG_CAPTION_GUIDES = [
   '【แคปชัน IG เรื่องเล่าขนาดยาว 8-11 บรรทัด / 2-3 ย่อหน้า】เล่าเรื่องสั้นที่สื่อถึงใจความของภาพอย่างลึกซึ้ง แล้วทิ้งประโยคชวนคุยท้ายโพสต์เบา ๆ (ใช้ \\n\\n คั่นย่อหน้า)'
 ];
 
-// 5 ดีไซน์หน้าบทความเคลื่อนไหว (หลากหลายสไตล์ ไม่ซ้ำกันในแต่ละวัน)
+// 5 ดีไซน์หน้าบทความเคลื่อนไหว (ทุกแบบหลบโซนปุ่ม UI ของ IG Reels และนำสูตรคลิป 193 วิวมาใช้)
 const EDITORIAL_REEL_LAYOUTS = [
-  { id: 'editorial-magazine',  label: 'หน้าหนังสือความเรียง',    motion: 'organic-dolly-in',    rackFocusSigma: 3.4 },
-  { id: 'frosted-letter',      label: 'การ์ดจดหมายกระจกฝ้า',     motion: 'gentle-drift-right',  rackFocusSigma: 2.0 },
-  { id: 'cinema-essay',        label: 'สารคดีบทความจอกว้าง',     motion: 'slow-pull-back',      rackFocusSigma: 3.0 },
-  { id: 'minimal-bottom',      label: 'สตอรี่เปิดวิวด้านบน',     motion: 'breathing-handheld',  rackFocusSigma: 1.6 },
-  { id: 'highlight-insight',   label: 'บทความไฮไลต์คำสำคัญ',    motion: 'organic-dolly-in',    rackFocusSigma: 3.2 }
+  { id: 'editorial-center-card', label: 'การ์ดกลางจอหยุดนิ้ว',     motion: 'organic-dolly-in',    rackFocusSigma: 3.0 },
+  { id: 'editorial-magazine',    label: 'หน้าหนังสือความเรียง',    motion: 'organic-dolly-in',    rackFocusSigma: 3.4 },
+  { id: 'frosted-letter',        label: 'การ์ดจดหมายกระจกฝ้า',     motion: 'gentle-drift-right',  rackFocusSigma: 2.2 },
+  { id: 'cinema-essay',          label: 'สารคดีบทความจอกว้าง',     motion: 'slow-pull-back',      rackFocusSigma: 3.0 },
+  { id: 'highlight-insight',     label: 'บทความไฮไลต์คำสำคัญ',    motion: 'breathing-handheld',  rackFocusSigma: 3.2 }
 ];
 
 // 6 แนวการเขียนบทความ (1 บทความต่อเนื่องต่อ 1 คลิป — ไม่ใช่กลอนหรือคำคม 3 ภาพ)
@@ -1588,34 +1589,68 @@ ${avoidList || '(ยังไม่มี)'}
   };
 }
 
+async function generateIgSingleWithGemini(theme, captionGuide, recentSamples, defaultCredit) {
+  const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
+  const prompt = `คุณคือครีเอเตอร์สายงานเขียนมินิมอลบน Instagram ชื่อช่อง "เขียนถึงชีวิต — DEAR LIFE."
+สร้าง "โพสต์ภาพเดี่ยว Instagram (Quote Card)" ที่คนอ่านแล้วหยุดนิ้วและอยากกดแชร์ลง IG Story หรือกดเซฟทันที
+
+หมวดหมู่ของโพสต์นี้: ${theme.label} (${theme.fbPrompt})
+โจทย์แคปชันใต้ภาพ (caption): ${captionGuide}
+
+กฎเหล็กสำหรับ IG โพสต์เดี่ยว:
+1. ข้อความบนภาพ (body) ต้องสั้น คม ลึกซึ้ง **เพียง 2-3 บรรทัด (รวมไม่เกิน 18-24 คำ)** ห้ามเขียนยาวเป็นเรียงความเด็ดขาด ใช้ \\n แบ่งบรรทัดให้จังหวะสวย
+2. เขียนในมุมมองที่คนอยากแชร์แทนความในใจ (เช่น ความสัมพันธ์ที่สบายใจ, การรักตัวเอง, การพักใจจากวันที่เหนื่อย)
+3. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
+${avoidList || '(ยังไม่มี)'}
+4. ห้ามใส่เครดิตหรืออีโมจิใน body
+5. แคปชัน (caption) ให้ขยายความอบอุ่นตามโจทย์ และปิดท้ายด้วยคำชวนเซฟหรือส่งต่อแบบจริงใจไม่ยัดเยียด (เช่น "เซฟไว้เตือนใจในวันที่เหนื่อย 🤎" หรือ "ส่งให้คนที่อยากให้เขาสบายใจนะ")
+6. ตอบกลับเป็น JSON เท่านั้น:
+{
+  "title": "คำโปรยสั้น 3-6 คำสำหรับแสดงรองด้านล่าง (เช่น พื้นที่ปลอดภัยของหัวใจ)",
+  "body": "ข้อความหลักสั้นคม 2-3 บรรทัด ไม่เกิน 24 คำ (คั่นด้วย \\n)",
+  "caption": "แคปชัน IG อบอุ่นพร้อม CTA ปิดท้ายเนียนๆ (ใช้ \\n\\n คั่นย่อหน้า)",
+  "hashtags": "#เขียนถึงชีวิต #DearLife #ข้อคิดชีวิต #ฮีลใจ #ความรู้สึก"
+}`;
+
+  const parsed = await callGeminiRaw(prompt);
+  if (!parsed?.body || typeof parsed.body !== 'string') throw new Error('Invalid IG Single JSON payload');
+  return {
+    title: (parsed.title || '').trim(),
+    body: parsed.body.trim(),
+    caption: (parsed.caption || parsed.body).trim(),
+    hashtags: (parsed.hashtags || '#เขียนถึงชีวิต #DearLife #ข้อคิดชีวิต #ฮีลใจ #ความรู้สึก').trim(),
+    author_credit: defaultCredit
+  };
+}
+
 async function generateIgCarouselWithGemini(theme, recentSamples, defaultCredit, daySeed = 0) {
   const igCapGuide = IG_CAPTION_GUIDES[daySeed % IG_CAPTION_GUIDES.length];
   const avoidList = recentSamples.slice(0, 12).map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join('\n');
-  const prompt = `คุณคือครีเอเตอร์สายงานเขียนและภาพถ่ายฟิล์มบน Instagram ชื่อเพจ "เขียนถึงชีวิต — DEAR LIFE."
-สร้างคอนเทนต์แบบ Instagram Carousel (ปัดซ้าย 3 สไลด์ต่อเนื่อง) เพื่อดึงให้คนปัดอ่านจนจบและกดเซฟ
+  const prompt = `คุณคือครีเอเตอร์สายงานเขียนและภาพถ่ายฟิล์มบน Instagram ชื่อช่อง "เขียนถึงชีวิต — DEAR LIFE."
+สร้างคอนเทนต์แบบ Instagram Carousel (ปัดซ้าย 3 สไลด์ต่อเนื่อง) ที่คนเห็นสไลด์แรกแล้วต้องหยุดนิ้วปัดอ่านจนจบและกดเซฟ
 
 หมวดหมู่ของโพสต์นี้: ${theme.label} (${theme.fbPrompt})
 
-โครงสร้าง 3 สไลด์:
-- สไลด์ 1 (หน้าปก Hook): ประโยคเปิดที่ตรงใจ หยุดนิ้วคนไถฟีด อยากรู้ต่อจนต้องปัดซ้าย (สั้น 1-2 บรรทัด ไม่เกิน 16 คำ) + subtext สั้น ๆ 4-8 คำ
-- สไลด์ 2 (เนื้อหา/จุดเปลี่ยน): ขยายความหรือเล่าความจริงในใจที่คนส่วนใหญ่กำลังเจอ (2-3 บรรทัด ไม่เกิน 26 คำ) + subtext สั้น ๆ
-- สไลด์ 3 (บทสรุปฮีลใจ): ข้อคิดปิดท้ายที่อบอุ่น กินใจ ทำให้คนอยากกดเซฟหรือแชร์ลงสตอรี่ (2 บรรทัด ไม่เกิน 22 คำ) + subtext ชวนเซฟเบา ๆ เช่น "เซฟเก็บไว้อ่านในวันที่เหนื่อย"
+โครงสร้าง 3 สไลด์ (บังคับกระชับ อ่านจบใน 2 วินาทีต่อหน้า):
+- สไลด์ 1 (Hook หยุดนิ้ว): ประโยคเปิดที่แทงใจทันที **1-2 บรรทัดสั้นๆ (6-12 คำเท่านั้น)** ให้เกิดความอยากรู้จนต้องปัดซ้าย + subtext สั้น 3-6 คำ
+- สไลด์ 2 (ความจริง/จุดเปลี่ยน): ขยี้ความรู้สึกหรือความจริงที่คนส่วนใหญ่กำลังเจอ **2-3 บรรทัด (14-22 คำ)** ใช้ \\n แบ่งบรรทัดสวยๆ + subtext สั้นๆ
+- สไลด์ 3 (บทสรุปที่อยากแชร์): ข้อคิดปิดท้ายที่โอบกอดหัวใจ **2 บรรทัด (12-18 คำ)** ทำให้คนอยากกดเซฟหรือแชร์ลงสตอรี่ + subtext ชวนเซฟ/ส่งต่อ
 
 กฎสำคัญ:
 1. ห้ามซ้ำหรือคล้ายกับข้อความล่าสุดเหล่านี้:
 ${avoidList || '(ยังไม่มี)'}
 2. ห้ามใส่เครดิตหรืออีโมจิรกตาใน headline
-3. โจทย์แคปชันใต้โพสต์ (caption): ${igCapGuide}
+3. โจทย์แคปชันใต้โพสต์ (caption): ${igCapGuide} พร้อมปิดท้ายด้วย CTA ธรรมชาติ (เช่น ชวนเซฟเก็บไว้อ่าน หรือส่งให้คนที่นึกถึง)
 4. ตอบกลับเป็น JSON เท่านั้น:
 {
   "title": "ชื่อธีมสั้น ๆ 3-6 คำ",
   "slides": [
-    { "headline": "ข้อความหลักสไลด์ 1", "subtext": "คำเกริ่นรองสั้น ๆ สไลด์ 1" },
-    { "headline": "ข้อความหลักสไลด์ 2", "subtext": "คำเสริมสั้น ๆ สไลด์ 2" },
-    { "headline": "ข้อความหลักสไลด์ 3", "subtext": "เซฟเก็บไว้อ่านในวันที่เหนื่อย" }
+    { "headline": "Hook สั้นคม 6-12 คำ (ใช้ \\n แบ่ง 1-2 บรรทัด)", "subtext": "คำโปรยสั้นๆ ชวนปัดซ้าย" },
+    { "headline": "เนื้อหา 14-22 คำ (ใช้ \\n แบ่ง 2-3 บรรทัด)", "subtext": "คำเสริมสั้นๆ" },
+    { "headline": "บทสรุปฮีลใจ 12-18 คำ (ใช้ \\n แบ่ง 2 บรรทัด)", "subtext": "เซฟไว้เตือนใจในวันที่เหนื่อย" }
   ],
-  "caption": "แคปชันเรื่องเล่า/คำสอนขนาดกลาง-ยาวที่สื่อสารต่อยอดจากทั้ง 3 สไลด์ (ใช้ \\n\\n คั่นย่อหน้า)",
-  "hashtags": "#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ #ความรู้สึก #บันทึกความรู้สึก"
+  "caption": "แคปชันต่อยอดจากทั้ง 3 สไลด์ พร้อม CTA ปิดท้าย (ใช้ \\n\\n คั่นย่อหน้า)",
+  "hashtags": "#เขียนถึงชีวิต #DearLife #ข้อคิดชีวิต #ฮีลใจ #ความรู้สึก #บันทึกความรู้สึก"
 }`;
 
   const parsed = await callGeminiRaw(prompt);
@@ -1632,7 +1667,7 @@ ${avoidList || '(ยังไม่มี)'}
     slides: normalized,
     body: normalized.map((s) => s.headline).join('\n'),
     caption: String(parsed.caption || normalized.map((s) => s.headline).join('\n\n')).trim(),
-    hashtags: String(parsed.hashtags || '#เขียนถึงชีวิต #DearLife #คำคมชีวิต #ฮีลใจ #ความรู้สึก #บันทึกความรู้สึก').trim(),
+    hashtags: String(parsed.hashtags || '#เขียนถึงชีวิต #DearLife #ข้อคิดชีวิต #ฮีลใจ #ความรู้สึก #บันทึกความรู้สึก').trim(),
     author_credit: defaultCredit
   };
 }
@@ -1679,12 +1714,12 @@ ${avoidList || '(ยังไม่มี)'}
 5. ระบุ "spoken_intro": ${isVoMode
     ? `ประโยคพูดเกริ่นนำสั้น ๆ ที่มีความหมาย 1 ประโยค (10-18 คำ) สำหรับให้นักพากย์${voGender === 'male' ? 'ผู้ชาย (ลงท้ายครับ/นะครับ หรือภาษากลาง)' : 'ผู้หญิง (ลงท้ายค่ะ/นะคะ หรือภาษากลาง)'} พูดเปิดคลิปก่อนจะเริ่มอ่านข้อความบนภาพ โดยเนื้อหาต้องเชื่อมโยงกับหัวข้อบทความนี้โดยตรง เช่น คำถามชวนคิด หรือคำทักทายอบอุ่นที่เข้ากับเรื่อง (ห้ามใช้คำสั่งระบบ เช่น อ่านออกเสียง / บทความต่อไปนี้ / พอดแคสต์ / น้ำเสียง เด็ดขาด)`
     : 'ใส่เป็นค่าว่าง "" ได้เลยเพราะคลิปนี้เป็นดนตรีบรรยากาศล้วน'}
-6. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ห้ามก๊อปบทความในคลิปมาวางซ้ำเฉย ๆ ใช้ \\n\\n คั่นย่อหน้า)
+6. โจทย์แคปชันใต้คลิป (caption): ${captionStyle} (ห้ามก๊อปบทความในคลิปมาวางซ้ำเฉย ๆ ใช้ \\n\\n คั่นย่อหน้า พร้อมปิดท้ายด้วย CTA สั้นๆ ชวนกดเซฟหรือส่งให้คนที่นึกถึง)
 7. ตอบกลับเป็น JSON เท่านั้น:
 {
   "spoken_intro": "${isVoMode ? (voGender === 'male' ? 'ประโยคเกริ่นนำอบอุ่นที่เข้ากับเรื่อง 1 ประโยคสั้น ๆ เช่น เคยรู้สึกไหมครับว่าบางวันใจเราเหนื่อยกว่าที่คิด ลองฟังเรื่องนี้ดูนะครับ' : 'ประโยคเกริ่นนำอบอุ่นที่เข้ากับเรื่อง 1 ประโยคสั้น ๆ เช่น เคยรู้สึกไหมคะว่าบางคืนใจเรายังไม่เคยได้พักเลย ลองฟังเรื่องนี้ดูนะคะ') : ''}",
   "kicker": "หมวด/คำโปรยสั้น ๆ 2-4 คำ เช่น บันทึกคืนวันจันทร์ หรือ จดหมายถึงตัวเอง",
-  "headline": "ชื่อบทความหรือประโยคเปิดที่ดึงดูดใจ (4-10 คำ)",
+  "headline": "พาดหัว Hook สั้นแทงใจ 4-8 คำ ที่คนเห็นบนหน้าปกแล้วต้องหยุดดูทันที เช่น ความสัมพันธ์ที่สบายใจคือบ้าน",
   "paragraphs": [${lengthTier.id === 'short' ? '"ย่อหน้าบทความสั้นกระชับ 3-4 ประโยค"' : '"ย่อหน้าที่ 1 (2-4 ประโยค)", "ย่อหน้าที่ 2 (2-4 ประโยค)"'}],
   "highlight_phrase": "วลีใจความสำคัญที่คัดมาตรงตัวจากใน paragraphs",
   "closing": "ประโยคปิดท้ายสั้น ๆ 1 ประโยคที่อบอุ่นหรือคมคาย",
@@ -1940,6 +1975,11 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
   const isFirst = slideIndex === 0;
   const isLast = slideIndex === totalSlides - 1;
 
+  const rawLen = String(slide.headline || '').replace(/\s+/g, '').length;
+  const headSize = isFirst
+    ? (rawLen <= 32 ? '54px' : rawLen <= 55 ? '46px' : rawLen <= 85 ? '40px' : '34px')
+    : (rawLen <= 40 ? '46px' : rawLen <= 75 ? '40px' : rawLen <= 115 ? '35px' : '31px');
+
   const dots = Array.from({ length: totalSlides }, (_, i) =>
     `<span class="dot ${i === slideIndex ? 'active' : ''}"></span>`
   ).join('');
@@ -1963,59 +2003,68 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
     }
     .shade {
       position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(6,8,12,0.34) 0%, rgba(6,8,12,0.44) 48%, rgba(6,8,12,0.78) 100%);
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(6,8,12,0.58) 0%, rgba(6,8,12,0.34) 58%, rgba(6,8,12,0.78) 100%),
+        linear-gradient(180deg, rgba(6,8,12,0.44) 0%, rgba(6,8,12,0.22) 45%, rgba(6,8,12,0.82) 100%);
     }
     .grain {
-      position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0.045;
+      position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0.05;
       background-image: radial-gradient(#ffffff 1px, transparent 0); background-size: 5px 5px;
     }
+    .safe-frame {
+      position: absolute; top: 56px; bottom: 56px; left: 92px; right: 92px; z-index: 6;
+      border: 1px solid rgba(250, 243, 227, 0.14); border-radius: 28px; pointer-events: none;
+    }
     .top-bar {
-      position: absolute; top: 44px; left: 48px; right: 48px; z-index: 20;
+      position: absolute; top: 84px; left: 122px; right: 122px; z-index: 20;
       display: flex; align-items: center; justify-content: space-between;
     }
     .ig-top-logo {
-      width: 60px; height: 60px; border-radius: 16px; overflow: hidden; background: #f5f0e6;
-      border: 1.5px solid rgba(255,255,255,0.42); box-shadow: 0 8px 24px rgba(0,0,0,0.4); opacity: 0.92;
+      width: 56px; height: 56px; border-radius: 15px; overflow: hidden; background: #f5f0e6;
+      border: 1.5px solid rgba(255,255,255,0.42); box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0.94;
     }
     .ig-top-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .slide-counter {
-      font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 500;
-      letter-spacing: 0.14em; color: rgba(255,255,255,0.82);
-      background: rgba(10,12,16,0.38); padding: 8px 18px; border-radius: 999px;
+      font-family: 'Prompt', sans-serif; font-size: 20px; font-weight: 500;
+      letter-spacing: 0.14em; color: rgba(250,243,227,0.88);
+      background: rgba(10,12,16,0.44); padding: 8px 18px; border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(6px);
     }
     .center-stage {
       position: absolute; inset: 0; z-index: 15;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 160px 88px 180px; text-align: center; gap: 28px;
+      padding: 190px 150px 210px; text-align: center; gap: 26px;
     }
     .headline {
-      font-size: ${isFirst ? '50px' : '42px'}; font-weight: ${isFirst ? '600' : '500'};
-      line-height: 1.62; color: ${isFirst ? grade.subtitleColor : '#ffffff'};
-      text-shadow: 0 4px 20px rgba(0,0,0,0.85), 0 0 32px rgba(0,0,0,0.45);
+      max-width: 780px; width: 100%;
+      font-size: ${headSize}; font-weight: ${isFirst ? '600' : '500'};
+      line-height: 1.56; color: ${isFirst ? grade.subtitleColor : '#FAF6EE'};
+      overflow-wrap: break-word; word-break: break-word;
+      text-shadow: 0 4px 22px rgba(0,0,0,0.92), 0 0 34px rgba(0,0,0,0.55);
     }
-    .line-accent { width: 64px; height: 3px; border-radius: 999px; background: ${grade.accent}; opacity: 0.85; }
+    .line-accent { width: 68px; height: 3px; border-radius: 999px; background: ${grade.accent}; opacity: 0.90; }
     .subtext {
-      font-family: 'Prompt', sans-serif; font-size: 27px; font-weight: 400; line-height: 1.6;
-      color: rgba(255,255,255,0.84); text-shadow: 0 2px 12px rgba(0,0,0,0.85);
+      max-width: 740px;
+      font-family: 'Prompt', sans-serif; font-size: 25px; font-weight: 400; line-height: 1.6;
+      color: rgba(250,243,227,0.86); text-shadow: 0 2px 14px rgba(0,0,0,0.90);
     }
     .bottom-nav {
-      position: absolute; left: 56px; right: 56px; bottom: 76px; z-index: 20;
+      position: absolute; left: 122px; right: 122px; bottom: 112px; z-index: 20;
       display: flex; align-items: center; justify-content: space-between;
     }
     .dots { display: flex; gap: 10px; align-items: center; }
     .dot { width: 10px; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.34); }
     .dot.active { width: 28px; background: ${grade.accent}; }
     .swipe-pill {
-      font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 500;
-      color: ${grade.subtitleColor}; background: rgba(10,12,16,0.44);
+      font-family: 'Prompt', sans-serif; font-size: 21px; font-weight: 500;
+      color: ${grade.subtitleColor}; background: rgba(10,12,16,0.48);
       padding: 8px 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.24);
     }
     .ig-bottom-brand {
-      position: absolute; left: 0; right: 0; bottom: 24px; z-index: 20;
-      text-align: center; font-family: 'Prompt', sans-serif; font-size: 20px; font-weight: 400;
-      letter-spacing: 0.14em; color: rgba(255,255,255,0.48);
-      text-shadow: 0 2px 10px rgba(0,0,0,0.72);
+      position: absolute; left: 0; right: 0; bottom: 68px; z-index: 20;
+      text-align: center; font-family: 'Prompt', sans-serif; font-size: 19px; font-weight: 400;
+      letter-spacing: 0.16em; color: rgba(250,243,227,0.58);
+      text-shadow: 0 2px 10px rgba(0,0,0,0.78);
     }
   </style>
 </head>
@@ -2023,6 +2072,7 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
   ${photoDataUri ? `<img class="bg-img" src="${photoDataUri}" alt="" />` : ''}
   <div class="shade"></div>
   <div class="grain"></div>
+  <div class="safe-frame"></div>
   <div class="top-bar">
     <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
     <div class="slide-counter">${totalSlides > 1 ? `0${slideIndex + 1} / 0${totalSlides}` : 'DEAR LIFE.'}</div>
@@ -2033,7 +2083,7 @@ function buildIgCarouselSlideHtml({ slideIndex, totalSlides, slide, photoDataUri
   </div>
   <div class="bottom-nav">
     <div class="dots">${totalSlides > 1 ? dots : ''}</div>
-    <div class="swipe-pill">${isLast ? 'เซฟเก็บไว้อ่าน 🤍' : 'ปัดซ้าย →'}</div>
+    <div class="swipe-pill">${isLast ? 'เซฟเก็บไว้อ่าน 🤎' : 'ปัดซ้าย →'}</div>
   </div>
   <div class="ig-bottom-brand">${safeBrandFooter}</div>
 </body>
@@ -2152,6 +2202,80 @@ function formatParagraphWithHighlight(text, highlightPhrase, enableHighlight, ac
 // เรนเดอร์หน้าบทความ Editorial 5 สไตล์ (แยกเลเยอร์ Beat 1 / Beat 2 / Beat 3 สำหรับ Progressive Focus Pull)
 // layer: 'chrome' | 'beat1' | 'beat2' | 'beat3' | 'all'
 // =========================================================
+// หน้าปก Reels สูตรคลิป 193 วิว: พาดหัวใหญ่ 1-2 บรรทัดกลางจอ Safe Zone 1:1 ชัดทั้งบน Grid และแท็บ Reels
+function buildReelStopScrollCoverHtml({ essayData, grade, fontFamily, brandName, logoDataUri, coverBgUri }) {
+  const safeBrand = escapeHtml(`${brandName}  —  DEAR LIFE.`);
+  const kicker = escapeHtml(essayData.kicker || 'DEAR LIFE.');
+  const headline = escapeHtml(essayData.headline || '').replace(/\n/g, '<br>');
+  const teaser = escapeHtml(essayData.closing || '').replace(/\n/g, '<br>');
+  const fontStack = `'${fontFamily}', 'Prompt', 'Plus Jakarta Sans', sans-serif`;
+  const hLen = String(essayData.headline || '').replace(/\s+/g, '').length;
+  const headSize = hLen <= 22 ? '64px' : hLen <= 38 ? '56px' : '48px';
+
+  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" />
+  <link href="${GOOGLE_FONTS_URL}" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px; height: 1920px; background: ${grade.fallbackBg};
+      color: #FAF6EE; font-family: ${fontStack}; overflow: hidden; position: relative;
+    }
+    .cover-bg { position: absolute; inset: 0; }
+    .cover-bg img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter} blur(2px); transform: scale(1.04); }
+    .cover-shade {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(8,10,14,0.68) 0%, rgba(8,10,14,0.44) 55%, rgba(8,10,14,0.84) 100%),
+        linear-gradient(180deg, rgba(6,8,12,0.52) 0%, rgba(6,8,12,0.28) 50%, rgba(6,8,12,0.84) 100%);
+    }
+    .safe-box {
+      position: absolute; top: 440px; bottom: 440px; left: 120px; right: 120px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 28px;
+      background: rgba(10,12,16,0.34);
+      border: 1.5px solid rgba(242,201,125,0.26);
+      border-radius: 34px; padding: 56px 52px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.45);
+    }
+    .logo-wrap {
+      width: 68px; height: 68px; border-radius: 18px; overflow: hidden; background: #f5f0e6;
+      border: 1.5px solid rgba(255,255,255,0.45); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .logo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .kicker {
+      font-family: 'Prompt', sans-serif; font-size: 24px; font-weight: 500;
+      letter-spacing: 0.14em; color: ${grade.accent};
+      padding: 6px 20px; border-radius: 999px;
+      background: rgba(242,201,125,0.12); border: 1px solid rgba(242,201,125,0.30);
+    }
+    .headline {
+      font-size: ${headSize}; font-weight: 700; line-height: 1.42;
+      color: ${grade.subtitleColor}; max-width: 740px;
+      text-shadow: 0 5px 24px rgba(0,0,0,0.92);
+    }
+    .rule { width: 76px; height: 3.5px; border-radius: 999px; background: ${grade.accent}; }
+    .teaser {
+      font-family: 'Prompt', sans-serif; font-size: 26px; font-weight: 400; line-height: 1.55;
+      color: rgba(250,246,238,0.84); max-width: 700px;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.90);
+    }
+    .brand-foot {
+      font-family: 'Prompt', sans-serif; font-size: 20px; font-weight: 500;
+      letter-spacing: 0.16em; color: rgba(250,243,227,0.62); margin-top: 6px;
+    }
+  </style></head><body>
+    ${coverBgUri ? `<div class="cover-bg"><img src="${coverBgUri}" alt="" /><div class="cover-shade"></div></div>` : '<div class="cover-shade"></div>'}
+    <div class="safe-box">
+      <div class="logo-wrap"><img src="${logoDataUri}" alt="Logo" /></div>
+      <div class="kicker">${kicker}</div>
+      <div class="headline">${headline}</div>
+      <div class="rule"></div>
+      ${teaser ? `<div class="teaser">${teaser}</div>` : ''}
+      <div class="brand-foot">${safeBrand}</div>
+    </div>
+  </body></html>`;
+}
+
 function buildEditorialEssayLayerHtml({
   layoutStyle, essayData, grade, fontFamily, brandName, logoDataUri,
   layer = 'all', blurred = false, withCoverBg = null, badgeText = ''
@@ -2169,26 +2293,23 @@ function buildEditorialEssayLayerHtml({
 
   const fontStack = `'${fontFamily}', 'Prompt', 'Plus Jakarta Sans', sans-serif`;
   const isLetterbox = layoutStyle.id === 'cinema-essay';
-  const isFrosted = layoutStyle.id === 'frosted-letter';
-  const isBottom = layoutStyle.id === 'minimal-bottom';
+  const isFrosted = layoutStyle.id === 'frosted-letter' || layoutStyle.id === 'editorial-center-card';
   const isLeftAligned = layoutStyle.id === 'editorial-magazine' || layoutStyle.id === 'frosted-letter' || layoutStyle.id === 'highlight-insight';
 
   const totalChars = (essayData.headline || '').length + p1Raw.length + p2Raw.length + (essayData.closing || '').length;
-  const bodyFontSize = totalChars > 340 ? '31px' : totalChars > 240 ? '34px' : totalChars > 160 ? '37px' : '40px';
-  const headFontSize = totalChars > 300 ? '42px' : '46px';
+  const bodyFontSize = totalChars > 300 ? '33px' : totalChars > 210 ? '36px' : totalChars > 140 ? '39px' : '42px';
+  const headFontSize = totalChars > 260 ? '46px' : '52px';
 
   const showChrome = layer === 'all' || layer === 'chrome';
   const showBeat1 = layer === 'all' || layer === 'beat1';
   const showBeat2 = layer === 'all' || layer === 'beat2';
   const showBeat3 = layer === 'all' || layer === 'beat3';
 
-  const stageStyle = isBottom
-    ? 'top: 520px; bottom: 255px; justify-content: flex-end; padding: 0 78px 28px;'
-    : isLetterbox
-      ? 'top: 340px; bottom: 340px; justify-content: center; padding: 0 88px;'
-      : 'top: 295px; bottom: 260px; justify-content: center; padding: 0 78px;';
+  const stageStyle = isLetterbox
+    ? 'top: 320px; bottom: 390px; justify-content: center; padding: 0 115px;'
+    : 'top: 280px; bottom: 390px; justify-content: center; padding: 0 120px 0 96px;';
 
-  const blurCss = blurred ? 'filter: blur(13px); opacity: 0.90; transform: scale(1.02);' : '';
+  const blurCss = blurred ? 'filter: blur(11px); opacity: 0.90; transform: scale(1.015);' : '';
 
   return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" />
   <link href="${GOOGLE_FONTS_URL}" rel="stylesheet" />
@@ -2197,28 +2318,23 @@ function buildEditorialEssayLayerHtml({
     html, body {
       width: 1080px; height: 1920px;
       background: ${withCoverBg ? (isLetterbox ? '#070709' : grade.fallbackBg) : 'transparent'} !important;
-      color: #ffffff; font-family: ${fontStack}; overflow: hidden; position: relative;
+      color: #FAF6EE; font-family: ${fontStack}; overflow: hidden; position: relative;
     }
-    .cover-bg {
-      position: absolute; left: 0; right: 0;
-      top: ${isLetterbox ? '260px' : '0px'};
-      height: ${isLetterbox ? '1400px' : '1920px'};
-      overflow: hidden;
-    }
+    .cover-bg { position: absolute; left: 0; right: 0; top: ${isLetterbox ? '260px' : '0px'}; height: ${isLetterbox ? '1400px' : '1920px'}; overflow: hidden; }
     .cover-bg img { width: 100%; height: 100%; object-fit: cover; filter: ${grade.filter} blur(2.5px); transform: scale(1.04); }
-    .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,12,0.38) 0%, rgba(6,8,12,0.52) 48%, rgba(6,8,12,0.82) 100%); }
+    .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,12,0.44) 0%, rgba(6,8,12,0.56) 48%, rgba(6,8,12,0.84) 100%); }
     .ig-top-logo {
-      position: absolute; top: ${isLetterbox ? '155px' : '175px'};
-      ${isLeftAligned ? 'left: 78px;' : 'left: 50%; transform: translateX(-50%);'}
-      width: 66px; height: 66px; border-radius: 18px; overflow: hidden; background: #f5f0e6;
+      position: absolute; top: ${isLetterbox ? '155px' : '168px'};
+      ${isLeftAligned ? 'left: 96px;' : 'left: 50%; transform: translateX(-50%);'}
+      width: 64px; height: 64px; border-radius: 17px; overflow: hidden; background: #f5f0e6;
       border: 1.5px solid rgba(255,255,255,0.45); box-shadow: 0 10px 26px rgba(0,0,0,0.45); opacity: 0.92;
       visibility: ${showChrome ? 'visible' : 'hidden'};
     }
     .ig-top-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ig-top-brand {
-      position: absolute; top: ${isLetterbox ? '174px' : '194px'}; right: 78px;
-      font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 500;
-      letter-spacing: 0.08em; color: rgba(255,255,255,0.68);
+      position: absolute; top: ${isLetterbox ? '174px' : '188px'}; right: 120px;
+      font-family: 'Prompt', sans-serif; font-size: 21px; font-weight: 500;
+      letter-spacing: 0.08em; color: rgba(250,243,227,0.72);
       text-shadow: 0 2px 10px rgba(0,0,0,0.75);
       display: ${isLeftAligned ? 'block' : 'none'};
       visibility: ${showChrome ? 'visible' : 'hidden'};
@@ -2228,71 +2344,48 @@ function buildEditorialEssayLayerHtml({
       display: flex; flex-direction: column;
     }
     .essay-card {
-      width: 100%;
-      display: flex; flex-direction: column;
-      text-align: ${isLeftAligned ? 'left' : 'center'};
-      gap: 26px;
+      width: 100%; display: flex; flex-direction: column;
+      text-align: ${isLeftAligned ? 'left' : 'center'}; gap: 24px;
       ${isFrosted
-        ? `background: rgba(12, 14, 20, ${showChrome ? '0.48' : '0'}); border: ${showChrome ? '1.5px solid rgba(255,255,255,0.22)' : '1.5px solid transparent'}; border-radius: 34px; padding: 54px 56px; box-shadow: ${showChrome ? '0 26px 70px rgba(0,0,0,0.42)' : 'none'};`
+        ? `background: rgba(12, 14, 20, ${showChrome ? '0.52' : '0'}); border: ${showChrome ? '1.5px solid rgba(242,201,125,0.24)' : '1.5px solid transparent'}; border-radius: 32px; padding: 48px 50px; box-shadow: ${showChrome ? '0 26px 70px rgba(0,0,0,0.45)' : 'none'};`
         : isLeftAligned
-          ? `border-left: ${showChrome ? `4px solid ${grade.accent}` : '4px solid transparent'}; padding-left: 34px;`
+          ? `border-left: ${showChrome ? `4px solid ${grade.accent}` : '4px solid transparent'}; padding-left: 32px;`
           : ''}
     }
-    .beat1 {
-      display: flex; flex-direction: column; gap: 14px;
-      visibility: ${showBeat1 ? 'visible' : 'hidden'};
-      ${showBeat1 ? blurCss : ''}
-    }
+    .beat1 { display: flex; flex-direction: column; gap: 14px; visibility: ${showBeat1 ? 'visible' : 'hidden'}; ${showBeat1 ? blurCss : ''} }
     .kicker {
-      font-family: 'Prompt', sans-serif; font-size: 23px; font-weight: 500;
+      font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 500;
       letter-spacing: 0.14em; color: ${grade.accent}; opacity: 0.94;
       text-shadow: 0 2px 12px rgba(0,0,0,0.85);
     }
     .headline {
-      font-size: ${headFontSize}; font-weight: 700; line-height: 1.44;
+      font-size: ${headFontSize}; font-weight: 700; line-height: 1.40;
       color: ${grade.subtitleColor};
-      text-shadow: 0 4px 18px rgba(0,0,0,0.92), 0 0 28px rgba(0,0,0,0.6);
+      text-shadow: 0 4px 20px rgba(0,0,0,0.92), 0 0 28px rgba(0,0,0,0.62);
     }
-    .rule {
-      width: 72px; height: 3px; border-radius: 999px; background: ${grade.accent}; opacity: 0.85;
-      margin: ${isLeftAligned ? '4px 0 0' : '4px auto 0'};
-    }
-    .beat2 {
-      visibility: ${showBeat2 ? 'visible' : 'hidden'};
-      ${showBeat2 ? blurCss : ''}
-    }
-    .beat3 {
-      display: flex; flex-direction: column; gap: 22px;
-      visibility: ${showBeat3 ? 'visible' : 'hidden'};
-      ${showBeat3 ? blurCss : ''}
-    }
+    .rule { width: 72px; height: 3px; border-radius: 999px; background: ${grade.accent}; opacity: 0.88; margin: ${isLeftAligned ? '4px 0 0' : '4px auto 0'}; }
+    .beat2 { visibility: ${showBeat2 ? 'visible' : 'hidden'}; ${showBeat2 ? blurCss : ''} }
+    .beat3 { display: flex; flex-direction: column; gap: 20px; visibility: ${showBeat3 ? 'visible' : 'hidden'}; ${showBeat3 ? blurCss : ''} }
     .para {
-      font-size: ${bodyFontSize}; font-weight: 400; line-height: 1.78;
-      color: rgba(255, 255, 255, 0.96);
-      text-shadow: 0 3px 16px rgba(0,0,0,0.92), 0 0 24px rgba(0,0,0,0.58);
+      font-size: ${bodyFontSize}; font-weight: 400; line-height: 1.74;
+      color: rgba(250, 246, 238, 0.96);
+      text-shadow: 0 3px 16px rgba(0,0,0,0.92), 0 0 24px rgba(0,0,0,0.60);
       word-break: break-word;
     }
     .closing {
-      font-family: 'Prompt', sans-serif; font-size: 27px; font-weight: 500;
-      line-height: 1.62; color: ${grade.accent};
-      padding-top: 8px;
-      text-shadow: 0 3px 14px rgba(0,0,0,0.9);
+      font-family: 'Prompt', sans-serif; font-size: 26px; font-weight: 500;
+      line-height: 1.58; color: ${grade.accent}; padding-top: 6px;
+      text-shadow: 0 3px 14px rgba(0,0,0,0.90);
     }
     .ig-bottom-brand {
-      position: absolute; left: 0; right: 0; bottom: ${isLetterbox ? '170px' : '195px'};
-      text-align: center; font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 400;
-      letter-spacing: 0.16em; color: rgba(255,255,255,0.52);
-      text-shadow: 0 2px 10px rgba(0,0,0,0.78);
+      position: absolute; left: 0; right: 0; bottom: 335px;
+      text-align: center; font-family: 'Prompt', sans-serif; font-size: 20px; font-weight: 400;
+      letter-spacing: 0.16em; color: rgba(250,243,227,0.56);
+      text-shadow: 0 2px 10px rgba(0,0,0,0.82);
       visibility: ${showChrome ? 'visible' : 'hidden'};
-    }
-    .reel-badge {
-      position: absolute; top: 44px; right: 44px; font-family: 'Prompt', sans-serif;
-      font-size: 20px; font-weight: 600; color: #fff; background: rgba(200,90,50,0.92);
-      padding: 8px 18px; border-radius: 999px; letter-spacing: 0.04em;
     }
   </style></head><body>
     ${withCoverBg ? `<div class="cover-bg"><img src="${withCoverBg}" alt="" /><div class="cover-shade"></div></div>` : ''}
-    ${withCoverBg ? `<div class="reel-badge">${escapeHtml(badgeText)}</div>` : ''}
     <div class="ig-top-logo"><img src="${logoDataUri}" alt="Logo" /></div>
     <div class="ig-top-brand">${escapeHtml(brandName)}</div>
     <div class="essay-stage">
@@ -2302,9 +2395,7 @@ function buildEditorialEssayLayerHtml({
           <div class="headline">${headline}</div>
           <div class="rule"></div>
         </div>
-        <div class="beat2">
-          <p class="para">${p1Html}</p>
-        </div>
+        <div class="beat2"><p class="para">${p1Html}</p></div>
         ${(p2Raw || closing) ? `<div class="beat3">
           ${p2Raw ? `<p class="para">${p2Html}</p>` : ''}
           ${closing ? `<div class="closing">— ${closing}</div>` : ''}
@@ -2417,7 +2508,6 @@ async function renderEditorialCinemaReelMp4({
     // 4) เรนเดอร์เลเยอร์บทความ Editorial 3 จังหวะต่อเนื่อง (Chrome + Beat 1 Title + Beat 2 Para 1 + Beat 3 Para 2/Closing)
     await page.setViewportSize({ width: 1080, height: 1920 });
     const chromePath = path.join(tmpDir, 'chrome.png');
-    const b1BlurPath = path.join(tmpDir, 'b1_blur.png');
     const b1SharpPath = path.join(tmpDir, 'b1_sharp.png');
     const b2BlurPath = path.join(tmpDir, 'b2_blur.png');
     const b2SharpPath = path.join(tmpDir, 'b2_sharp.png');
@@ -2437,7 +2527,6 @@ async function renderEditorialCinemaReelMp4({
     };
 
     await renderTextLayer('chrome', false, chromePath);
-    await renderTextLayer('beat1', true, b1BlurPath);
     await renderTextLayer('beat1', false, b1SharpPath);
     await renderTextLayer('beat2', true, b2BlurPath);
     await renderTextLayer('beat2', false, b2SharpPath);
@@ -2448,19 +2537,15 @@ async function renderEditorialCinemaReelMp4({
       await renderTextLayer('beat3', false, b3SharpPath);
     }
 
-    // ภาพหน้าปกบนหน้าแอพ
-    const badgeText = hasVo
-      ? `▶ ${writingStyle.label} ${clipDurationSec}s • 🎙️${voProfile.genderLabel}`
-      : `▶ ${writingStyle.label} ${clipDurationSec}s • ♫`;
+    // ภาพหน้าปก Reels (สูตรคลิป 193 วิว: พาดหัวใหญ่กลาง Safe Zone 1:1)
     await page.setContent(
-      buildEditorialEssayLayerHtml({
-        layoutStyle, essayData, grade, fontFamily, brandName, logoDataUri,
-        layer: 'all', blurred: false, withCoverBg: coverBgUri, badgeText
+      buildReelStopScrollCoverHtml({
+        essayData, grade, fontFamily, brandName, logoDataUri, coverBgUri
       }),
       { waitUntil: 'domcontentloaded' }
     );
     await waitForPageAssets(page, [fontFamily, 'Prompt']);
-    const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 90 });
+    const coverBuffer = await page.screenshot({ type: 'jpeg', quality: 92 });
 
     // 5) STAGE 1 FFmpeg: สร้างฉากหลังเคลื่อนไหวสมจริง (Rack Focus + หมอก + ลำแสงแดด + Parallax 2 ระยะ + Vignette + เกรนฟิล์ม)
     const stage1Inputs = livingVideo
@@ -2494,7 +2579,7 @@ async function renderEditorialCinemaReelMp4({
       bgMotionChain,
       // Real Cinema Rack Focus: เริ่มคลิปคมชัด 1.1 วิ แล้วค่อย ๆ ดึงโฟกัสละลายหลังนุ่ม ๆ รับตัวบทความ
       `[bg_cam]split=2[bg_sharp][bg_blur_src]`,
-      `[bg_blur_src]gblur=sigma=${layoutStyle.rackFocusSigma},format=rgba,fade=t=in:st=1.0:d=1.4:alpha=1[bg_soft]`,
+      `[bg_blur_src]gblur=sigma=${layoutStyle.rackFocusSigma},format=rgba,fade=t=in:st=0.25:d=0.9:alpha=1[bg_soft]`,
       `[bg_sharp]format=rgba[bg_base]`,
       `[bg_base][bg_soft]overlay=0:0:shortest=1[v_rf]`,
       // Drifting Mist + Volumetric Sunrays + Dual-Depth Parallax
@@ -2548,17 +2633,16 @@ async function renderEditorialCinemaReelMp4({
 
     console.log(`🎵 V7 Editorial Audio -> ${voiceLabel} | ${clipDurationSec}s | Bg=${livingVideo ? livingVideo.sourceLabel : '2.5D Living Cinema'} | Music=${musicLabel} | Ambience=${ambience.label}`);
 
-    // 7) STAGE 2 FFmpeg: วางบทความแบบ Progressive Blur-to-Sharp (Beat 1 -> Beat 2 -> Beat 3 อยู่ค้างให้อ่านครบทั้งบท) + Studio Sidechain Mastering
+    // 7) STAGE 2 FFmpeg: Beat 1 คมชัดตั้งแต่เฟรมแรก t=0.00 -> Beat 2 & Beat 3 Progressive Blur-to-Sharp + Studio Sidechain Mastering
     const stage2Inputs = [
       '-i', baseMp4,                                                              // 0
       '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', chromePath,    // 1
-      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b1BlurPath,    // 2
-      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b1SharpPath,   // 3
-      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b2BlurPath,    // 4
-      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b2SharpPath    // 5
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b1SharpPath,   // 2
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b2BlurPath,    // 3
+      '-loop', '1', '-framerate', String(fps), '-t', durStr, '-i', b2SharpPath    // 4
     ];
 
-    let nextIdx = 6;
+    let nextIdx = 5;
     let b3BlurIdx = null, b3SharpIdx = null;
     if (hasBeat3) {
       stage2Inputs.push(
@@ -2584,11 +2668,9 @@ async function renderEditorialCinemaReelMp4({
       voInputRefs.push({ idx: nextIdx++, delayMs: seg.delayMs, tempo: seg.tempo || 1.0 });
     }
 
-    const b1Start = Math.max(0.40, beatStartSec[1] || 0.45).toFixed(2);
-    const b1BlurOut = (parseFloat(b1Start) + 0.45).toFixed(2);
-    const b1SharpIn = (parseFloat(b1Start) + 0.25).toFixed(2);
+    const b1Start = '0.00';
 
-    const b2Start = Math.min(clipDurationSec - 6.0, Math.max(parseFloat(b1Start) + 1.0, beatStartSec[2] || 1.55)).toFixed(2);
+    const b2Start = Math.min(clipDurationSec - 6.0, Math.max(1.20, beatStartSec[2] || 1.55)).toFixed(2);
     const b2BlurOut = (parseFloat(b2Start) + 0.45).toFixed(2);
     const b2SharpIn = (parseFloat(b2Start) + 0.25).toFixed(2);
 
@@ -2598,18 +2680,16 @@ async function renderEditorialCinemaReelMp4({
 
     const videoGraph = [
       '[0:v]format=rgba[b0]',
-      '[1:v]format=rgba,fade=t=in:st=0.25:d=0.7:alpha=1[ch]',
+      '[1:v]format=rgba[ch]',
       '[b0][ch]overlay=0:0:shortest=1[v0]',
 
-      // Beat 1: หัวข้อบทความ (ซิงก์ตรงเสียงอ่าน + Focus Pull)
-      `[2:v]format=rgba,fade=t=in:st=${b1Start}:d=0.45:alpha=1,fade=t=out:st=${b1BlurOut}:d=0.55:alpha=1[b1b]`,
-      `[3:v]format=rgba,fade=t=in:st=${b1SharpIn}:d=0.65:alpha=1[b1s]`,
-      `[v0][b1b]overlay=x=0:y='24*(1-min(max(t-${b1Start},0)/0.95,1))':shortest=1[v1a]`,
-      `[v1a][b1s]overlay=x=0:y='24*(1-min(max(t-${b1Start},0)/0.95,1))':shortest=1[v1]`,
+      // Beat 1: หัวข้อ Hook ปรากฏคมชัดทันทีตั้งแต่เฟรมแรก t=0.00 หยุดนิ้วคนไถฟีดทันที
+      '[2:v]format=rgba[b1s]',
+      '[v0][b1s]overlay=0:0:shortest=1[v1]',
 
-      // Beat 2: ย่อหน้าแรก (ซิงก์ตรงเสียงอ่าน + อยู่ค้างจนจบคลิป)
-      `[4:v]format=rgba,fade=t=in:st=${b2Start}:d=0.45:alpha=1,fade=t=out:st=${b2BlurOut}:d=0.55:alpha=1[b2b]`,
-      `[5:v]format=rgba,fade=t=in:st=${b2SharpIn}:d=0.70:alpha=1[b2s]`,
+      // Beat 2: ย่อหน้าแรก (ซิงก์ตรงเสียงอ่าน + Focus Pull อยู่ค้างจนจบคลิป)
+      `[3:v]format=rgba,fade=t=in:st=${b2Start}:d=0.45:alpha=1,fade=t=out:st=${b2BlurOut}:d=0.55:alpha=1[b2b]`,
+      `[4:v]format=rgba,fade=t=in:st=${b2SharpIn}:d=0.70:alpha=1[b2s]`,
       `[v1][b2b]overlay=x=0:y='24*(1-min(max(t-${b2Start},0)/1.0,1))':shortest=1[v2a]`,
       `[v2a][b2s]overlay=x=0:y='24*(1-min(max(t-${b2Start},0)/1.0,1))':shortest=1[v2]`
     ];
@@ -3539,7 +3619,7 @@ async function main() {
       const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
       usedIgGradesToday.add(grade.id);
       const captionGuide = IG_CAPTION_GUIDES[(daySeed + slot) % IG_CAPTION_GUIDES.length];
-      const igFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai', 'Mitr'];
+      const igFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai'];
       const fontFamily = igFonts[Math.floor(Math.random() * igFonts.length)];
       const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
       const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
@@ -3548,7 +3628,7 @@ async function main() {
 
       let generated = null;
       try {
-        generated = await generateFbWithGemini(theme, captionGuide, 'th', recentSamples, defaultCredit);
+        generated = await generateIgSingleWithGemini(theme, captionGuide, recentSamples, defaultCredit);
       } catch (err) {
         console.warn(`⚠️ Gemini failed on IG Single slot ${slot}: ${err.message}. Falling back to vault.`);
       }
@@ -3641,7 +3721,7 @@ async function main() {
       const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
       usedIgGradesToday.add(grade.id);
 
-      const carouselFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai', 'Mitr'];
+      const carouselFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai'];
       const fontFamily = carouselFonts[Math.floor(Math.random() * carouselFonts.length)];
       const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
       const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
@@ -3769,7 +3849,7 @@ async function main() {
       const grade = pickUnused(IG_FILM_GRADES, usedIgGradesToday, (g) => g.id);
       usedIgGradesToday.add(grade.id);
 
-      const reelFonts = ['Prompt', 'Noto Serif Thai', 'Sarabun', 'Anuphan', 'Mitr', 'IBM Plex Sans Thai'];
+      const reelFonts = ['Prompt', 'Noto Serif Thai', 'Anuphan', 'IBM Plex Sans Thai'];
       const fontFamily = reelFonts[Math.floor(Math.random() * reelFonts.length)];
       const moodKey = theme.moods?.[Math.floor(Math.random() * theme.moods.length)] || 'sky_sea';
       const pool = SCENIC_POOLS[moodKey] || ALL_SCENIC_IDS;
